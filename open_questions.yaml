@@ -3574,6 +3574,39 @@
     esphome/mmwave-hallway-node.yaml, the office's P25 pattern, so the boot
     push keeps it. Lasting only once Bill reflashes the node; until then a
     reboot puts 50 back.
+
+- asked: 2026-11-18
+  question: >-
+    On the boost UPS, does the new board's TB1 pin 1 (BATT_RAW) land on the
+    battery side or the load side of the BP-65 - or has this UPS no BP-65?
+  blocks: >-
+    Severity ranking of the DR-1 finding in the 2026-11-18 boost-board review.
+    The board feeds the monitor (D24V7F3) and the U3V70A from one fused input,
+    so one wire decides both: battery side puts the host outside the hardware
+    LVD, load side blacks out the monitor at the trip its survival sleep is
+    built to shadow (esphome/ups-monitor.yaml: "sleep when it cuts the load").
+  answered: >-
+    2026-11-18, Bill: "have not figured out how to incorporate the bp-65. if
+    its on the bus, kills power to the board. if its between the TB1-3 (barrel
+    jack) and the asrock, will only see 18v and never do anything." So the
+    BP-65 has no place on the board as drawn: there is one input. The review's
+    answer is a second input (monitor on the battery side, boost behind the
+    BP-65), the Rev 3 system's own wiring (boost-subsystem-design.md s2).
+- asked: 2026-11-18
+  question: >-
+    Will the boost-UPS board run esphome/ups-monitor.yaml, and is the XB7 now
+    on another UPS, on wall power, or still on this one?
+  blocks: >-
+    Whether the V1.11 Tier-1 watchdog still holds on this UPS: it reads "XB7
+    AP associated" as proof AC is present (esphome/ups-monitor.yaml, the
+    wifi reboot_timeout block), which fails if the modem rides out the outage
+    on its own battery.
+  answered: >-
+    2026-11-18, Bill: "new firmware will be needed for this board. still
+    including the deep sleep features. the xb7 will be on a dedicated UPS with
+    12v regulator (pololu)" - the UPS Monitor Rev 4 build. So the V1.11
+    premise fails on this board: the AP rides out the outage, and the new
+    firmware needs an AC-present signal of its own (Rev 4 uses PSU_SENSE).
 - asked: 2026-11-19
   question: >-
     Boost UPS: is its battery still the Cyclenbatt 12 V 10 Ah LiFePO4 with

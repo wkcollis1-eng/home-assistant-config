@@ -680,6 +680,22 @@ footprint). They take the audit from 4 to 6 WARN, and both new WARNs are those e
     (medians 2.065 A on 09-16 and 2.011 A on 09-18 [M: n = 97, 70]), which matches the shared bus with the XB7; asked
     in open_questions.yaml. Doc s12.4 and s12.6 updated.
 
+## [2026.11.18] - 2026-11-18
+
+### Boost-UPS board review: two open questions logged (documentation only, no HA config or firmware change)
+
+Bill asked for his checklist to be run against `UPS for HA with Boost.kicad_pcb` (OneDrive Desktop), the UPS with the
+U3V70A dedicated to the ASRock N100DC, with no XB7. The review was read-only: the board, the firmware and the design doc are unedited.
+It found that the board feeds the monitor's D24V7F3 and the U3V70A from one fused input (F1 then VIN) [M: kicad-cli
+dump of the board]. Rev 3's firmware assumes the monitor outlives the BP-65 trip ("sleep when it cuts the load").
+Also, ESP32-C3 GPIO4 has no pull at or after reset [S: ESP32-C3 datasheet v2.5 Table 2-1, pin 9], so with the board's
+R3 100k pull-down the boost comes back ON whenever the XIAO resets or deep-sleeps, unless firmware holds the pin.
+Two `open_questions.yaml` entries were added (BATT_RAW vs BP-65 side; firmware and XB7 placement). The audit went from
+4 to 6 WARN, and both new WARNs are those entries.
+Bill answered both the same day: the BP-65's place is not decided yet (on the bus it would cut the board, and on the
+18 V side it would never trip), and the board gets new firmware, still with deep sleep, while the XB7 moves to its own UPS (Rev 4).
+Both answers were recorded and the audit is back to 4 WARN.
+
 ## [2026.11.17] - 2026-11-17
 
 ### INA228 PCB Rev 2: twelve days against Rev 1.1 and JP; the noise gauge put on the next flash (documentation only, no HA config or firmware change)
