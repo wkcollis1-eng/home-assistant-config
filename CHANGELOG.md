@@ -460,6 +460,93 @@ copy (a byte copy of the yaml) are in DIY-LiFePO4-UPS.
 
 ## [2026.11.22] - 2026-11-22
 
+### Office mmWave node: API dropouts diagnosed, two open questions logged (documentation only, no HA config or firmware change)
+
+Bill reported the office presence node "went offline and just came back up on its own" this morning. Read-only
+diagnosis from HA history, long-term statistics, the device registry and the system log; nothing on the node or in
+HA was changed. Scripts in that session's scratchpad.
+
+**What happened:** the node stopped answering HA. It did not reboot.
+- Down 13:03:20.7-13:10:59.4 UTC (08:03-08:11 local, 7.6 min), again 13:12:53-13:16:22, and again from about 13:19
+  [M: HA history]. Each last report came on its 60 s schedule; HA marked the node unavailable 97 s and 69 s after it.
+- `sensor.office_mmwave_node_uptime` ran straight through: 1,968,125.25 s at 13:11:43.9 UTC, 22.78 d, boot
+  2026-10-30 18:29:38 UTC (14:29 EDT) [M; D: uptime / 86,400 and timestamp - uptime]. The "power-on event" reset
+  reason is that boot's.
+
+**Not a one-off:** 28 office-only drops in 6 episodes, 109.6 min down, 11-14..11-22 [M:
+`sensor.office_mmwave_node_reset_reason` history, from the recorder horizon 11-10 13:49 UTC]. Five more drops hit
+all three mmWave nodes within 10 s and are HA-side; they are excluded.
+
+| first drop (local) | drops | min down | longest |
+|---|---|---|---|
+| Sat 11-14 08:11 | 4 | 4.0 | 2.9 |
+| Tue 11-17 08:32 | 5 | 31.8 | 17.9 |
+| Wed 11-18 08:13 | 9 | 28.5 | 7.5 |
+| Thu 11-19 09:11 | 6 | 15.9 | 5.3 |
+| Thu 11-19 19:02 | 1 | 17.7 | 17.7 |
+| Sun 11-22 08:03 | 3, still down at 08:19 | 11.7+ | 7.6 |
+
+**What the evidence says [M]:**
+- Only this node: of all 2,085 entities, none off this node went unavailable in 11-22 12:50-13:15 or 11-19
+  23:50-11-20 00:25 UTC except the dehumidifier, fridge and recirc power-when-on templates, which do not read it.
+- The node is on the network: HA's system log holds "Error getting setting up connection for 10.0.0.57: Timeout
+  waiting for DeviceInfoResponse, ListEntitiesDoneResponse, ..." x51 since 11-18 13:14 UTC, and "disconnect
+  request failed" x28 and x20. TCP and the encrypted handshake complete; the entity-list reply does not arrive.
+- No signal collapse: RSSI median -68 to -71 dBm in the drop hours, the same as quiet hours.
+- The link is the weakest of the three. Office daily-mean RSSI -61.6 to -64.6 dBm 10-24..10-30, -67.0 to -70.3 dBm
+  11-01..11-21, about 6.1 dB lower [D: mean of daily means, -68.75 over 21 d minus -62.63 over 7 d]. Family -37.6
+  to -41.0 and hallway -37.7 to -39.4 dBm, 11-01..11-20. Family read -49.1 dBm on 11-21, a separate change.
+- Lamp: while the node is offline, `sensor.mmw_office_state` reads NODE_OFFLINE and the lamp holds its state
+  (`packages/mmwave_presence.yaml` 636-638), so the drops switched nothing.
+
+**Ruled out [M]:**
+- Sun on the node: 11-15 and 11-16 read 390+ lx at 07:00 with no drops; 11-22 read 33 lx and dropped.
+- Heat: die temperature read 121-125 F up to each episode's first drop on 11-18 and 11-22. The 128.7-141.3 F peaks
+  appear only in the first minute after a reconnect and fade in about 2 min, an effect of the outage.
+- Firmware version alone: family runs the same fw 0.4 on ESPHome 2026.9.1 with no drops.
+
+**[I], not yet tested:** a morning 2.4 GHz interferer or airtime load in or near the office, hitting the link with
+the least margin. Falsified if the drops continue on a morning when Bill confirms none of the listed devices was
+on. No firmware or placement change rests on it (R15).
+
+**Open (R14), both in `open_questions.yaml`:**
+1. What is switched on in or near the office around 08:00-09:30, and was anything turned on just before 08:03 today?
+2. Was the node, or the router or access point, moved, re-plugged or changed around 10-30 or 11-20?
+
+Not established: why the drops began on 11-14 (no history before 11-10 to compare against); whether the node's
+Wi-Fi disassociates or only loses packets (logger is INFO and no serial log was taken); which access point and
+channel it uses (the firmware has no `wifi_info` sensor).
+
+### Office mmWave node: Bill's answers, the drop mechanism, and a reboot test (documentation only, no HA config or firmware change)
+
+Both 2026-11-22 questions are answered and recorded in `open_questions.yaml`. The two entries appended earlier
+today lacked the blank-line separator every other entry carries; restored in the same edit.
+
+- **Bill:** PC, monitor and printer share the node's wall outlet; no space heater, microwave or Bluetooth device
+  near. The 10-30 14:29 EDT boot was him moving the node off the PC's Kasa switch to its own always-on outlet. No
+  known router or access-point changes; the three radio locations (XB7, RS1000, R6400) confirmed.
+- **The PC is not the trigger:** on in 5 of 5 drop mornings and 5 of 7 drop-free ones, 11-11..11-22 (Fisher
+  one-sided p 0.32 [D]); 51-63 W on drop-free 11-20 and 11-21, 11 W on 11-14, which dropped [M].
+- **The 6.1 dB step is the node's, not the room's:** the Kasa plug on the same outlet shows no step at 10-30/31
+  and is back at its 10-20 level (daily means -59.5 to -62.3 dBm 11-10..11-22); the node is not [M: LTS].
+- **Mechanism [M]:** in the 08:18 outage the node stayed on the network (ping 10 of 10, TCP 6053 open at 13:36
+  UTC) but returned 1 of 30 1400-byte pings against 27 of 30 32-byte ones; the family node returned 30 of 30 at
+  both sizes (Fisher two-sided p 2.4e-12 and 5.2e-16 [D]). Full-size frames are lost on the office hop, which is
+  the entity-list timeout in HA's log. The node reconnected on its own at about 08:38, uptime unbroken.
+- **Roaming [S]:** ESPHome 2026.9.1 joins the strongest same-SSID radio at boot but roams in service only for a
+  +10 dB gain, at most 3 checks (`esphome/components/wifi/wifi_component.h` lines 903-906, tag 2026.9.1;
+  `post_connect_roaming` defaults on and the node does not override it). So the node can sit up to 9 dB below
+  its best radio; a fresh boot re-picks on raw signal.
+- **Reboot test:** Bill power-cycled the node; fresh boot 08:43:18 EDT, reset reason "power-on event" [M].
+  RSSI -59 to -65 dBm (median -63) in its first 5 min against -68 to -69 (median -68) in the 5 min before,
+  5 dB better (Mann-Whitney exact two-sided p 0.004, n = 6 + 5 [D]) and inside its pre-10-30 daily-mean range.
+  1400-byte pings 30 of 30, median 3 ms [M].
+
+[I], not established: the 10-30 boot scan picked a weaker radio and the +10 dB rule kept the node there. The
+firmware publishes no BSSID, so which radio it is on is unknown. n = 1 reboot, minutes of data. Falsifiers: the
+office daily-mean RSSI back at -67 to -70 dBm, or office-only drops on the new connection. The next weekday
+08:00-09:30 is the first test.
+
 ### Top-off charger session 14 read from HA history; one R14 question registered (documentation only, no HA config or firmware change)
 
 - **The session.** Device counter 14, Start 2026-11-21 17:08:42 EST, DONE 11-22 01:09:12, "done: time at voltage

@@ -3725,6 +3725,106 @@
 
 - asked: 2026-11-22
   question: >-
+    Office mmWave node: what is switched on in or near the office on a
+    typical morning around 08:00-09:30 (PC, monitor, USB hub, space heater,
+    Bluetooth speaker or headset, a microwave nearby), and was any of it
+    turned on just before 08:03 today?
+  blocks: >-
+    The cause of the office node's API dropouts, and any fix for them. 28
+    office-only drops in 6 episodes, 109.6 min down, 2026-11-14..11-22 [M:
+    sensor.office_mmwave_node_reset_reason history, drops within 10 s of the
+    family or hallway node excluded]. First drop of each episode at 08:11,
+    08:32, 08:13, 09:11, 19:02 and 08:03 local. No reboot: uptime ran
+    continuously, 22.8 d at 11-22 13:11 UTC [M]. No other ESPHome node
+    dropped at those times. HA completes the TCP connect and the encrypted
+    handshake, then times out waiting for DeviceInfo/ListEntities [M:
+    system_log, x51 since 11-18 13:14 UTC], and the RSSI median holds at -68
+    to -71 dBm through the drop hours [M]. Ruled out [M]: sun on the node
+    (11-15 and 11-16 read 390+ lx at 07:00 with no drops; today read 33 lx
+    and dropped) and heat (die temperature reads 121-125 F up to each first
+    drop; the 128.7-141.3 F peaks come only after reconnects). [I] a morning
+    2.4 GHz interferer or airtime load in or near the office, hitting the
+    weakest of the three nodes' links; falsified if the drops continue on a
+    morning when nothing in the list above is on. No firmware or placement
+    change until this is answered.
+  answered: >-
+    2026-11-22, Bill: "my PC/monitor/printer is on the same wall outlet as
+    the node. nothing like a space heater, microwave of bt device is near."
+    Whether anything was switched on just before 08:03 was not answered, and
+    is not re-asked: the PC's Kasa plug answers it for the PC, and the PC
+    does not separate the mornings. switch.computer_outlet came on at
+    07:00:04 EDT that day [M]; over 11-11..11-22 the PC was on in 5 of 5
+    drop mornings and 5 of 7 drop-free ones (Fisher one-sided p 0.32 [D]),
+    drawing 51-63 W time-weighted 07:00-10:00 on drop-free 11-20 and 11-21
+    and 11 W on 11-14, which dropped [M: sensor.computer_outlet_current_consumption
+    history, forward-filled]. The interferer [I] above loses its named
+    candidates; it is not refuted (PC, monitor and printer untested as RF
+    sources).
+
+    Mechanism, measured the same morning: in the third outage (HA showed the
+    node unavailable 13:18:39 UTC until about 13:38:20 UTC, uptime unbroken)
+    the node was still on the network - ping 10 of 10 and TCP 6053 open at
+    13:36 UTC - but returned 27 of 30 32-byte pings and 1 of 30 1400-byte
+    pings, while the family node returned 30 of 30 at both sizes [M: ping
+    from the office PC, 1 s timeout, 13:36:30-13:38:57 UTC]. Fisher
+    two-sided p 2.4e-12 office small vs large, 5.2e-16 office vs family
+    large [D]. Full-size frames are lost on the office hop, which is why HA's
+    connect and handshake complete and the entity-list reply times out.
+
+- asked: 2026-11-22
+  question: >-
+    Was the office mmWave node, or the Wi-Fi router or access point it
+    connects to, moved, re-plugged or changed around 2026-10-30 (the node
+    last powered up at about 14:29 EDT that day), or around 2026-11-20?
+  blocks: >-
+    Why the office node's signal fell from daily means of -61.6 to -64.6 dBm
+    (10-24..10-30) to -67.0 to -70.3 dBm (11-01..11-21) [M: recorder
+    long-term statistics, daily means of sensor.office_mmwave_node_rssi], a
+    drop of about 6.1 dB [D: mean of daily means, -68.75 over 21 d minus
+    -62.63 over 7 d]. That leaves it the weakest link of the three nodes
+    (daily means 11-01..11-20: family -37.6 to -41.0, hallway -37.7 to
+    -39.4 dBm [M]). Also why the family node then read -49.1 dBm on 11-21
+    [M: daily mean]. Moving the node or adding an access point waits on
+    this.
+  answered: >-
+    2026-11-22, Bill: "last time i unplugged the node was to move it off the
+    pc kasa smart switch to its own always powered on outlet" - the 10-30
+    14:29 EDT boot. On the router and access points, the same day: "dont
+    know of any changes. your locations for the router are correct" (XB7
+    2nd-floor guest bedroom, RS1000 2nd-floor master bedroom, R6400 basement;
+    the 2026-09-22 entry).
+
+    The PC's Kasa plug on the same wall outlet shows no step at 10-30/31:
+    sensor.computer_outlet_signal_strength daily means -58.7 to -59.6 dBm
+    10-20..10-22, -62.0 to -67.7 10-23..11-08, -59.5 to -62.3 11-10..11-22
+    [M: LTS]. The node fell at its re-plug and stayed down: -61.6 to -64.6
+    before, -65.1 on 10-31, -67.0 to -70.3 after [M]. So the step is the
+    node's, not the room's. [I] its position or antenna after the move, or
+    the radio its 10-30 boot scan picked. The family node's -49.1 on 11-21
+    is left unexplained; it does not bear on the office node.
+
+    Reboot test, at Bill's request: he power-cycled the node, fresh boot
+    08:43:18 EDT (uptime 3.9 s, reset reason "power-on event") [M].
+    RSSI -59, -63, -62, -65, -63, -64 dBm in its first 5 min, against
+    -68, -69, -68, -69, -68 in the 5 min before [M: 60 s readings of
+    sensor.office_mmwave_node_rssi]: median -63 vs -68 dBm, 5 dB better,
+    Mann-Whitney exact two-sided p 0.004, n = 6 + 5 [D]. -63 is inside the
+    node's pre-10-30 daily-mean range.
+    1400-byte pings 30 of 30, median 3 ms, at 13:44:37-13:46:35 UTC [M], vs
+    1 of 30 in the outage above. ESPHome 2026.9.1 joins the strongest
+    same-SSID radio at boot but roams in service only for a +10 dB gain, at
+    most 3 checks [S: esphome/components/wifi/wifi_component.cpp line 166
+    and wifi_component.h lines 903-906, tag 2026.9.1; post_connect_roaming
+    default true, __init__.py line 536, not overridden in
+    esphome/mmwave-node-common.yaml]. So a node can sit up to 9 dB below its
+    best radio until it reboots. n = 1 reboot. Not established: that it
+    joined a different radio (the firmware publishes no BSSID), and whether
+    full-size frames failed while the node was online before the reboot (not
+    tested). Falsifier for "the reboot fixed it": office-only drops on the
+    new connection.
+
+- asked: 2026-11-22
+  question: >-
     Top-off charger session 14 (2026-11-21 17:08 to 11-22 01:09 EST): which
     pack was on it, and did that pack get a P20 bulk charge first - if so,
     what Ah did the P20 show?
