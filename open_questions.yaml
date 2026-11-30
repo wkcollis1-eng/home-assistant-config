@@ -3675,6 +3675,53 @@
     XB7, and 2026-11-04's 0.907 A is the only N100-alone one. The plug shows
     no step of that size from 11-05 to 11-22 [M], so no XB7 on the UPS since
     11-04 by this measure.
+- asked: 2026-11-21
+  question: >-
+    Top-off charger, session 14 (2026-11-21): around 17:55-17:59 and
+    18:30-18:38 EST, was anyone at or near the charger or its cables, or a
+    phone or radio close to it? Did anything else on the charger's basement
+    circuit run then? And is this the UPS's own Cyclenbatt, and did it come
+    off the P20 just before the 17:08:42 Start?
+  blocks: >-
+    Naming the cause of the two current-noise bursts in that session: 1 s
+    noise 0.394 and 0.339 mA against 0.171 and 0.199 mA either side [M: n =
+    154 and 416 detrended 1 s differences against 1,143 and 1,728; F = 5.3
+    and 2.91, p < 1e-50, no autocorrelation correction]. Zero-mean (no step
+    in the per-minute means), VBUS unmoved at its 0.195 mV step, switch-off
+    floor 0.017 mA [M: n = 44]. No house circuit, mains step or the furnace
+    matches all four edges. [I] candidates: PSU low-frequency output noise,
+    the #5382 hunting at milliamps, the pack/BMS, or pickup from something
+    near the unit; the O21 falsifier (PSU +V logged at 0.1 mV) also splits
+    the first from the rest.
+  answered: >-
+    2026-11-21, Bill: "no one was near the charger or in the basement, no
+    radio, no lights on since a few minutes after starting the charger. this
+    is the new battery. last charge was the top off charger the end of
+    October." So pickup from someone or something near the unit is out; the
+    pack is the second (new) pack, which matches S7 (2026-10-30) as its last
+    session in design s11.1, so it did not come off the P20. The circuit
+    part was not answered and is split to the entry below.
+- asked: 2026-11-21
+  question: >-
+    Top-off charger circuit: what else is on the unmetered basement circuit
+    that feeds the charger's PSU (for example the dehumidifier, a pump, a
+    freezer, the battery-bank charger), and does any of it cycle on its own?
+    Split 2026-11-21 from the entry above, whose other parts Bill answered
+    that day.
+  blocks: >-
+    Whether noise conducted in on that circuit stays a candidate for the
+    2026-11-21 session-14 current-noise bursts, beside the PSU, the #5382
+    and the pack (entry above).
+  answered: >-
+    2026-11-21, Bill: "dehumidifier is onli thing that would cycle. its on a
+    kasa plug and the navien HWH on a kasa plug as well.  both are on a
+    seperate circuit than what the charger is plugged into." So noise
+    conducted in on the charger's own circuit is out. Plug history that
+    day [M]: switch.dehumidifier off and 0 W all session;
+    sensor.hwh_current_consumption at its 8.5 W standby through burst 1,
+    one 2 s blip to 39.9 W at 18:30:04 about 16 s before burst 2, and its
+    recirc runs at 17:39:18 (140 s) and 19:13:12 (38 s) raised no charger
+    noise. Neither plug matches both bursts.
 
 - asked: 2026-11-22
   question: >-
