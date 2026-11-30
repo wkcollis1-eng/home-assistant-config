@@ -30,6 +30,9 @@ automation.sdr_water_meter_leak_now_cleared:
 automation.sdr_water_meter_leak_now_high:
   group: SDR WATER METER — R900 (packages/utility_meters.yaml)
   note: LeakNow >= 2; the phone path, at most one push per 24 h
+automation.watchdog_basement_router_plug_back_on:
+  group: WATCHDOG (packages/watchdog.yaml)
+  note: turns switch.basement_router on after 1 min off or at an HA start; bell id watchdog_basement_router only if still off after 3 tries (2026-11-25)
 automation.watchdog_influxdb_writes_stale:
   group: WATCHDOG — INFLUXDB (packages/influx_watchdog.yaml)
   note: bell notice (no push), id watchdog_influxdb; binary on 15 min, or still on 15 min after an HA start

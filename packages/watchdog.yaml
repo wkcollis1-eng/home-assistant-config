@@ -11,6 +11,8 @@
 #   - UPS Monitor
 #   - SEM Meter (energy monitoring)
 #   - Basement TH Node (SHT45) - DEHUMIDIFIER CONTROL SENSOR since 2026-07-29
+#   - Basement Router plug (Kasa KP125M) - turned back on if it goes off,
+#     since 2026-11-25 (automation basement_router_keep_on)
 #
 # Features:
 #   - Configurable stale thresholds per sensor type
@@ -789,6 +791,76 @@ automation:
             {%- endif %}
             This notice stays until dismissed; {{ trigger.entity_id }}
             shows the current state.
+
+  # --- Basement Router plug: turn it back on (2026-11-25) ---
+  # switch.basement_router is the Kasa KP125M that feeds the basement R6400.
+  # On 2026-11-24 at 23:24:07 EST it went off by accident, together with the
+  # Computer Outlet's nightly off in the Kasa app (Bill, 2026-11-25), and it
+  # stayed off until he turned it on at 07:53:39. For those 8.5 h HA could
+  # not reach the Bedroom CO2 node, Basement TH node, Upstairs Ecobee,
+  # SEM-Meter, Sonos Beam or three Shelly H&T. The CO2 node did not reboot:
+  # it stayed associated to WiFi near the RS AP, so nothing on the device
+  # side ever tried to recover. Nothing in HA switches this plug off, so any
+  # off is an accident or a power-cycle by hand, and both should end with it on.
+  # 1 min off: long enough for a power-cycle by hand to finish first (the
+  # `for:` resets when it comes back on), short against an outage nobody is
+  # awake for. Chosen, not measured.
+  # TO KEEP THE ROUTER OFF ON PURPOSE, TURN THIS AUTOMATION OFF FIRST.
+  # Failure only (Bill 2026-09-10; bell only, 2026-10-02): no notice when it
+  # works, a bell if the plug is still not on after three turn-on attempts
+  # 60 s apart.
+  - id: basement_router_keep_on
+    alias: "Watchdog: Basement Router plug back on"
+    description: "Turns switch.basement_router back on after 1 min off (or at an HA start with it off); bell only if it is still not on after three attempts 60 s apart."
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: switch.basement_router
+        to: "off"
+        for:
+          minutes: 1
+      # An HA start with the plug already off may never produce a `to: off`
+      # change for the trigger above to see.
+      - platform: homeassistant
+        event: start
+    condition:
+      - condition: state
+        entity_id: switch.basement_router
+        state: "off"
+    action:
+      - repeat:
+          sequence:
+            - service: switch.turn_on
+              target:
+                entity_id: switch.basement_router
+              continue_on_error: true
+            - wait_template: "{{ is_state('switch.basement_router', 'on') }}"
+              timeout:
+                seconds: 60
+              continue_on_timeout: true
+          until:
+            - condition: template
+              value_template: "{{ is_state('switch.basement_router', 'on') or repeat.index >= 3 }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ not is_state('switch.basement_router', 'on') }}"
+            sequence:
+              - service: persistent_notification.create
+                data:
+                  notification_id: watchdog_basement_router
+                  title: "⚠️ Watchdog: Basement Router plug still off"
+                  message: >-
+                    {%- set s = states.switch.basement_router -%}
+                    switch.basement_router reads {{ states('switch.basement_router') }}
+                    {%- if s %} (since {{ as_local(s.last_changed).strftime('%H:%M') }}){% endif %}
+                    after three automatic turn-on attempts 60 s apart. Until it is
+                    on, the devices that reach HA through the basement router are
+                    cut off (on 2026-11-24: Bedroom CO2, Basement TH, Upstairs
+                    Ecobee, SEM-Meter, Sonos Beam, Shelly H&T). Check the plug and
+                    the Kasa app. This notice stays until dismissed.
+        default: []
 
 # -----------------------------------------------------------------------------
 # Scripts: Manual Reload

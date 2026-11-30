@@ -341,6 +341,61 @@ history (`end_time` passed); the scripts are in the session scratchpad and were 
   the blinking LED is not its cause. The Wi-Fi burst on the publishing tick stays a candidate [I; falsifier: a build
   that publishes from the odd tick].
 
+### Watchdog: the Basement Router plug is turned back on after 1 min off (`basement_router_keep_on`)
+
+Bill answered the overnight question below the same morning: he switched the Basement Router plug off by accident,
+together with the Computer Outlet, and asked for an automatic turn-back-on (`open_questions.yaml` 2026-11-25,
+now answered).
+
+- **New automation** `automation.watchdog_basement_router_plug_back_on` (id `basement_router_keep_on`,
+  `packages/watchdog.yaml`). Trigger: `switch.basement_router` `off` for 1 min, or an HA start with it off. Action:
+  `switch.turn_on`, up to three tries 60 s apart, until it reads `on`. Failure only: a bell
+  (`watchdog_basement_router`, no push) only if it is still not on after the third try. The 1 min is chosen, not
+  measured; it lets a power-cycle by hand finish first (the `for:` resets when the plug comes back on). To keep
+  the router off on purpose, turn the automation off first.
+- **It could have acted last night.** The plug read a steady `off`, never `unavailable`, from 23:24:07 to 07:53:39
+  [M, /api/history; `tplink` integration, KP125M fw 1.4.1], so HA could reach and command it throughout. An
+  outage that also cuts the plug's own path to HA leaves it `unavailable`, and this automation then does nothing;
+  that case is untested.
+- **Verified:** check_config `valid`, warnings null; `automation.reload`; the action path run once by
+  `automation.trigger` with `skip_condition` while the plug was on. The trace shows the turn_on, the wait
+  completed, the loop ending at index 1 and the bell branch not taken; 24 ms, no error [M, trace
+  49e92448]. The plug's `last_changed` did not move, so the relay never toggled. **Not verified:** a real off.
+  The 1-min trigger and the bell branch have not fired, because a live test takes the basement router down and
+  waits on Bill's OK (R12).
+
+### Overnight 11-24/25: the Basement Router plug was off 23:24:07-07:53:39 EST; who switched it is asked of Bill
+
+No firmware or HA config changed. Read off HA history (all 2,071 recorded series, 16:00 to 08:25 EST), the logbook
+and the in-memory system log [M].
+
+- **The event.** `switch.basement_router` (Kasa KP125M) went off at 23:24:07.274 and on at 07:53:39.180, in the
+  same poll as `switch.computer_outlet`'s nightly off (23:24:07.229). Neither change carries a user or automation
+  context in the logbook, and no automation or script names the switch. The plug itself stayed reachable all night
+  (`sensor.basement_router_signal_strength` kept reporting). The Computer Outlet's 07:00 on came on schedule
+  (07:00:02); the router stayed off another 53 min. Asked of Bill (`open_questions.yaml`, 2026-11-25, R14).
+- **Unreachable while it was off, about 8.5 h** [M, first unavailable -> back, EST]: SEM-Meter MQTT 23:25:00 ->
+  07:53:07; Bedroom CO2 node 23:26:06 -> 07:55:13; Basement TH node 23:26:06 -> 07:53:41; Upstairs Ecobee
+  HomeKit 23:26:17 -> 07:55:03 and Ecobee cloud 23:34:25 -> 07:58:55; Sonos Beam 23:28:54 -> 07:53:49 (19
+  entities still unavailable at 08:25); Shelly H&T Gen3 MB Night Stand 23:43:05, Ceiling Temp 03:13:08, Basement
+  04:41:05, all back 07:53:37-08:05:30; Hallway Lamp HS103 23:24:29 -> 00:54:48. The Main Floor Ecobee, the
+  three mmWave nodes, Battery Bank, UPS monitor, Top-Off Charger and ina228 bring-up stayed up; five of them
+  dropped for under 1 s at 23:24:17-18 and came back on a weaker signal (Top-Off -28 -> -53 dBm, ina228
+  bring-up -33 -> -58 dBm).
+- **The CO2 node did not reboot** through it: uptime 1,916,042.875 s at 23:23:41 and 1,946,702.875 s at 07:55:13
+  [M], with WiFi `reboot_timeout: 15min` (`esphome/co2-node-common.yaml:121`). It stayed associated to WiFi while
+  HA logged Errno 113 (host unreachable) against 10.0.0.149. Which access point those devices use is a fact
+  for Bill, not an inference.
+- **The SDR was not affected.** Reception continued all night; longest gap between reads 23:27-07:53 EST: electric
+  112 s, gas 210 s, water 252 s [M, `*_last_seen_epoch`]. But `automation.watchdog_reload_sem` fired at 23:26:00
+  on the SEM-Meter going stale, its MQTT reload took every SDR entity unavailable for 11-32 s, and that flipped
+  all three `binary_sensor.*_meter_stale` on, which triggered `sdr_meter_stale_alert` three times with
+  `input_boolean.sdr_alerts_enabled` on. No persistent notification was present at 08:25. **Not fixed**: the
+  SEM watchdog's MQTT reload raises a false SDR stale alert whenever the SEM-Meter drops; recorded here, not
+  built on.
+- **Separately, HA core restarted at 22:48** (stopped 22:48:13, started 22:48:57; `.HA_VERSION` written 22:48,
+  reads 2026.11.3). SDR and ESPHome entities blinked for under 2 min; not connected to the router event.
+
 ## [2026.11.24] - 2026-11-24
 
 ### Top-off charger: first V0.7 session read; tail figures are raw; HA's 1 s rows are even ticks and read high while charging

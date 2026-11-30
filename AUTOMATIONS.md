@@ -9,6 +9,7 @@ held nothing the config did not already state.
 ```
 accumulate_filter_runtime              23:58:00                                                              single     hvac_performance.yaml
 archive_monthly_gas_heat_cost          state:input_button.save_gas_bill +1 more                              single     gas_dhw.yaml  [pipeline]
+basement_router_keep_on                state:switch.basement_router, homeassistant                           single     watchdog.yaml
 basement_th_node_offline               state:binary_sensor.basement_th_node_node_status +1 more              single     watchdog.yaml
 basement_th_node_sensor_fault          state:binary_sensor.basement_th_node_basement_sensor_fault +1 more    single     watchdog.yaml
 billing_period_start_lookup            state:input_datetime.electricity_meter_read_date +3 more              queued     billing_overview.yaml
@@ -157,4 +158,4 @@ watchdog_reset_failed                  state:binary_sensor.watchdog_battery_bank
 water_filter_changed                   state:input_button.water_filter_changed                               single     water_softener.yaml
 ```
 
-148 automations.
+149 automations.

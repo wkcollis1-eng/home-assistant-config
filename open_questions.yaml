@@ -3948,6 +3948,37 @@
 
 - asked: 2026-11-25
   question: >-
+    The Basement Router plug (switch.basement_router, Kasa KP125M) went off
+    at 2026-11-24 23:24:07 EST and back on at 2026-11-25 07:53:39 EST. Did
+    you switch it, off and on, and was the off meant? It went off in the same
+    poll as the Computer Outlet's nightly off (switch.computer_outlet,
+    23:24:07.229 against 23:24:07.274), and HA's logbook carries no user or
+    automation context for either [M, /api/logbook]; no automation or script
+    in the config names switch.basement_router [M, grep].
+  blocks: >-
+    Any guard on switch.basement_router (a bell when it goes off, or an
+    automatic turn-back-on), and whether this night goes into the watchdog
+    record as a fault or as an intended off. While it was off, HA could not
+    reach the Bedroom CO2 node, Basement TH node, Upstairs Ecobee (HomeKit
+    and cloud), SEM-Meter (MQTT), Sonos Beam and three Shelly H&T Gen3 for
+    about 8.5 h: unavailable 23:25:00-23:43:05, back 07:53:07-08:05:30 EST
+    [M, HA history]. The Bedroom CO2 node did not reboot through it (uptime
+    1,916,042.875 s at 23:23:41, 1,946,702.875 s at 07:55:13 [M]) although
+    its WiFi reboot_timeout is 15 min, so it stayed associated to WiFi while
+    HA got Errno 113 (host unreachable). Which access point those devices
+    use is a fact for Bill, not an inference.
+  answered: >-
+    2026-11-25, Bill: "accidental turned off the basement router kasa plug
+    when i turned off the kasa computer outlet." A fault, not an intended
+    off; he turned it back on at 07:53:39. He also says the Bedroom CO2 node
+    and the 2nd floor Ecobee both sit near an RS access point. Built the
+    same day: automation basement_router_keep_on (packages/watchdog.yaml),
+    which turns the plug back on after 1 min off; the plug read a steady
+    off, never unavailable, for the whole 8.5 h, so HA could have commanded
+    it [M, /api/history, tplink integration].
+
+- asked: 2026-11-25
+  question: >-
     Top-off charger session count 18 (S23, 2026-11-25 11:20 to 20:29 EST,
     the first V0.8 session): (a) was it the same second, newer Cyclenbatt
     as S22, left connected? (b) While it charged, was the status LED
