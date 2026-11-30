@@ -115,6 +115,37 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.11.29] - 2026-11-29
 
+### Repo: the 11-07..11-25 sessions' uncommitted work committed by topic; HACS dropped from the repo (no HA config change)
+
+- **Bill** (2026-11-29): "lets claen up the commits and push what is required." Before: master one commit ahead of
+  origin (2afdf82, the entry below), and the uncommitted work of the 2026-11-07..11-25 sessions on H:. After: that
+  work committed by topic, and `git status` clean [M]. Git rewrote no file on H:. The commits were built in the index
+  (`git hash-object` + `git update-index`). Every intermediate CHANGELOG.md and open_questions.yaml blob was checked
+  before the first commit: it parses, it keeps the blank-line layout of both ends, and the last one equals the
+  working-tree file byte for byte [M, `C:\sandbox\commit_cleanup_1129\build_commits.py plan`].
+- **Topics:** open questions of 11-07/08 (3 entries) and 11-21 (2), all answered, that were never committed; the
+  boost-UPS board review of 11-18; battery bank monitor Rev 2 against commercial and DIY monitors; the office mmWave
+  node dropouts; the HACS removal; top-off charger V0.9 B as flashed; the Basement Router watchdog; version stamps;
+  CSV appends.
+- **Third-party code, as on the host** [M, manifests and bundle]: HA 2026.10.4 -> 2026.11.3 (`.HA_VERSION`);
+  pirateweather 1.9.4 -> 1.9.5; haghs 2.3.0 -> 2.4.2 (upstream moved from d-n91 to HA-Pulse; brand icons, de and
+  pt-BR translations); lovelace-mushroom 5.2.3 -> 5.3.0. Mushroom's version is read from the bundle's own package
+  metadata, the `At=kt(()=>{t="5.3.0",...})` block whose `t` the console banner prints.
+- **HACS dropped from the repo:** the 2,259 tracked files under `custom_components/hacs` were already absent from disk
+  [M, git status] (Bill, 2026-11-22: "an Oct HA update removed HACS"; the [2026.11.22] entry).
+- **CSVs:** six tracked files, each append-only against its committed blob [M, byte prefix, re-checked just before the
+  commit], plus 26 new daily `www/energy/energy_2026-11-03..28.csv`.
+- **Line endings:** `esphome/top-off-charger.yaml` is CRLF on H:; git stores it LF (`.gitattributes`, `*.yaml`
+  `eol=lf`). The file on H: is unchanged and `git status` reads it clean.
+- **Verified before the push:** gitleaks over the 14 unpushed commits, "14 commits scanned", "no leaks found" [M,
+  `.gitleaks.toml`, run in the `C:\repos` clone on a fetch of H:'s master]. The values in both `secrets.yaml` files
+  against every added line and commit message: no credential. The one match is the InfluxDB database name, which
+  is already in 100 files of the public tree [M, 21 values of 5 characters or more].
+- **Left open:** CI on master has been red since at least 2026-10-30, on yamllint errors that predate this work
+  (`packages/hvac_performance.yaml` indentation at 4860, 4950, 5273 and 5331; `configuration.yaml` empty-lines at 279,
+  293 and 304) [M, CI log]. Not fixed here: those are live config. The watchdog's real-off test also stays open (its
+  [2026.11.25] entry).
+
 ### Claude Code: the session-start audit hook also runs after `/clear` (`~/.claude/settings.json`; `CLAUDE.md`, `docs/claude-code-enforcement.md`)
 
 - **Bill** (2026-11-29): "go ahead with the proposed change." This closes the item the 2026-10-11 entry left open:
