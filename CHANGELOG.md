@@ -86,6 +86,7 @@ is calibrated against.
 | 2026-11-05 | **Rev 2's visible calm is grid position, and it goes when the zero drifts.** If by 2026-12-31 Rev 2's idle mean comes within 0.1 code of a code boundary (−27.85 or −27.08 mA, or any other), those blocks show a median 2-s scatter of at least 0.33 mA. [D: σ 0.1717 mA through the quantizer gives 0.381 mA on a boundary; Rev 1.1's on-boundary row measured 0.380 mA, n = 268 blocks.] Falsified if they show under 0.30 mA. Void if no block comes within 0.1 code of a boundary by 12-31. | yes | **HIT** - scored 2026-11-17 on the blocks to 11-17 13:30Z. 67 Rev 2 blocks came within 0.1 code of a boundary, 11-08 to 11-14; median 2-s scatter 0.381 mA, quartiles 0.378-0.382 [M: InfluxDB, design note §8.2 "twelve days"]. Their fitted σ stayed 0.1675-0.1815 mA by day [D]. Rev 1.1's blocks on the same cut read 0.380 mA [M: 244 blocks] |
 | 2026-11-23 | **Top-off charger V0.7, first boot and first session** (written before the flash). (a) The version sensor reads config hash 0x5fdd1b3c. (b) At first boot Session Charge Net and Charge After Settle Net read unknown (the V0.6 record holds no net fields), and Charge Power Net reads unknown until about 300 s after boot, then within +/-1 mW in IDLE [D: under 15 V x 0.042 mA, the largest Charge Current Net read on V0.6]. (c) At the first V0.7 session's end, Session Charge Net - Session Charge equals -(the session's idle offset) x its elapsed time within 0.00002 Ah, two steps of the 5 dp state. Falsified by another hash, a net figure equal to its raw one with an offset recorded, or (c) outside 0.00002 Ah. | yes, before the flash | **HIT** (c), read 2026-11-24 on the first V0.7 session (count 17): Session Charge Net - Session Charge 0.000851080 Ah against -(-0.000101588 A) x 30,160.0 s = 0.000851080 Ah, under 0.001 uAh apart [D, /api/states]. Was: pending (c), the first V0.7 session. (a) and (b) as predicted, read 2026-11-23 22:49-22:58Z [M, /api/states and history]: (a) "config hash 0x5fdd1b3c"; (b) Session Charge Net and Charge After Settle Net unknown from boot, 1 row each; Charge Power Net unknown until 300.8 s after boot [D], then -0.755 to +0.626 mW [M, n = 258, 257 s] |
 | 2026-11-25 | **Top-off charger V0.9 (option B), first boot and first DONE** (written before the flash). (a) The version sensor reads config hash 0xcce30219. (b) The first V0.9 session to end in DONE publishes Time Remaining at Voltage = 0 s at that moment. [D: host harness test09.py 8a on the 2026.11.1 codegen, DONE at 43,200 s with t_remain 0; V0.8 left 9.752 s on the device [M].] Falsified by another hash, or by any value above 0 s at DONE. Void if that session ends in FAULT or a Stop instead. | yes, before the flash | pending (b), the first V0.9 DONE. (a) as predicted, read 2026-11-26 04:13:31Z [M, /api/states]: "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" |
+| 2026-11-29 | **CLAUDE.md tier C** (-1,292 B, applied 2026-11-29 21:20 EST). From 2026-11-30 to 2026-12-13, on any harness version with at least 5 fresh main-thread sessions on each side of the install, the median first-call context of that version's sessions started after it is **0.25-0.50K tokens** below its sessions in the 11-15..11-29 baseline [D: 1,292 B x 0.235-0.35 tok/B = 0.30-0.45K, widened 0.05K each way; 0.235 is the /usage screen's 6k for 25,527 B, 0.35 the re-cut plus tier B fall, 1.62K / 4,582 B], after subtracting MEMORY.md growth past 6,491 B at 0.35 tok/B. Baseline [M, `C:/sandbox/claude_md_1129/baseline_1129.py`, which reproduces the tier B row's n = 24 median 38,588 from the 11-08 snapshot; the rows are kept in `baseline_1129.json` because the 30-day purge removes the 11-15 transcripts about 12-15]: n = 48, median 40,858, quartiles 40,346 and 41,757; 2.1.330 n = 16 median 41,668, 2.1.332 n = 14 median 40,591. That untested version gap is larger than the predicted effect, hence the same-version rule. Falsified by a fall under 0.1K. VOID if no version qualifies. The effect sits inside the baseline quartiles, so a HIT or MISS is written with its Mann-Whitney z. | yes | pending, due 2026-12-13 |
 
 **Running score: 23 hits, 7 misses, 5 falsified, 5 withdrawn, 3 void.** (Until 2026-11-29 this read 22 hits; that
 day scored the 2026-10-25 doc_guard row HIT.) (Until 2026-11-17 this read 20 hits; that
@@ -115,6 +116,40 @@ is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.11.29] - 2026-11-29
+
+### CLAUDE.md tier C: six cuts, 25,527 -> 24,235 B; two pointers deleted, one paragraph moved to `docs/file-map.md` (no HA config change)
+
+- **Bill** (2026-11-29): "all six, commit and push", after the per-candidate table and the diff
+  (`C:/sandbox/claude_md_1129/tierC.diff`). The prompt was the /usage line "Trim H:\CLAUDE.md, 6k tokens per
+  request".
+- **Change** [M, bytes]: (1) "What enforces the rules" deleted; `docs/claude-code-enforcement.md` holds it and
+  its REFERENCE DOCS row names it; a dated note added at that doc's moved-note (-368 B). (2) R20's *Why* and
+  Gate cut to two lines; the rest is in `context_hygiene.py`'s docstring and the enforcement doc's R20 gates
+  (-218 B). (3) The "Files that cite a CLAUDE.md section..." paragraph moved from the foot of the REFERENCE
+  DOCS table to `docs/file-map.md` (-235 B; file-map +311 B). (4) "Home and active projects" deleted; the
+  REFERENCE DOCS row for `docs/house.md` carries the same trigger and R14 the rest; a dated note added to
+  `house.md` (-277 B). (5) EOD section: the bold "Read it before..." sentence dropped, and the table row widened
+  to "snapshots, archives or resets a daily value"; the heading stays, because `packages/audit.yaml:207` cites
+  it (-119 B). (6) The DoD intro's HA-UI sentence dropped; the table row for `docs/ha-ui-actions.md` covers it
+  (-75 B).
+- **Not moved: the off-host gotchas block** (1,351 B). 92 of 102 main-thread sessions 10-30..11-29 called the HA
+  host off-host, and 41 read `docs/off-host-access.md` [M, `C:/sandbox/claude_md_1129/doc_reads.py`, self-tested
+  on synthetic transcripts]. Moving the block would add reads of a 16,234 B doc to save 1,351 B; it pays only if
+  under about 8 % of sessions need it [D: 1,351 / 16,234].
+- **R3/R7 [M]:** `C:/sandbox/claude_md_1129/tierC.py` undoes every span and reproduces all four originals byte
+  for byte; 40 of 46 CLAUDE.md sections untouched; each candidate passes alone. Ten injected faults each fire
+  exactly their own check (CONSTRAINTS ids, test anchor, time lines, NEVER/MUST lines, headings, DoD steps, doc
+  refs, hook-quoted phrases, kept elsewhere, stray byte). R13: the first `undo()` returned at the first pure
+  deletion without comparing, so the stray-byte fault was MISSED; it now undoes by offsets recorded at apply
+  time, noted in its docstring. The anchor fault first fired three checks; it now inserts `---` before the
+  anchor line and fires one.
+- **Gate:** gate.py "PASS (parse-clean) + audit delta clean." (0 FAIL, 0 WARN, 2 INFO across 18 pipelines);
+  test_ha_audit.py "SUITE PASSED - 36 rule(s) proven in both directions" (run because ha_audit and the suite
+  read CLAUDE.md); check_provenance `--all` on the four files 0 WARN. check_config n/a (no YAML).
+- **R13, said in chat:** I first put CLAUDE.md at about 12.0K tokens per request [D: 25,527 B x 0.47], which is
+  the ledger's prediction rate; /usage says 6k, and the measured tier falls give 0.34-0.35 tok/B [D].
+- **Expected saving** [D]: 0.30-0.45K tokens per request, about 0.7 % of weekly usage = 13 % x 1,292 / 25,527.
+  Ledger row 2026-11-29 "CLAUDE.md tier C". On the same screen the subagent line (29 %) is the larger lever.
 
 ### Prediction ledger: the 2026-10-25 `doc_guard.py` row scored HIT (documentation only, no HA config change)
 

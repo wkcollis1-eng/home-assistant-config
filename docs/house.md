@@ -1,6 +1,7 @@
 # house and active projects
 
-_Moved verbatim from CLAUDE.md (Home + Active Projects) on 2026-10-25; the pointer left there names this file._
+_Moved verbatim from CLAUDE.md (Home + Active Projects) on 2026-10-25; the pointer left there names this file. That pointer ("Home and active
+projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row names this file._
 
 ## Home
 - 2021 colonial, 2,440 sq ft, Zone 5A

@@ -89,13 +89,6 @@ Then, in the final message:
 "Parse-clean" is a real result and not a promise. Firmware has the same split:
 config-valid is never the gate; DoD step 6 is (`esp-firmware-validation` skill).
 
-### What enforces the rules
-Three things only: `ha_audit.py`, the Claude Code hooks, and deletion (R10's
-answer is always to remove the second copy). R1-R4, R6, R7 and R11-R13 stay
-judgement, made visible by the OUTPUT FORMAT. The lever table, the aligned
-skills (validator, ESP firmware, monthly update) and the hook wiring are in
-`docs/claude-code-enforcement.md`.
-
 ## RULES — execute these, they are not advice
 
 Each rule states the ACTION and a one-line why. The dated scars that earned them
@@ -253,16 +246,8 @@ Keep `~/.claude/checkpoints/<session id>.md` current at each milestone, under
 decisions and why / disproven theories / open questions to Bill / next step /
 files touched. After a compaction its verdicts are the record and the summary is
 a paraphrase; a WARN that it was missing or stale is read aloud in the next message.
-*Why: 2026-09-23, a compaction summary is written by the model and only CLAUDE.md,
-memory, a few files and hook output come back from disk; 13 of 29 Reads after a
-compaction re-read a file already read [M].* Gate: `context_hygiene.py` nudges
-from 80% of `autoCompactWindow` until the file is written, re-injects it after
-every compaction, and WARNs (R8) when it was stale or missing.
-
-## Home and active projects
-House facts (equipment, model numbers, annual use) and the active projects are in
-`docs/house.md`. Read it before stating any fact about the house or a project. R14
-still governs: a physical fact not written there comes from Bill, never inference.
+*Why: 2026-09-23, 13 of 29 Reads after a compaction re-read a file already read [M].*
+Gate: `context_hygiene.py` - nudge, re-inject after each compaction, WARN (R8).
 
 ---
 
@@ -305,8 +290,7 @@ a config that works, and on 2026-08-22 that distinction cost 15 nights of data.
 
 A schema validator answers "is this well-formed?"; `ha_audit.py` answers "does
 this reference resolve, can this alarm fire?". Run both - five defects that passed
-the validator AND `check_config` are in `docs/rules-history.md`. To run any check
-from the HA UI with no terminal: `docs/ha-ui-actions.md`.
+the validator AND `check_config` are in `docs/rules-history.md`.
 
 ### The gate
 
@@ -385,11 +369,9 @@ Kept from the old "output only" rule:
 
 ## EOD TIMING SEQUENCE — see `docs/eod-timing.md`
 
-**Read it before adding, moving or removing any time-triggered automation, or
-anything that snapshots, archives or resets a daily value.** The invariant: no
-two automations may contend for the same state (write/write or read/write);
-sharing a trigger second is fine. `ha_audit.py` enforces it with the `eod-*`
-findings and parses the schedule table from that file.
+The invariant: no two automations may contend for the same state (write/write or
+read/write); sharing a trigger second is fine. `ha_audit.py` enforces it with the
+`eod-*` findings and parses the schedule table from that file.
 
 ---
 
@@ -467,7 +449,7 @@ Pirate Weather warm bias        reads up to 8.5°F warm on sunny afternoons — 
 | file | read it when |
 |---|---|
 | `docs/off-host-access.md` | before your first HA API, InfluxDB, Grafana, add-on or git call from Windows; when an off-host result surprises you |
-| `docs/eod-timing.md` | before adding, moving or removing any time trigger, or anything that snapshots a daily value |
+| `docs/eod-timing.md` | before adding, moving or removing any time trigger, or anything that snapshots, archives or resets a daily value |
 | `docs/influx-grafana.md` | before any InfluxDB query, continuous query or retention change, or any Grafana dashboard or provisioning work |
 | `docs/baselines.md` | before quoting or using a building, HVAC, gas or electricity baseline (UA, balance point, AFUE, HDD, CCF split, rate) |
 | `docs/house.md` | before stating any fact about the house, its equipment or an active project (model, capacity, install date, which repo) |
@@ -478,10 +460,6 @@ Pirate Weather warm bias        reads up to 8.5°F warm on sunny afternoons — 
 | `docs/rules-history.md` | before changing, narrowing or retiring any rule; when a rule's edge case is unclear; when recording a new scar |
 | `docs/sdr-signal-level.md` | before any SDR antenna, antenna-position or signal-strength work; when tempted to judge an RF change by decode rate |
 | `docs/dashboards.md` | before any dashboard, view or card work, and before handing Bill YAML to paste |
-
-Files that cite a CLAUDE.md section this table lists by name ("SNAPSHOT RULE",
-"EOD section", "FILE MAP", "PENDING", "BASELINES", "Home", "Active Projects",
-"enforcement table", "Aligned skills") mean the doc above that now holds it.
 
 ---
 

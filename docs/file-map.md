@@ -5,6 +5,11 @@ Where things live in the config tree.
 Moved verbatim out of CLAUDE.md on 2026-09-16 so it loads only when
 needed. "Above"/"below" in this text may point into CLAUDE.md.
 
+Files that cite a CLAUDE.md section by name ("SNAPSHOT RULE", "EOD section",
+"FILE MAP", "PENDING", "BASELINES", "Home", "Active Projects", "enforcement
+table", "Aligned skills") mean the doc in CLAUDE.md's REFERENCE DOCS table that
+now holds it. Moved here from the foot of that table on 2026-11-29 (tier C).
+
 ---
 
 ## FILE MAP

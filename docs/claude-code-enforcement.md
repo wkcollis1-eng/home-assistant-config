@@ -491,7 +491,8 @@ ended that):
 Its guards and the fault that earned it are in its docstring. Tests:
 `python ~/.claude/tools/test_spanedit.py` -> "ALL PASSED (28 checks)".
 
-_Moved verbatim from CLAUDE.md (SESSION PROTOCOL, enforcement table + Aligned skills) on 2026-10-25; the pointer left there names this file._
+_Moved verbatim from CLAUDE.md (SESSION PROTOCOL, enforcement table + Aligned skills) on 2026-10-25; the pointer left there names this file. That pointer ("What enforces
+the rules") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row names this file._
 
 ### The rules are enforced by three things, and only three
 
