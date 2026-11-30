@@ -7,11 +7,11 @@
 #
 items:
   - id: 81a6846e487d4b51a8b1e9f90e716af8
-    url: /hacsfiles/lovelace-mushroom/mushroom.js?hacstag=444350375523
+    url: /local/community/lovelace-mushroom/mushroom.js?v=444350375523
     type: module
   - id: 8c9f44bb47234e799dc48fd7389410b4
-    url: /hacsfiles/apexcharts-card/apexcharts-card.js?hacstag=331701152223
+    url: /local/community/apexcharts-card/apexcharts-card.js?v=331701152223
     type: module
   - id: 1265de5ac19b449fa14c17e50d501ee4
-    url: /hacsfiles/mini-graph-card/mini-graph-card-bundle.js?hacstag=1512800620130
+    url: /local/community/mini-graph-card/mini-graph-card-bundle.js?v=1512800620130
     type: module

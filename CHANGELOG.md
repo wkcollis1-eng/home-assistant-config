@@ -547,6 +547,23 @@ firmware publishes no BSSID, so which radio it is on is unknown. n = 1 reboot, m
 office daily-mean RSSI back at -67 to -70 dBm, or office-only drops on the new connection. The next weekday
 08:00-09:30 is the first test.
 
+### HACS removal recorded; audit baseline reset proven in the sandbox, live file deletion left to Bill (no HA config change)
+
+- **HACS:** `custom_components/hacs` is absent from disk and HACS does not load; no earlier entry recorded the
+  removal. Bill, 2026-11-22: "an Oct HA update removed HACS." The dashboards do not depend on it: all 3 Lovelace
+  resources load from `/local/community/...` (HA's own `www/`), not HACS's `/hacsfiles/`, and each returned HTTP
+  200 [M: `.storage/lovelace_resources` read only; GET 2026-11-22]. Those cards no longer get HACS updates.
+- **`.audit_baseline.json` reset, at Bill's request.** The old file (written 2026-10-10, 1 finding, an open
+  question answered since) made all 5 current open-question WARNs read NEW, so every `gate.py` and
+  `script.ha_gate` run said NOT READY. Snapshot: `C:\sandbox\audit_baseline_snapshots\audit_baseline_2026-10-10.json`
+  (the file is git-ignored). Sandbox proof, both directions [M]: fresh write, 5 findings (the 5 open questions
+  outstanding at session start); clean re-run 0 NEW, exit 0; an injected unanswered question 1 NEW, exit 1; removed,
+  0 NEW, exit 0. On H: the deletion of the old file was refused by Claude Code's built-in rm safety check (drive
+  root), so it is left to Bill; the fresh baseline is written by the first `ha_audit.py --baseline` run after it.
+  Done the same day: Bill deleted it (Samba gives dot-files the Hidden attribute, so Explorer does not show
+  it); fresh baseline written 2026-11-22T09:18:42, 5 findings, the same set the sandbox recorded; `gate.py`
+  then read "0 NEW, 0 FIXED, 5 UNCHANGED" [M].
+
 ### Top-off charger session 14 read from HA history; one R14 question registered (documentation only, no HA config or firmware change)
 
 - **The session.** Device counter 14, Start 2026-11-21 17:08:42 EST, DONE 11-22 01:09:12, "done: time at voltage
