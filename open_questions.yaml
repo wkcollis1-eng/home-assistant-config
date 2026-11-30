@@ -916,7 +916,7 @@
     shelf directly below the router (entry above), so the two are co-located;
     one AP cannot move 8-10 dB for one and 0 dB for the other. THE MONITOR IS
     NOT ASSOCIATED TO THE BASEMENT ROUTER.  <-- WRONG. See the R13 correction at
-    the end of this entry. Both read SSID "Lake Poco", which is shared across
+    the end of this entry. Both read SSID "[house SSID]", which is shared across
     access points and so identifies nothing - the firmware publishes no BSSID.
 
     Separately, the monitor's own link stepped -31.3 -> -38.4 dBm during
@@ -956,7 +956,7 @@
   question: >-
     Does the basement router's client list show the Battery Bank Monitor
     (MAC ac:27:6e:7c:b4:70) as one of its clients, and how many access points
-    does "Lake Poco" run on?
+    does "[house SSID]" run on?
   blocks: >-
     Confirming by inspection what the 2026-09-22 relocation established by
     inference - that the monitor associates to a different AP than the TH node
@@ -967,7 +967,7 @@
     apart.
   answered: >-
     2026-09-22, Bill: both the bank monitor and the basement TH node are on the
-    basement router, a Netgear R6400. Three radios carry "Lake Poco" - the
+    basement router, a Netgear R6400. Three radios carry "[house SSID]" - the
     Xfinity modem (2nd-floor guest bedroom), a Netgear RS1000 (2nd-floor master
     bedroom) and the R6400 (basement). He also supplied the two moves the data
     had been trying to read: 2026-09-21 ~13:00 ET he put a box under the
