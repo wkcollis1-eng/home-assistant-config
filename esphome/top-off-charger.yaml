@@ -222,6 +222,11 @@
 #   each says so below, with its evidence). t_hold_s, t_ol_s and tail_settle_s
 #   are the owner's values. One PLACEHOLDER is left: i_off_floor, until T15.
 #   T15 and T17 have not been run.
+# V0.9 (owner, 2026-11-25): none is left. The #2814 slide is lacquered, so
+#   T15(a) is closed unrun. i_off_floor's fire direction rests on T15(b), the
+#   test build, and the 1.66 mA failed-on switch [M, design §7.2]; its silent
+#   direction on idle Block Current Net, 5,421 rows over ~19 h, highest
+#   0.0081 mA [M]. T17 has not been run.
 #
 # Changelog:
 #   V0.1 — 2026-10-16. First draft from design rev 0.9. Not validated.
@@ -306,6 +311,19 @@
 #          run [source read]. V0.8 tests it, because a failed CHARGE read would
 #          feed a block a delta from 0: a failed read-back now ends a session in
 #          FAULT "sensor", as V0.4 intended.
+#   V0.9 — 2026-11-25. Owner's values (2026-11-25); no design rev yet. Not
+#          validated by T1-T17. (1) T_hold 43,200 s (12 h), T_max 54,000 s
+#          (15 h). (2) Start gate v_start_max 14.45 V, was 14.40: above the
+#          14.4322 V hold [M], so Start no longer waits for a rest; VBUS at or
+#          above 14.45 V is still refused. (3) bms_cut_n, new, 3: a tail cut is
+#          counted at 3 dead blocks in a row, was 2 (V0.6-V0.8). bms_i_dead
+#          stays 0.020 mA: the owner asked 0.010, then chose this (option B,
+#          2026-11-25) once 0.010 was shown to blind FW-5 to a PSU-fed open
+#          (bms_i_dead's entry). (4) Time
+#          Remaining at Voltage published at session end: S23's DONE left it
+#          at 9.752 s [M] (P27 k). (5) i_off_floor's PLACEHOLDER label dropped
+#          (PLACEHOLDERS). No L6 timer (owner, 2026-11-25): the owner attends
+#          each session, so T12 is withdrawn.
 # ============================================================================
 
 substitutions:
@@ -329,7 +347,10 @@ substitutions:
 
   # ---- PLACEHOLDERS, set from T11 (O5). Integers here are seconds.
   #      V0.8: none is left in this group; each says what set it (header: PLACEHOLDERS).
-  v_start_max: "14.40"   # V0.5, FW-3 (owner, 2026-10-30): Start needs VBUS below this. Was
+  v_start_max: "14.45"   # V0.9 (owner, 2026-11-25): was 14.40. Above the 14.4322 V hold [M,
+                         #   CHANGELOG 2026.11.24], so Start is accepted on a pack just off a
+                         #   session or the P20; it refuses VBUS at or above 14.45 V.
+                         #   V0.5, FW-3 (owner, 2026-10-30): Start needs VBUS below this. Was
                          #   V_hold until the two jobs split: the pack rested at 14.354 V after
                          #   14 h [M] and Start was refused. Only 2.7 mV under VBUS at the
                          #   trimmed PSU [D: S5 mean 14.4027], so FW-13's current test, not
@@ -342,7 +363,9 @@ substitutions:
                          #   ~5.1 degC at the design's 4.32 mV/degC [D]; reached 6 s after Start
                          #   [M, n=1]. "Above rest" no longer holds and no longer matters: FW-3
                          #   has its own threshold, and a rest above this only starts the count
-  t_hold_s: "32400"      # 9 h (owner, 2026-11-24). Leaves T_max 3,165-3,590 s for the approach
+  t_hold_s: "43200"      # V0.9: 12 h (owner, 2026-11-25). Hours 9-12 of the tail have never been
+                         #   measured: the longest hold so far is S23's 9 h [M]. Was 32400:
+                         #   9 h (owner, 2026-11-24). Leaves T_max 3,165-3,590 s for the approach
                          #   and the withheld credit, across the eight block-firmware sessions [D:
                          #   replay on InfluxDB rows, extrapolated ~1 h past their ~8 h]. Was 28800:
                          #   8 h (owner, 2026-10-30): the tail shows no plateau [D: log-log slope
@@ -356,7 +379,10 @@ substitutions:
                          #   10 Ah [D; the bleed rate is an assumption until T11]. Size the
                          #   later sessions from T11's floor: hold time = imbalance / floor.
                          #   Still the owner's trade against the no-backup window (§10.2).
-  t_max_s: "36000"       # 10 h (V0.5; 8 h until then). V0.8: set by the data (was T11 START VALUE). FW-4 session cap: T_hold plus 2 h for the
+  t_max_s: "54000"       # V0.9: 15 h (owner, 2026-11-25), T_hold plus 3 h: 10,800 s for the approach
+                         #   and withheld credit [D], against S23's 560.5 s [M]. No L6 timer (owner,
+                         #   2026-11-25): the owner attends each session. Was 36000:
+                         #   10 h (V0.5; 8 h until then). V0.8: set by the data (was T11 START VALUE). FW-4 session cap: T_hold plus 2 h for the
                          #   pack to reach V_hold and margin. The L6 timer must be set above it
                          #   (§10.1 step 5), so it must reach > 10 h.
                          #   V0.8: 5,840 s over the longest session to DONE at T_hold 8 h [D,
@@ -390,7 +416,14 @@ substitutions:
                          #   of the 12 blocks [D]. V0.6 counts DEAD blocks here (bms_i_dead).
                          #   Cost: a stuck open keeps the switch on, with no current, 180 s
                          #   longer before the FAULT [D: 300 s - 120 s]
-  bms_i_dead: "0.00002"  # V0.8: 0.020 mA, was 0.00004. No low test now: dead is under this while
+  bms_i_dead: "0.00002"  # V0.9: unchanged. The owner asked 0.010 mA, then chose 0.020 with
+                         #   bms_cut_n 3 (option B, 2026-11-25). Not 0.010: an open with the PSU
+                         #   feeding the node reads +7.3 and +15.0 uA [M, S2, S6, design §11.2],
+                         #   inside the VBUS pin's 12.0-18.0 uA [S: SLYS021A §6.5 p.5]. At 0.010
+                         #   that block is not dead, becomes the arming ref and disarms FW-5:
+                         #   replay FAULTed 0 of 200 injected +0.0144 mA opens, against 176 at
+                         #   0.020 [D, CHANGELOG 2026.11.25].
+                         #   V0.8: 0.020 mA, was 0.00004. No low test now: dead is under this while
                          #   armed, one of the last two non-dead means >= twice this (0.040 mA).
                          #   Opens read 0.001 mA median in CHARGE [M, 37 blocks, 5 opens]; no
                          #   two-block run under 0.020 mA falls outside an open in 8 sessions [M].
@@ -399,6 +432,11 @@ substitutions:
                          #   [M], under bms_i_open, and V0.5 called it open. Replay: 0.04 caught
                          #   as many injected opens as V0.5 up to +0.025 mA, 0.035 fewer
                          #   [D, design §11.1]
+  bms_cut_n: "3"         # V0.9 (option B, owner 2026-11-25), FW-5: a tail cut is counted at this
+                         #   many dead blocks in a row; 2 in V0.6-V0.8. Report-only: credit is
+                         #   withheld on every dead block whatever this is. S23's two false cuts
+                         #   were 2-block runs [M]; the cost is that a ~30 s open, 2 whole
+                         #   blocks, is not counted [M, n = 2]. Must be at least 1
   bms_i_pair: "0.00014"  # V0.8, FW-5 (report-only): prev_v/prev_i hold the last sample with
                          #   i_net at or above this; V0.5-V0.7's twice bms_i_open, the same 0.14 mA
   # ---- FW-14 tail floor (report-only). Integers are seconds.
@@ -411,8 +449,9 @@ substitutions:
   idle_settle_s: "300"   # V0.6, FW-3 / FW-14 (owner, 2026-11-23): Start waits this long after
                          #   boot for the idle EWMA (tau ~60 s): 5 tau leaves e^-5 of the seed
                          #   [D], under 0.6 µA for S19's seed, 75 µA off the idle [M]
+  # ---- FW-13. V0.9: no longer a PLACEHOLDER (header: PLACEHOLDERS). Was:
   # ---- PLACEHOLDER, set from T0's idle reading and T15 (FW-13)
-  i_off_floor: "0.00005" # PLACEHOLDER. FW-13: current with the switch commanded OFF (A)
+  i_off_floor: "0.00005" # FW-13: current with the switch commanded OFF (A). V0.9: was "PLACEHOLDER."
                          #   V0.8: 0.050 mA on a bms_block_s block mean less the last session's
                          #   Start offset. Was 0.050 (50 mA) on one raw tick, and missed the
                          #   1.66 mA failed-on switch [M, design §7.2]. The idle EWMA ran at most
@@ -426,7 +465,7 @@ esphome:
   comment: ${device_description}
   project:
     name: "wkcollis1.top-off-charger"
-    version: "0.8"
+    version: "0.9"
   on_boot:
     - priority: -200
       then:
@@ -1499,6 +1538,7 @@ interval:
           const uint32_t BMS_OPEN_BLOCKS = ${bms_open_max_s}u / ${bms_block_s}u;
           const float BMS_I_DEAD = ${bms_i_dead}f;                     // V0.6
           const float BMS_I_ARM = 2.0f * BMS_I_DEAD;                   // V0.8: armed at twice dead
+          const uint32_t BMS_CUT_N = ${bms_cut_n}u;                    // V0.9: dead blocks in a row to a cut
           const float BMS_I_PAIR = ${bms_i_pair}f;                     // V0.8: prev_v/prev_i, report-only
           const double CHARGE_LSB_C = std::ldexp((double) ${ina_max_current}, -19);   // V0.8: C per LSB
           const uint32_t IDLE_SETTLE_TICKS = ${idle_settle_s}u * 2u;   // V0.6, 2 ticks per second
@@ -1627,6 +1667,10 @@ interval:
             id(session_ah).publish_state(id(rec_ah));
             id(session_ah_net_ha).publish_state(id(rec_ah_net));   // V0.7
             id(t_at_v_ha).publish_state(id(rec_t_at_v_s));
+            {                                       // V0.9 (P27 k): S23's DONE left 9.752 s here
+              const float rem_s = (T_HOLD_MS / 1000.0f) - id(rec_t_at_v_s);
+              id(t_remain_ha).publish_state(std::isnan(rem_s) ? NAN : (rem_s < 0.0f ? 0.0f : rem_s));
+            }
             id(t_elapsed_ha).publish_state(id(rec_elapsed_s));
             id(last_reason_txt).publish_state(rtxt(id(rec_reason)));
             id(last_ah).publish_state(id(rec_ah));
@@ -1965,7 +2009,7 @@ interval:
                 // count. bms_low_n is no longer counted.
                 id(bms_dead_n)++;
                 bms_trip = (ref >= BMS_I_FROM);
-                if (bms_trip || id(bms_dead_n) == 2u) {     // V0.6: was bms_low_n
+                if (bms_trip || id(bms_dead_n) == BMS_CUT_N) {   // V0.6: was bms_low_n. V0.9: was == 2u
                   id(bms_cuts)++;
                   id(cut_v) = id(prev_v);
                   id(cut_i) = id(prev_i);

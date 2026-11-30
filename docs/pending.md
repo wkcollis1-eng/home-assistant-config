@@ -575,16 +575,34 @@ After the flash, in order:
       Window Mean Net); annotated in entity_notes.yaml, ENTITIES.md regenerated
       (DoD 1b);
    h. DONE 2026-11-24 in IDLE: Block Current Net publishes on the 10 s block,
-      -0.0052 to +0.0043 mA, no FW-13 FAULT [M, 107 rows]. OPEN: Bill confirms
-      the LED is steady while CHARGING, at the next session;
+      -0.0052 to +0.0043 mA, no FW-13 FAULT [M, 107 rows]. S23 (count 18,
+      2026-11-25) charged on V0.8, whose source holds the LED steady. DONE
+      2026-11-25: Bill saw it steady (open_questions.yaml, 2026-11-25);
    i. DONE 2026-11-24: design doc rev 0.24 and the public firmware copy, in
       DIY-LiFePO4-UPS (T15(b) is now about 11 s from settle, and under 20 s for
       a current that starts mid-block). OPEN: the banner paste snippet (R19);
-   j. OPEN: S22's row in design section 11's bench table waits on which pack it
-      was (open_questions.yaml, 2026-11-24);
-   k. OPEN: Time Remaining at Voltage reads 3,600 s until the next session ends
-      (the boot re-seed; CHANGELOG [2026.11.24], third entry). Check that it
-      reads 0 at that session's DONE.
+   j. ANSWERED 2026-11-25: S22 was the second, newer pack (Bill;
+      open_questions.yaml, 2026-11-24). OPEN: S22's and S23's rows in design
+      section 11's bench table wait on Bill's go for a doc revision. S23's
+      pack: the same, Bill 2026-11-25 (open_questions.yaml, 2026-11-25);
+   k. FAILED 2026-11-25: Time Remaining at Voltage read 9.752 s at S23's DONE,
+      not 0 [M]. The session-end path publishes Time at Voltage but not Time
+      Remaining [source read] (CHANGELOG [2026.11.25], S23 entry). Cosmetic.
+      OPEN: a fix in the next firmware build, not written.
+   l. CLOSED 2026-11-25 (Bill; open_questions.yaml, 2026-11-25): no L6 timer,
+      because Bill attends each session, so T12 is withdrawn; the #2814 slide is
+      lacquered, so T15(a) is closed unrun (T15(b), the test build, stays in the
+      re-run list). OPEN: design sections 8 and 11 and FW-6's L6 clause wait on
+      Bill's go for a doc revision.
+7. V0.9, written 2026-11-25 at Bill's ask (CHANGELOG [2026.11.25], first entry):
+   T_hold 43,200 s, T_max 54,000 s, v_start_max 14.45 V, bms_i_dead 0.010 mA, a new
+   bms_cut_n (2), k's fix, and i_off_floor's PLACEHOLDER label dropped. In the
+   sandbox (C:\sandbox\topoff_v09): host-tested and compiled on 2026.11.1, the
+   add-on's version. Bill chose B, 2026-11-25: bms_i_dead stays 0.020 mA and
+   bms_cut_n is 3 (CHANGELOG [2026.11.25], "V0.9 option B installed"). Installed
+   to esphome/ (sha1 2b3773664dc8) and flashed 2026-11-25 23:13 EST; the config
+   hash reads 0xcce30219 [M]. Open: k at the next DONE (ledger row 2026-11-25),
+   T17, then the design doc revision and the public copy at Bill's go.
 ```
 
 ### P29 — battery bank `soc_offset_ma`: set it from the first all-Rev-2 bracket [LOW]

@@ -3939,4 +3939,62 @@
     120 s, 06:21 to 16:43 EST [M, 7,057 rows]. So S22 ran on another pack,
     and which one is a label, not a measurement. Until answered, S22's
     figures enter the design doc as V0.8 evidence without naming the pack.
-  answered:
+  answered: >-
+    2026-11-25, Bill: "S22 was the 2nd newer battery, not the original in
+    the UPS." So S22 ran on the second, newer Cyclenbatt of S1-S7 and
+    S19-S21. Its tail is read against S20, S21 and S23 in CHANGELOG
+    2026.11.25 (top-off charger S23 entry). Its design-doc row now waits
+    only on Bill's go for a doc revision.
+
+- asked: 2026-11-25
+  question: >-
+    Top-off charger session count 18 (S23, 2026-11-25 11:20 to 20:29 EST,
+    the first V0.8 session): (a) was it the same second, newer Cyclenbatt
+    as S22, left connected? (b) While it charged, was the status LED
+    steady, not blinking?
+  blocks: >-
+    (a) S23's row in the top-off design's section 11 bench table. The
+    charger's VBUS ran unbroken from S22's DONE to S23's Start: 43,074
+    rows, 14.3996-14.4322 V, largest step 0.98 mV, largest gap 44.5 s (the
+    22:48 HA restart) [M]. The UPS's own pack stayed on float through S23,
+    13.2358-13.2465 V [M, 7,668 rows]. So the data say the same pack; the
+    label is a fact for Bill. (b) Scoring the Q1 falsifier (the 2026-11-24
+    LED entry above, P27 h): V0.8's source holds the LED steady while
+    Charging (yaml LED header), and S23's even-tick rows still read
+    +0.0184 mA above CHARGE (sd 0.0071, n = 48 windows) [M]. That retires
+    the blinking LED as the cause only if the LED really was steady, so it
+    is not scored until then.
+  answered: >-
+    2026-11-25, Bill: "same pack, LED was steady." (a) S23 ran on the
+    second, newer Cyclenbatt, as S22 did. (b) The Q1 falsifier is met: with
+    the LED steady the even-tick split stayed (+0.0184 mA, against +0.0176
+    to +0.0294 mA for S20-S22 with it blinking [M]), so the blinking LED
+    is not its cause. The Wi-Fi burst on the publishing tick stays a
+    candidate [I; falsifier: a build that publishes from the odd tick].
+
+- asked: 2026-11-25
+  question: >-
+    Top-off charger commissioning: (a) is the L6 plug-in countdown timer in
+    the charger's AC cord now, and what is its longest setting? (b) Is the
+    #2814 switch's slide still free to move, or is it already locked OFF?
+  blocks: >-
+    (a) T12 (let the timer expire mid-session: everything dark), and L6 as
+    a safety layer at all: design section 8 needs L6 longer than t_max,
+    36,000 s. On 2026-10-30 Bill said no L6 timer was in the circuit.
+    (b) T15(a), which runs once, before the slide is locked: IDLE on the
+    10 Ohm load, slide the #2814 to ON, FW-13 must FAULT. That is the fire
+    direction for i_off_floor, the one PLACEHOLDER left in V0.8. Its silent
+    direction is already in hand: Block Current Net outside CHARGING since
+    the V0.8 flash, 5,421 rows over about 19 h, highest 0.0081 mA, none
+    above 0.025 mA [M], against the 0.050 mA floor.
+  answered: >-
+    2026-11-25, Bill: no timer; he personally monitors each session, so no
+    separate timer is needed ("close that out"). And: "slide is lacquered
+    so we need to close out that portion as well." (a) T12 is withdrawn
+    and L6 is not a layer: Bill's attendance is. With no one there, no
+    hardware layer covers a #2814 failed short, as on 2026-10-30. Design
+    section 8 and FW-6's "L6 must exceed T_max" wait on a doc revision.
+    (b) T15(a) is closed unrun: the slide can no longer move. i_off_floor's
+    fire direction rests on T15(b), the test build, and on the 1.66 mA
+    failed-on switch on record [M, design section 7.2]; its silent
+    direction is the 5,421 rows above.

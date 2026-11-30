@@ -85,6 +85,7 @@ is calibrated against.
 | 2026-11-05 | **INA228 PCB Rev 2 is quieter by σ over a full week.** Pooled σ through the 0.7629 mA quantizer, over 2026-11-06 to 11-12 with nights included, lands at 0.160–0.190 mA. Blocks are centred, dark, idle 10-min blocks, by the method in `pcb-rev2-noise-fix-design.md` §8.2, "Results on Rev 2". [I: 5 h gave 0.1717 mA, se 0.0023, n = 22 blocks, evening only.] HIT inside 0.160–0.190. MISS outside it but below 0.199. Falsified at 0.199 mA or above, which is the lowest σ of 31 Rev 1.1 evenings [D]. | yes, before any 11-06 data was read | **HIT** - scored 2026-11-17: 0.1715 mA [0.1705, 0.1730] over UTC days 11-06 to 11-12, 0.1720 mA over EST days, 953 of 988 blocks fitted [D: InfluxDB, design note §8.2 "twelve days"] |
 | 2026-11-05 | **Rev 2's visible calm is grid position, and it goes when the zero drifts.** If by 2026-12-31 Rev 2's idle mean comes within 0.1 code of a code boundary (−27.85 or −27.08 mA, or any other), those blocks show a median 2-s scatter of at least 0.33 mA. [D: σ 0.1717 mA through the quantizer gives 0.381 mA on a boundary; Rev 1.1's on-boundary row measured 0.380 mA, n = 268 blocks.] Falsified if they show under 0.30 mA. Void if no block comes within 0.1 code of a boundary by 12-31. | yes | **HIT** - scored 2026-11-17 on the blocks to 11-17 13:30Z. 67 Rev 2 blocks came within 0.1 code of a boundary, 11-08 to 11-14; median 2-s scatter 0.381 mA, quartiles 0.378-0.382 [M: InfluxDB, design note §8.2 "twelve days"]. Their fitted σ stayed 0.1675-0.1815 mA by day [D]. Rev 1.1's blocks on the same cut read 0.380 mA [M: 244 blocks] |
 | 2026-11-23 | **Top-off charger V0.7, first boot and first session** (written before the flash). (a) The version sensor reads config hash 0x5fdd1b3c. (b) At first boot Session Charge Net and Charge After Settle Net read unknown (the V0.6 record holds no net fields), and Charge Power Net reads unknown until about 300 s after boot, then within +/-1 mW in IDLE [D: under 15 V x 0.042 mA, the largest Charge Current Net read on V0.6]. (c) At the first V0.7 session's end, Session Charge Net - Session Charge equals -(the session's idle offset) x its elapsed time within 0.00002 Ah, two steps of the 5 dp state. Falsified by another hash, a net figure equal to its raw one with an offset recorded, or (c) outside 0.00002 Ah. | yes, before the flash | **HIT** (c), read 2026-11-24 on the first V0.7 session (count 17): Session Charge Net - Session Charge 0.000851080 Ah against -(-0.000101588 A) x 30,160.0 s = 0.000851080 Ah, under 0.001 uAh apart [D, /api/states]. Was: pending (c), the first V0.7 session. (a) and (b) as predicted, read 2026-11-23 22:49-22:58Z [M, /api/states and history]: (a) "config hash 0x5fdd1b3c"; (b) Session Charge Net and Charge After Settle Net unknown from boot, 1 row each; Charge Power Net unknown until 300.8 s after boot [D], then -0.755 to +0.626 mW [M, n = 258, 257 s] |
+| 2026-11-25 | **Top-off charger V0.9 (option B), first boot and first DONE** (written before the flash). (a) The version sensor reads config hash 0xcce30219. (b) The first V0.9 session to end in DONE publishes Time Remaining at Voltage = 0 s at that moment. [D: host harness test09.py 8a on the 2026.11.1 codegen, DONE at 43,200 s with t_remain 0; V0.8 left 9.752 s on the device [M].] Falsified by another hash, or by any value above 0 s at DONE. Void if that session ends in FAULT or a Stop instead. | yes, before the flash | pending (b), the first V0.9 DONE. (a) as predicted, read 2026-11-26 04:13:31Z [M, /api/states]: "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" |
 
 **Running score: 22 hits, 7 misses, 5 falsified, 5 withdrawn, 3 void.** (Until 2026-11-17 this read 20 hits; that
 day scored both 2026-11-05 Rev 2 rows HIT.) (12th hit: the 2026-09-23
@@ -140,6 +141,205 @@ question" —** the answer was one line away and settled it in one sentence.
   drops `/clear` from the no-baseline cases and from the idle-pause advice, with an "until 2026-11-29" note.
   `context_hygiene.py`'s dated 2026-10-26 comment and its "new conversation" texts stay as they are. The comment is
   history, and a new conversation is still right. `rules-history.md` R20 (the `compact` case) is unaffected.
+
+## [2026.11.25] - 2026-11-25
+
+### Top-off charger: V0.9 B flashed; the config hash matches
+
+No HA config changed. Bill flashed it with Device Builder > Install on 2026-11-25. The node was back at 23:13:31 EST
+(04:13:31Z), reset reason "Reboot request from esphome.ota" [M, /api/states].
+
+- **Hash.** The version sensor reads "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" [M], the
+  hash of the compile in the entry below. Ledger row 2026-11-25 (a) is scored; (b) waits for the first V0.9 DONE.
+- **Start gate.** Boot was about 04:13:26Z [D: uptime 182.68 s at 04:16:29Z]. A Start pressed at 04:14:49Z, 83 s
+  after boot [D], left the state IDLE with Start Permitted off [M]: the V0.6 settle wants 300 s of idle readings,
+  and a refused Start is dropped, not held (step 6) [source read]. Start Permitted came on at 04:18:26Z, 300 s after
+  boot [D], with VBUS 14.4248 V [M], which V0.8's 14.4 V gate would have refused. Press Start again to begin.
+- **A display left by the boot (R13: not foreseen before the flash).** Time Remaining at Voltage reads 10,799.75 s
+  [M] on S23's record, a session that ended "done: time at voltage reached". The boot re-seed recomputes it from the
+  restored time at voltage against the current T_hold [D: 43,200 - 32,400.248 = 10,799.752 s]. It is not in
+  the record, so a T_hold change shows an old session as short of the new hold. Display only: its one HA consumer is
+  `dashboards/views/view-top-off-charger.yaml`, and the next Start overwrites it. Not fixed.
+
+### Top-off charger: V0.9 option B installed to `esphome/`; not flashed
+
+No HA config changed. Bill, 2026-11-25: "go with B, install it". B keeps `bms_i_dead` at 0.00002 (0.020 mA) and adds
+`bms_cut_n` at 3 dead blocks in a row. Everything else is the V0.9 of the entry below: `t_hold_s` 43200, `t_max_s`
+54000, `v_start_max` 14.45, k's fix and `i_off_floor`'s label. Where that entry says "not installed", this one
+supersedes it; it is otherwise unchanged.
+
+- **File.** `esphome/top-off-charger.yaml` is now V0.9 B: sha1 2b3773664dc8, 120,795 bytes, 2,317 CRLF lines. It was
+  V0.8 as flashed, sha1 3f82958602a5. `esphome/secrets.yaml` was not touched.
+  - Made by `C:\sandbox\topoff_v09\edit09f.py`: edit09.py's 12 span edits on V0.8, with three comment spans
+    rewritten to describe B (version history item 3, `bms_i_dead`, `bms_cut_n`). R3: reversing the edits gives V0.8
+    byte-identical.
+  - Same code as the host-tested B: the simulator source generated from this file and from V0.9 with B's two values
+    substituted is identical (sha1 73900d6e268a both, `harness\same_code.py`). test09.py's 163 tests (0 failed) and
+    4 mutants (0 survived) in the entry below ran on that B build.
+  - Compiled on 2026.11.1, the add-on's version: EXIT 0, `main.cpp.obj` and `firmware.ota.bin` new, 0 errors, config
+    hash 0xcce30219.
+  - Installed by `install09.py`: it refuses unless H: still held V0.8, writes a temp file beside the target, then
+    `os.replace`, and reads it back identical to the sandbox copy.
+- **Not flashed.** Bill flashes with Device Builder > Install. The ledger row of this date says what the first boot
+  and the first DONE should read.
+- **What B costs, from the entry below.** A ~30 s open, 2 whole blocks, is no longer counted as a cut [M, n = 2];
+  credit is still withheld on every dead block. A PSU-fed open at +0.018 mA is counted but never FAULTed, as in V0.8
+  (replay, 200 injected positions, 0 FAULT at 0.020 with a cut at 2 or 3 [D]).
+- **Open.** k at the next DONE, T17, hours 9-12 of the tail (never measured), the design doc revision and the public
+  copy at Bill's go. No commit.
+
+### Top-off charger: L6 and T15(a) closed; V0.9 written in the sandbox, not installed
+
+No HA config changed. Nothing was installed to `esphome/` or flashed. Bill, 2026-11-25: "no timer, I am personally
+monitoring each session so no separate timer will be needed. close that out. slide is lacquered so we need to close
+out that portion as well." Then: "lets update firmware with the lower dead level at .01ma and a 12 hour run time with
+15 hour max, lets also raise the ready for charge from 14.4v to 14.45v."
+
+- **Closed** (`open_questions.yaml` 2026-11-25; `docs/pending.md` P27 l).
+  - T12 is withdrawn: there is no L6 timer, and Bill's attendance is the layer. With no one there, no hardware
+    layer covers a #2814 failed short, as on 2026-10-30.
+  - T15(a) is closed unrun, because the slide is lacquered. T15(b), the test build, stays in the re-run list.
+  - Design sections 8 and 11 and FW-6's "L6 must exceed T_max" wait on Bill's go for a doc revision.
+- **V0.9**, `C:\sandbox\topoff_v09\v09\top-off-charger.yaml`, from V0.8 as flashed (sha1 3f82958602a5).
+  - Bill's values: `t_hold_s` 43200 (12 h), `t_max_s` 54000 (15 h), `v_start_max` 14.45, `bms_i_dead` 0.00001
+    (0.010 mA).
+  - New substitution `bms_cut_n`: the number of dead blocks in a row that counts a cut. It is 2, as in V0.6-V0.8,
+    and report-only.
+  - P27 k is fixed: Time Remaining at Voltage is published at session end, so it reads 0 at DONE.
+  - `i_off_floor` loses its PLACEHOLDER label.
+  - R3: undoing the 12 span edits gives V0.8 byte for byte (117,099 bytes) [M]. 2,266 of the 2,273 V0.8 lines are
+    untouched, and every comment is kept.
+- **The 0.010 mA dead level blinds FW-5 to an open while the PSU feeds the node.**
+  - In that case the open reads the VBUS pin's own draw: +7.3 uA (S2, n = 23, se 3.3) and +15.0 uA (S6) [M, design
+    section 11.2], against 12.0-18.0 uA at 14.4 V [S: SLYS021A section 6.5 p.5]. An O21 dropout, where the pack feeds
+    the node, reads the idle level of about 0 [M: S7, S18, S23 cut 1], so it is still dead at either level.
+  - At 0.010 mA a +0.0144 mA open block is not dead. It becomes the arming reference, which then sits under the
+    0.020 mA arm level, so FW-5 is disarmed for the rest of the open. There is no cut, no BMS-open FAULT and no
+    BMS-trip FAULT [D, code read], and host tests 8d and 8e show it on the build.
+  - The replay (scratchpad `replay9.py`) used S23's 3,295 blocks, with 40-block opens injected at 200 positions over
+    +4 to +9 h and idle noise added (n = 5,249, sd 0.0024 mA) [D]. "Cut" means the cut count rose against the same
+    stretch without the open. An open laid over an existing dead run adds no cut but can still FAULT:
+
+  | open reads | 0.020 mA, cut at 2 (V0.8) | 0.010 mA, cut at 2 (A) | 0.020 mA, cut at 3 (B) |
+  |---|---|---|---|
+  | 0.0073 mA | 188 cut / 197 FAULT | 174 / 0 | 195 / 195 |
+  | 0.0120 mA | 184 / 191 | 22 / 0 | 195 / 194 |
+  | 0.0144 mA | 184 / 176 | 1 / 0 | 198 / 180 |
+  | 0.0150 mA | 188 / 185 | 0 / 0 | 195 / 178 |
+  | 0.0180 mA | 163 / 0 | 0 / 0 | 156 / 0 |
+
+  - The 0.0180 mA row is a V0.8 gap that predates this change: an open at the top of the pin's band never FAULTs
+    [D]. The V0.8 header already says "NOT SEEN: an open reading over 0.020 mA".
+  - On S23 itself the replay gives [D]:
+    - V0.8: 3 cuts and 550 s withheld. That matches the device's 3 cuts and 560.5 s, of which 10.5 s was at Start [M].
+    - A: 1 cut and 110 s withheld.
+    - B: 1 cut and 550 s withheld.
+  - So B removes S23's two false cuts, which were 2-block runs [M]. Its cost is that a ~30 s open (2 whole blocks)
+    is not counted [M, n = 2 on record].
+  - The withheld credit no longer decides anything: T_max less T_hold leaves 10,800 s [D: 54,000 - 43,200].
+- **v_start_max 14.45 V is above the 14.4322 V hold [M, CHANGELOG 2026.11.24].** Start is now accepted on a pack just
+  off a session or the P20. VBUS at or above 14.45 V is still refused. FW-13, not this gate, is what catches a
+  shorted switch (V0.8 comment).
+- **R11.** Hours 9-12 of the tail have never been measured; the longest hold is S23's 9 h [M].
+- **Host tests** (`C:\sandbox\topoff_v09\harness\test09.py`; test08's suite with its rule's cut count
+  parameterised, plus a new section 8): "TOTAL 163 tests, 0 failed". They ran on four builds of the one source: A
+  as written, B, C (0.020 mA, cut at 2) and Q (every V0.8 value).
+  - Section 8 on each build:
+    - 8a: DONE at T_hold, with Time Remaining 0.
+    - 8b: FAULT T_max at T_max + 0.5 s.
+    - 8c: Start just under v_start_max is accepted, and at it is refused.
+    - 8d and 8e: a 40-block PSU-fed open at +0.0144 mA, from a 0.06 mA tail and from 0.15 A. B, C and Q end on
+      FAULT BMS open and FAULT BMS trip; A runs on.
+    - 8f: the cut count at `bms_cut_n`.
+  - Both directions on V0.8 as flashed:
+    - V0.8 leaves Time Remaining at 10.0 s at DONE, so the P27 k defect is reproduced.
+    - It refuses Start at 14.42 V.
+    - On the S23 fixture it gives the device's 3 cuts.
+  - Four planted faults: "MUTANTS 4 survived 0". They were the end publish removed, the cut count hard-coded at 2,
+    `<=` at the Start gate, and Time Remaining computed from T_max. test08's 20 mutants were not re-run on V0.9:
+    V0.9 does not touch those code paths.
+- **Compile (DoD step 6) on ESPHome 2026.11.1.** The Device Builder add-on had moved to 2026.11.1
+  (`update.esphome_device_builder_update`), and V0.8 was gated on 2026.11.0. Between the two versions 21 files
+  changed and one was added. None of them is in `ina2xx_base`, `globals`, `i2c`, `sensor`, `template` or the ESP32
+  preferences.
+  - The changed files this firmware uses are: `automation.py` (callback code generation), `esp32/__init__.py`
+    (Arduino libsodium), `logger` (the `boot_log_level` default is now the lower of WARN and the log level), and a
+    comment in the web-server OTA.
+  - The run was from PowerShell, in build path `C:\esphome_build_26111`.
+  - A, the file as written (sha1 4ccf542db18f): EXIT=0, `main.cpp.obj` and `firmware.ota.bin` new, 0 errors.
+    config_hash 0x198fbfbb, RAM 108,956 bytes and flash 1,006,102 bytes [M, compile_v09A.log]. The number of
+    `restore_value` globals is still 26.
+  - B (sha1 d7a2272c42c2, which differs from A by 2 bytes): EXIT=0, both artifacts new, 0 errors. config_hash
+    0xcce30219, with RAM and flash the same as A [M, compile_v09B.log].
+  - The fail direction (R7): a copy with an undeclared identifier planted in the V0.9 cut test gave EXIT=1, no new
+    `main.cpp.obj`, and "error: 'BMS_CUT_NN' was not declared in this scope" [M, compile_v09bad.log].
+
+### Top-off charger: S23, the first V0.8 session, read; S22's pack answered
+
+No firmware or HA config changed. Bill, 2026-11-25: "S22 was the 2nd newer battery, not the original in the UPS"
+(`open_questions.yaml` 2026-11-24, now answered). Analysis of session count 18 (S23, 11:20:22-20:29:42 EST) on HA
+history (`end_time` passed); the scripts are in the session scratchpad and were not kept.
+
+- **DONE, no FAULT.** 32,400.25 s at voltage in 32,960.25 s; BMS Cuts 3 [M]. Session Charge 0.633166 mAh raw,
+  1.56209 mAh net, 0.86235 mAh net after the settle [M]. The margin to `t_max` was 3,040 s [D: 36,000 - 32,960],
+  under the 3,165-3,590 s that margin.py extrapolated on 11-24 (third entry) [D]. VBUS from +1 h 14.43184 V, sd
+  0.147 mV [M, 29,360 s forward-filled]; INA228 die 60.39-60.84 degF [M, n = 9,623].
+- **The data say S23 ran on the same pack as S22.** VBUS ran unbroken from S22's DONE to S23's Start (43,074 rows,
+  largest step 0.98 mV, largest gap 44.5 s), and the UPS's pack stayed on float at 13.2358-13.2465 V [M]. The label
+  is asked of Bill, together with whether the LED was steady (`open_questions.yaml` 2026-11-25).
+- **Cut 1, 13:07:22, was an O21 dropout, and V0.8 rode through it.**
+  - A 1.646 mA net pulse at 13:06:10 [M].
+  - VBUS rose +0.381 mV across the pulse, 60 s either side, against +0.001 mV (sd 0.040, n = 2,000) at random times [D].
+  - About 70 s at the idle level followed, then a ramp back. The 9 dead blocks counted once, with no FAULT [M].
+  - O21 is now n = 12 [M: S21's was the 10th, S22's cut 2 the 11th].
+- **Cuts 2 (18:32:12) and 3 (18:43:52) were false cuts, caused by a low tail.**
+  - Each was a two-block run at 0.0137-0.0175 mA with no pulse before it [M].
+  - The longest idle-level run inside them was 4 s and 8 s of 1 s register means, against cut 1's 20-26 s [M].
+  - The 11-24 model gave at most 0.12 false cuts per session [I]; S23 had 2.
+  - The tail explains it [D]. Hourly block means fell from 0.0750 to 0.0629 mA net over +5 to +9 h, with sd about
+    0.024 mA [M]. So at +8 h the 0.020 mA dead level sat 1.8 sd under the tail [D: (0.0629 - 0.020) / 0.0239].
+- **The 560.5 s of withheld credit** [D, Time at Voltage stalls]: 10.5 s at Start, 110 s at cut 1, 40 s each at
+  cuts 2 and 3, and 360 s from 12 single dead blocks of 0.0137-0.0195 mA (16:37-20:27), none with a pulse. So
+  440 s of it came from dips, not opens.
+- **The net tail from the CHARGE register** [D: hourly Session Charge differences, less each session's Start
+  offset, -0.1012 / -0.10059 / -0.10159 / -0.101459 mA], in mA:
+
+  | hour | S20 | S21 | S22 | S23 |
+  |---|---|---|---|---|
+  | 1-2 | 0.2981 | 0.1715 | 0.1706 | 0.1606 |
+  | 2-3 | 0.2102 | 0.1285 | 0.1193 | 0.1162 |
+  | 3-4 | 0.1712 | 0.1049 | 0.1002 | 0.0934 |
+  | 4-5 | 0.1480 | 0.0915 | 0.0843 | 0.0832 |
+  | 5-6 | 0.1347 | 0.0881 | 0.0792 | 0.0749 |
+  | 6-7 | 0.1232 | - | 0.0728 | 0.0706 |
+  | 7-8 | 0.1121 | - | 0.0704 | 0.0668 |
+  | 8-9 | - | - | 0.0714 | 0.0627 |
+
+  - S21's 5-6 h and S22's 8-9 h cells are partial hours (0.68 h and 0.38 h).
+  - S23 reads under S22 at all eight hours, by 0.001-0.010 mA. That is one comparison of two smooth decays, not
+    eight independent ones.
+  - S23's tail was still falling at +8 h, by 0.0041 mA over the last hour [D].
+- **The steady LED did not remove the even-tick split.**
+  - S23's even-tick 1 s rows read +0.0184 mA above CHARGE (sd 0.0071, n = 48 tail windows) [M].
+  - The firmware's all-tick Tail Window Mean read +0.0063 mA above it (sd 0.0041), the same as S22's [M]. So the odd
+    ticks read -0.0057 mA (sd 0.0071) [D: 2 x all - even].
+  - The other sessions, by the same code: S22 +0.0256 (sd 0.0068, n = 44; +0.0266 on 11-24 on another window grid),
+    S20 +0.0176 (sd 0.0047, n = 42), S21 +0.0294 (sd 0.0061, n = 28) [M].
+  - The windows are autocorrelated. At n/10 the even split's t is still about 5.7, and the odd one's about -1.8 [D].
+  - If the LED was steady (asked, P27 h), the blinking LED is not the cause. The Wi-Fi burst on the publishing tick
+    stays a candidate [I; falsifier: a build that publishes from the odd tick].
+- **Tail Window Mean Net agrees with the register.** Each published value, less the register mean over the 600 s
+  before it: +0.0009 mA (sd 0.0031, n = 51) [M]. The raw Tail Window Mean is the per-tick sum (yaml step 7a) and reads
+  +0.0068 mA (sd 0.0052) by the same test [M]. So raw plus the offset is not net; the two are on different bases.
+- **P27 k fails, cosmetically.** Time Remaining at Voltage read 9.752 s at DONE, not 0 [M]. The session-end path
+  publishes Time at Voltage but not Time Remaining, so the last value is from the CHARGING publish on the even tick
+  before the final credit [source read, `esphome/top-off-charger.yaml` ~1627-1640 and 2188-2199]. Not fixed.
+- **The rest after S23** fell 3.0 mV in its first hour, against 3.4 mV (S22), 4.1 mV (S21) and 5.1 mV (S20) [M]. Each
+  rest on this pack is shallower than the one before.
+- **Answered the same evening** (Bill, 2026-11-25: "same pack, LED was steady"; `open_questions.yaml` 2026-11-25).
+  S23 ran on the second, newer pack. The 11-24 falsifier is met: with the LED steady the even-tick split stayed, so
+  the blinking LED is not its cause. The Wi-Fi burst on the publishing tick stays a candidate [I; falsifier: a build
+  that publishes from the odd tick].
 
 ## [2026.11.24] - 2026-11-24
 
