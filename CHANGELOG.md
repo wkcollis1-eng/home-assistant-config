@@ -112,6 +112,35 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.11.29] - 2026-11-29
+
+### Claude Code: the session-start audit hook also runs after `/clear` (`~/.claude/settings.json`; `CLAUDE.md`, `docs/claude-code-enforcement.md`)
+
+- **Bill** (2026-11-29): "go ahead with the proposed change." This closes the item the 2026-10-11 entry left open:
+  "Adding `clear` to the matcher is a settings change awaiting Bill".
+- **Defect:** `/clear` starts a session with a new id, but the `ha_audit_gate.py` SessionStart entry matched
+  `startup|resume`. That session got no audit verdict in context and no `audit_baseline_<session id>.json`, so its
+  Stop gate blocked on every WARN, standing ones included. On 2026-10-11, 16 of 94 sessions had opened by `/clear`
+  [M]. The usage panel of 11-29 advises "Start fresh when you switch tasks · run /clear" [M, panel as pasted], so
+  the gap sat behind the panel's own advice.
+- **Change:** the matcher `startup|resume` becomes `startup|resume|clear` on that one entry. Nothing else in
+  settings.json changed: the old string occurred once, reversing the edit gives the original 14,011 bytes, and the
+  parsed JSON differs only at `/hooks/SessionStart[1]/matcher` [M, `C:\sandbox\clear_matcher\edit_settings.py`].
+  `compact` still reaches `context_hygiene.py` only, so a compaction does not re-run the audit. The hook does not
+  branch on `source` [source read], and its code is unchanged.
+- **Verified, sandbox:** `ha_audit_gate.py sessionstart` with stdin `source: clear`, and `HA_GATE_STATE` /
+  `HA_GATE_STAMP` pointed at a sandbox dir: exit 0, the verdict injected (0 FAIL, the two INFO of this session's
+  start), `audit_baseline_test-clear-1129.json` written [M, n=1]; test files removed. Installed by temp +
+  `os.replace` after checking that the live file still equalled the sandbox copy. Rollback:
+  `C:\sandbox\clear_matcher\settings.orig.json`.
+- **Not verified:** that Claude Code fires the entry on a real `/clear`. The match is made by the harness and cannot
+  be tested off it. The live test is Bill's: run `/clear`, then look for the "Running HA config audit" status, the
+  verdict in the first reply, and a new `audit_baseline_<new id>.json` in `~/.claude/hooks/.state`.
+- **Docs:** CLAUDE.md SESSION PROTOCOL drops "after `/clear`" from the by-hand cases. `claude-code-enforcement.md`
+  drops `/clear` from the no-baseline cases and from the idle-pause advice, with an "until 2026-11-29" note.
+  `context_hygiene.py`'s dated 2026-10-26 comment and its "new conversation" texts stay as they are. The comment is
+  history, and a new conversation is still right. `rules-history.md` R20 (the `compact` case) is unaffected.
+
 ## [2026.11.24] - 2026-11-24
 
 ### Top-off charger: first V0.7 session read; tail figures are raw; HA's 1 s rows are even ticks and read high while charging

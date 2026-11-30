@@ -94,9 +94,10 @@ can fix. Session start now runs `ha_audit.py --baseline
 ~/.claude/hooks/.state/audit_baseline_<session id>.json --log <file>` once (an
 audit takes 7.4 s [M, n=1]), and Stop runs `--baseline` against that file: it
 blocks on any FAIL (never baselined) or a NEW WARN. With no baseline - no session
-id, a session opened by `/clear` (the matcher is `startup|resume`), or a file
-that is missing, unreadable or vanished mid-run - it blocks on every WARN, as
-before. Tests: `python .claude/hooks/test_audit_baseline.py` (16 cases, a fake
+id, or a file that is missing, unreadable or vanished mid-run - it blocks on
+every WARN, as before. (Until 2026-11-29 a session opened by `/clear` had no
+baseline either: the matcher was `startup|resume`, now `startup|resume|clear`.)
+Tests: `python .claude/hooks/test_audit_baseline.py` (16 cases, a fake
 audit that follows the CLI contract) and `mutate_audit_baseline.py` (9 mutants).
 
 **`deploy_drift()` checks every deployed hook** (corrected 2026-09-16). It
@@ -127,8 +128,8 @@ in CHANGELOG.md under 2026.09.16.
 **A prompt that comes back "Paused once (context_hygiene)"** was stopped by this
 hook, not by a deny rule and not by the audit gate. The session sat idle past the
 prompt-cache TTL while carrying a large context. Send the same prompt again to
-continue, or send it in a new conversation if it is a new task (not `/clear`,
-which skips the `startup|resume` audit hook). It pauses once per idle spell.
+continue, or send it in a new conversation if it is a new task (or `/clear`:
+since 2026-11-29 it runs the start audit too). It pauses once per idle spell.
 After a turn with a successful `git commit` or `git push`, at 80K tokens or more,
 it may also print a one-line new-conversation suggestion. That one never blocks.
 (Until 2026-10-26 it fired on a push only, from 150K, and said `/clear`.)

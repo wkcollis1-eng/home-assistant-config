@@ -25,8 +25,8 @@ and the prose ever disagree, follow the rule and fix the prose.
 ### At the START of every session, before touching anything
 
 Off-host the SessionStart hook has already run the audit and put its verdict in
-context: read it, do not re-run it. By hand only if the hook could not run,
-after `/clear` (it matches startup|resume), or on the HA host:
+context: read it, do not re-run it. By hand only if the hook could not run
+(it matches startup|resume|clear), or on the HA host:
 
 ```bash
 # ON THE HA HOST
