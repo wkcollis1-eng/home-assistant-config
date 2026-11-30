@@ -3220,6 +3220,103 @@
     it is above 0 [S: ESPHome 2026.4.3 ina2xx_base.cpp:370-377, not the
     deployed 2026.10.2]. Chip offset drift over the rise is 0.04 mA [D].
 
+- asked: 2026-11-07
+  question: >-
+    UPS monitor WiFi: during the 10-31 to 11-04 board swap, did the UPS
+    enclosure or the XB7 move or turn relative to each other, is the XIAO's
+    antenna attached and placed as it was on Rev 1, and is the "[house SSID]"
+    network broadcast by the XB7 itself?
+  blocks: >-
+    Attributing the WiFi step to the Rev 3 board. sensor.ups_monitor_wifi_signal
+    read a median of -8 dBm on Rev 1 (IQR -9 to -7, n = 10,290 one-minute
+    rows, 10-24 12:00Z to 10-31 15:30Z) and -49 dBm on Rev 3 (IQR -54 to -48,
+    n = 4,717, 11-04 20:41Z to 11-08 03:43Z) [M: HA history, forward-filled
+    on the 60 s publish]. Its daily mean was -6 to -8 dBm on every day from
+    09-07 to 10-30 [M: long-term statistics], and -48, -50, -54 dBm on 11-05
+    to 11-07 [M, n = 3 days, not a trend]. Same XIAO, same V1.20 build
+    (config hash 0x8b6edc04), so the firmware is ruled out and the board,
+    the antenna and the placement are not told apart by the data. Nothing
+    is built on this: Rev 3 has lost no data of its own at -49 dBm (both
+    gaps over 30 s since 11-04 are HA's, or the AC-cut test's sleep).
+  answered: >-
+    2026-11-07, Bill: "the esp32 has attached itself to the AP rather than
+    the modem close by". The UPS sits slightly further away now (Bill wrote
+    "further away from the ups"; from what is not restated) and the ESP's
+    antenna is in a slightly different position. Bill, the same day: "[house
+    SSID]" is the entire network, the XB7 and two access points. So the step
+    is the radio the ESP joined, not the Rev 3 board. It raises the next
+    entry: what powers the two access points.
+
+- asked: 2026-11-07
+  question: >-
+    The two "[house SSID]" access points (the UPS monitor is on one of them,
+    not on the XB7): what powers each - a wall outlet, the UPS bus, or some
+    other backup - and does each reach the N100 through the XB7 or through
+    something else?
+  blocks: >-
+    (1) Whether HA still sees the UPS monitor in a real mains cut. Outage
+    start fires only on binary_sensor.ups_monitor_on_battery "off" -> "on"
+    (automations.yaml, the from: guard of 2026-07-03). If its access point goes
+    dark with the mains, the monitor can drop off WiFi as the outage starts (it
+    does not report which of the three radios it is on), HA
+    reads it unavailable, and that trigger cannot fire. The other
+    automations that read on_battery were not checked for this case. Bill's
+    11-04 AC-cut test switched only switch.ups_outlet, so the AP stayed up
+    and the case was not tested. (2) The V1.11 watchdog premise in
+    esphome/ups-monitor.yaml: "The home AP (the XB7) only exists when AC is
+    present (it sits behind the BP-65), so a successful association proves
+    we are NOT in a post-trip outage." With three radios on one SSID, that
+    holds only if both access points also go dark in a post-trip outage.
+    No firmware or config change until this is answered.
+  answered: >-
+    2026-11-07, Bill: both access points are on wall outlets; the UPS sits
+    about 1 ft further from the XB7 than before; "if power drops the access
+    points, esp will find the xb7 when its on the ups." So (2) holds: in a
+    post-trip outage the mains is out, both access points are dark and the
+    XB7 is behind the tripped BP-65, so association still proves AC. (1)
+    becomes a race once the XB7 is back on the UPS (step 2 of the 14a
+    order; until then no radio survives a mains cut). A WiFi loss is an
+    unexpected disconnect, and HA shows a deep-sleep ESPHome device as
+    available only after an expected one [S: HA 2026.11.0
+    esphome/entity.py 659-664, entry_data.py 596-598], so the monitor reads
+    unavailable until it rejoins [M: the 2026-07-03 from: guard comment, and
+    every monitor entity unavailable at 2026-10-30 01:44:45Z]. Outage start
+    then fires only if the rejoin comes before on_battery turns on: 132 s
+    after the cut on 11-04 [D: 21:51:27 - 21:49:15 EST, n = 1, N100 alone,
+    full pack]. [I] the ESP
+    rejoins the XB7 inside that; falsified if, with the XB7 on the UPS,
+    switching off switch.ups_outlet and unplugging both access points
+    together does not fire "UPS: Outage Start - On Battery". Test not run.
+
+- asked: 2026-11-08
+  question: >-
+    On the off-board Pololu #5382 ideal diode as installed now, is either of
+    its two GND pins wired to anything? (DIY-LiFePO4-UPS docs/wiring.md lists
+    only VIN+ and VOUT+, and says the module floats on wire ties.)
+  blocks: >-
+    (1) The commissioning expectation for moving the diode onto the UPS
+    Monitor Rev 4 PCB. The board will tie the module's GND to board GND, and
+    the LM74700-Q1 controller returns its supply current through that pin
+    [S: TI SNOSD17G Table 5-1 p.3, "GND - Ground pin"; I(Q) 80 uA typ, 130 uA
+    max, Sec 6.5 p.6]. [I] if the installed module's GND is open, the
+    controller never drives the gate, the charge path runs through the MOSFET
+    body diode, and the pack floats one diode drop below the 13.3 V PSU
+    setpoint; the move would then raise the float by that drop. Falsified if
+    a DMM across the module's VIN+ to VOUT+, on mains, reads under 0.1 V
+    [D: 4.5 A x 10 mOhm = 0.045 V, MOSFET "< 10 mOhm" per Pololu #5382
+    product page; 4.5 A = HDR-60-12 rating, DIY-LiFePO4-UPS docs/bom.md].
+    (2) Whether the repo's 13-29 mV diode-drop figures describe the installed
+    unit at all.
+  answered: >-
+    2026-11-08, Bill: the ideal diode's GND pins are wired to the PSU and to
+    the GND bus. So the controller has its supply return, the body-diode [I]
+    above is moot, and moving the module onto the Rev 4 PCB (GND to board GND)
+    is not expected to change the float voltage. The 13-29 mV figures are the
+    datasheet regulation range [S: SNOSD17G Sec 6.5 p.6], not a measurement on
+    this unit; the on-mains VIN+ to VOUT+ DMM check stays on the Rev 4 bring-up
+    list as the [M]. Doc gap: DIY-LiFePO4-UPS docs/wiring.md still lists only
+    VIN+ and VOUT+ for the diode.
+
 - asked: 2026-11-13
   question: >-
     Clamp test 2026-11-13, discharge email. Bill (11-13): by capture time the
