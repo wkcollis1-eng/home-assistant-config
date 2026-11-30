@@ -739,6 +739,31 @@ replacement.
 **Not changed:** firmware; HA config; `entity_notes.yaml` (P30 step 3); `soc_offset_ma` (P29, at the first clean full
 charge from 11-27 16:31Z). The analysis scripts are not in any repository.
 
+### Battery bank monitor Rev 2 against commercial and DIY monitors (analysis only, no HA config or firmware change)
+
+Bill asked (2026-11-17) how Rev 2 compares with commercial and DIY units on accuracy, scatter and noise. Rev 2 side: the
+Lifepo4 design note §8.2 "twelve days" and the [2026.11.13] entries. Other side: published specs and forum reports, none
+a paired measurement against this bank.
+- **No comparator publishes a noise figure.** Rev 2: step 0.7629 mA [D: 400 A / 2^19], σ 0.1715 mA [D: 1,519 blocks],
+  Allan floor near 0.023 mA from 8 min [M]. Victron SmartShunt: resolution 0.01 A [S: SmartShunt manual §11 Technical
+  data]; current threshold default 0.10 A, below which current "will be considered zero" [S: same manual §7.2.8]. JK
+  BMS: 0.2 A step, errors to about 50 % below 1 A [M, third-party: Victron community thread 47279, against a Victron
+  shunt, no n given].
+- **Idle drain is where the classes part.** On the 09-30 to 11-13 bracket the CHARGE register counted 27.95 Ah of idle
+  drain, mean 26.6 mA [D: [2026.11.13]]. A counter at a 0.10 A threshold books all of it as zero [D: 26.6 < 100 mA]. The
+  ledger's own +-50 mA deadband does the same to Last Coulombic Efficiency ([2026.11.13]; fix declined by Bill).
+- **Offset**: -3.090 mA in place [D: JP 11-07] against a SmartShunt bound of < 10 to < 40 mA by model [S: §11]. One
+  measurement against a bound, not two measurements.
+- **Gain is no better known than the clamp that checked it.** Clamp - |HA| -0.515 A at about 36 A [M: n=4, paired t
+  p=0.007] and +0.47 A at 78 A [M: n=1, no test]; the DROK shunt's tolerance is unknown (design note §8.1). SmartShunt
+  +-0.4 % [S: §11]; one forum bench test read a 500 A unit 0.95 A at 1.0001 A and 9.80 A at 10.002 A [M, third-party:
+  thread 50145, Fluke and bench DMM, one unit, 3 points].
+- **Voltage**: unverified, no DMM check yet (commissioning report, quarterly check). SmartShunt +-0.3 % [S: §11].
+- **Not established**: any commercial unit's noise; Rev 2's gain or VBUS against a reference better than the FNIRSI
+  DMC100 clamp; an all-Rev-2 SOC closure (P29, from 11-27 16:31Z). The one closure, -1.17 Ah over 1051.66 h, ran 860.6
+  to 865.0 h of it on Rev 1.1 [D: [2026.11.13]].
+- No other file changed.
+
 ## [2026.11.16] - 2026-11-16
 
 ### Hallway mmWave phantoms: a gate-0 target since 11-13, one R14 question registered (analysis only, no HA config or firmware change)
