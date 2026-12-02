@@ -157,6 +157,33 @@ question" —** the answer was one line away and settled it in one sentence.
   - The plugin files were not audited.
   - The memory index is over budget: 6,528 B against 6,500 B [M, session-start hook].
 
+### Follow-up, same evening: skill sync verified, memory index trimmed, Windows compile gate tested both ways
+
+- **Skill sync verified (22:25 sync):** the raw sha256 did not match `SHA256SUMS`, because claude.ai rewrites a
+  folded `description: >` into one quoted line on upload. For both skills the body after the frontmatter is
+  byte-identical and the parsed frontmatter is equal [M, `verify_sync.py`, which exits 1 against the pre-upload
+  originals]. My first run of that check failed falsely: it sliced the frontmatter without its last newline
+  (R13, fixed in the script).
+- **Memory index:** 6,528 -> 6,426 B against the hook's 6,500 B budget, longest line 173 -> 148 chars against
+  170 [M]. Five hooks shortened; each fact dropped was first found in its topic file. The hook's own check
+  fires on the old index and is silent on the new one.
+- **Windows compile gate, both ways.** Bill (2026-12-01): "run the Windows compile test both ways". ESPHome
+  2026.11.1 in a fresh venv (the add-on's version; local pip is 2026.8.2) [M], on copies of
+  `basement-th-node.yaml` in `C:\sandbox\esp_gate_1201\`. `base`, unmodified: EXIT=0, fresh `main.cpp.obj`
+  and `firmware.ota.bin`, 0 error lines, 2.9 min [M]. `bad`, line 489 returning a `std::string` from a float
+  lambda: "Configuration is valid!", then EXIT=1 with the one error at 489:19 [M]. The gate fires on the fault
+  and is silent on the clean copy.
+- **Defect in the Windows branch I wrote today (R13):** criteria 2 and 3, "newer than the YAML", cannot fail on
+  `bad`. Every copy of a device shares one build tree, so base's object (22:34:49) is newer than bad's YAML
+  (22:31:13), and after bad's failed compile both artifacts still read newer-than-YAML [M]. Only the exit code
+  failed it. Fix: compare with the compile's start time (`$t0`). Bill uploaded it the same evening; the 22:44 sync
+  is verified, body byte-identical to the prepared copy [M, `verify_esp.py`, which said MISMATCH before the sync].
+- **MSYS false pass not reproduced on 2026.11.1** [M, n=1]: from the Bash tool (`MSYSTEM=MINGW64`) the bad copy
+  built and failed honestly, EXIT=1, no MSys line. The PowerShell rule stays. So the timestamp hole needs a
+  false EXIT=0 that no known trigger now produces [I: falsified by any EXIT=0 run that writes no fresh object].
+- **Credentials:** the build tree, data dir and secrets copies were deleted (11 files held secret values);
+  none of the 14 remaining files holds one [M].
+
 ## [2026.11.29] - 2026-11-29
 
 ### Prediction ledger: 14 rows written, 9 HIT, 4 FALSIFIED, 1 VOID (documentation only, no HA config change)
