@@ -117,6 +117,46 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.01] - 2026-12-01
+
+### Prompt audit of the Claude Code configuration (documentation only, no HA config change)
+
+- **What ran:** the claude-api `prompt-audit` over what loads in a Claude Code session here:
+  `~/.claude/CLAUDE.md` -> `@H:/CLAUDE.md`, and the three loaded claude.ai skills
+  (engineering-monthly-update, esp-firmware-validation, homeassistant-config-validator). Plugin files were
+  listed, not audited.
+- **Findings:** F1, the monthly skill's V-HVAC-2/3 baselines were the superseded 90.3 CCF/1k HDD and
+  493 BTU/hr-°F, against 102.0 and 593 in `docs/baselines.md` [S: baselines.md L42, L52]. 593 sits +20.3%
+  above 493 [D: (593-493)/493], so V-HVAC-3's ±5% band flags every month. F2, its commit patterns
+  hardcoded `2026.MM`. F3/F4, the CLAUDE.md output template and its "old output only rule" wording. F5,
+  CLAUDE.md L79 (append every session) against L364 (behaviour changes only). F6, the ESP skill assumed the
+  claude.ai Linux sandbox. F7, KNOWN ISSUES `_2` names no ids. F8, SHOULD-annotate is unenforced.
+- **Bill** (2026-12-01): "apply F1 and F2 to the monthly skill, F5-every session appends to CHANGELOG.md,
+  F6-add a Windows branch at the claude.ai source".
+- **Done, uploaded, sync not yet verified:** F1, F2 and F6 are prepared in `C:\sandbox\prompt_audit_1201\` (`new\`,
+  `upload\*.zip`, `upload\SHA256SUMS`). The reverse edit restores each original byte for byte, LF is kept,
+  and 402 of 411 and 225 of 228 original lines are untouched [M]. Bill uploaded both zips at claude.ai the
+  same evening. The synced copies under `~/.claude/skills/synced/` were not edited, and at commit time they
+  were still the originals (14,666 and 11,037 B, dated 2026-09-24) [M]. The `SHA256SUMS` match waits for
+  the next sync.
+- **F6, what the Windows branch rests on:** the 2026-09-16 MSYS false pass, the 2026-09-18 version drift,
+  and today's reads: add-on ESPHome 2026.11.1 against local pip 2026.8.2, no g++, zig 0.16.0, build path
+  from `ESPHOME_BUILD_PATH` (no YAML under `H:\esphome\` sets `build_path`) [M]. Its lambda check was run
+  both ways [M, n=3 files]: clean exit 0, type error exit 1, format mismatch exit 0 with 1 warning. So its
+  PASS needs no `warning:` line as well as exit 0. Its compile criterion was carried from the 09-16
+  finding and NOT re-run today.
+- **Linux Step 3, same gap:** `g++ ... # must exit 0` now reads "must exit 0 AND print no warning:". Bill
+  (2026-12-01): "add the g++ fix to the upload too". g++ was not run (none on this box), and the edit does
+  not depend on its behaviour: the new rule only adds a condition, so it is correct whether a format
+  mismatch exits 0 [I: as clang's does; falsified if g++ -Wall -Wformat exits non-zero on one] or not.
+- **F5:** this entry is the first under the decision. The CLAUDE.md L364 alignment, with F3 and F4, is
+  held in `C:\sandbox\prompt_audit_1201\claude_md_held.diff` until the tier C ledger row is scored
+  2026-12-13, because any CLAUDE.md byte change before then confounds it.
+- **Left open:**
+  - F7 and F8: no edit proposed.
+  - The plugin files were not audited.
+  - The memory index is over budget: 6,528 B against 6,500 B [M, session-start hook].
+
 ## [2026.11.29] - 2026-11-29
 
 ### Prediction ledger: 14 rows written, 9 HIT, 4 FALSIFIED, 1 VOID (documentation only, no HA config change)
