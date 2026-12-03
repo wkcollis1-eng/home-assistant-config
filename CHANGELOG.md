@@ -120,6 +120,57 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.03] - 2026-12-03
 
+### Bills reconciled with the PDFs: November gas $77.84 -> $77.54 in three live helpers (no HA config change)
+
+- **Bill** (2026-12-03): "have both electrical and gas bills in folders ... lets make sure HA and the repo are
+  aligned to these bills." He approved "Set all three" for the fix below.
+- **What changed:** at 14:11:03Z, by `input_number.set_value` (HTTP 200 x3):
+  - `input_number.gas_bill_amount` 77.84 -> 77.54.
+  - `input_number.gas_archive_nov_amount` 77.84 -> 77.54.
+  - `input_number.gas_heat_cs_5` 57.23 -> 57.01.
+  - The prior state objects are in the session scratchpad (`ha_snapshot_before_fix.json`); the values above are the
+    record.
+- **Evidence:** the CNG bill PDF with statement 2026-11-13 shows Total Current Charges = Total Gas Charges = Amount
+  Now Due = $77.54, 33 CCF, service period 10/13/26-11/11/26, 30 days [M].
+  - `gas_heat_cs_5`: the archive's heat share is (33 - 9.06104 x 0.9643) / 33 = 0.735225 [D]. 77.84 x 0.735225
+    = 57.23, the stored value, so it had been written from the wrong amount. 77.54 x 0.735225 = 57.01 [D].
+- **Why not press Save Gas Bill:** the P19 guard copies the archive into `gas_bill_amount_last_year` when the
+  archive differs from the current amount. A corrected re-save would have put 77.84 there.
+- **Readback** [M, `/api/states`, after the write]:
+  - `sensor.gas_heating_cost_month` 57.01, `sensor.gas_effective_rate` 2.3497 (= 77.54 / 33 [D]),
+    `sensor.gas_cost_this_month` 77.54.
+  - `sensor.gas_bills_ytd` 1220.96, attrs ccf 645 and missing_months [], which equal the sums of the 2026 PDFs
+    [D].
+  - `gas_bill_amount_last_year` 114.03 and `gas_bill_amount_previous` 47.14 are untouched (last_changed is
+    the 12-02 restart).
+- **Rest of the check** [M, 24 CNG and 60 Eversource PDFs vs `/api/states`, re-run after the fix]: 46 of 48 main
+  and ly archive slots equal their PDF (kWh/CCF and $). The other 2 are `gas_archive_ly_dec_*` and
+  `electric_archive_ly_dec_*` = 0 for 2024. That is by design (billing_overview.yaml header): they roll at the
+  December 2026 save, and YTD Jan..Nov does not read them.
+- **Not changed, by rule:** `reports/hvac_monthly.csv` row 2026-11 has gas_cost 77.84. It is append-only, so
+  it stays, and this entry is its correction: the bill is $77.54.
+- **Left open:**
+  - `gas_bill_days_previous` and `electricity_bill_days_previous` read 30 after every save, because the save
+    automations hard-code `value: 30` (`packages/gas_dhw.yaml` l.923, `packages/electricity.yaml` l.394). The
+    PDFs give 31 (gas, Oct 2026) and 28 (electric, Oct 2026) [M]. This is a design limit in the P19 family, not
+    an entry error. Unchanged.
+  - `gas_bill_days_last_year` reads 30 against the Nov 2025 PDF's 33 [M]. It is a hand-entry box with no
+    `initial:`, and nothing writes or reads it: there is no template, automation, script or dashboard reference,
+    by grep of `*.yaml/*.py/*.json` outside `core.restore_state`. So no figure depends on it. Unchanged.
+    *Corrected later the same day (R13): it HAS `initial: 30` (`gas_dhw.yaml`), so every restart resets it to
+    30. The 30 is that initial, not a hand entry. `electricity_bill_days_last_year` is the same
+    (`electricity.yaml`, `initial: 30`) and is also unreferenced. The "no `initial:`" above was mine, unchecked.*
+  - `input_datetime.gas_bill_date` holds 2026-11-11, the meter read; the statement is 11-13. The
+    billing_overview.yaml header says `*_bill_date` is the statement date, while `archive_monthly_gas_heat_cost`
+    uses it as the period end. Either reading gives the same slot month. The docs conflict; unchanged.
+- **Repo:** `C:\repos\Residential-HVAC-Performance-Baseline-` branch `data/2026.12-bill-reconcile`, commit d92d2e3,
+  local only:
+  - Oct/Nov 2026 gas and electric rows added.
+  - 17 `gas_billing_periods.csv` rows moved to the PDF meter-read dates.
+  - `validate_month.py`: 0 HALT before and after [M].
+- **Open question to Bill** (R14, `open_questions.yaml`): the September 2026 gas read. The repo's Q3 report says
+  09-14; the PDF says 09-11.
+
 ### mmWave close-out: repo Rev 1.12, P24 closed, the hallway lamp row scored HIT (documentation only, no HA config change)
 
 - **What changed:** `C:\repos\mmwave-presence-node` (the public mmwave-presence-node repo): `README.md`, 8 spans

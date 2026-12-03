@@ -4029,3 +4029,21 @@
     fire direction rests on T15(b), the test build, and on the 1.66 mA
     failed-on switch on record [M, design section 7.2]; its silent
     direction is the 5,421 rows above.
+
+- asked: 2026-12-03
+  question: >-
+    September 2026 gas bill (statement 09-15): was the meter read on 09-11,
+    as the CNG PDF's service period 08/13/26-09/11/26 (30 days, actual)
+    says, or on 09-14, as Q3_2026_UPDATE.md records from you on 2026-11-13?
+  blocks: >-
+    Corrections in the baseline repo's Q3_2026_UPDATE.md (lines 93, 177,
+    377, 389) and its CHANGELOG Q3 entry. They cover the 09-14 read, the
+    2026 Q3 gas span of 95 days vs the PDFs' 93 (33 + 30 + 30 [M]), the
+    rate of 0.3053 vs 0.3118 CCF/day [D: 29 / 93], and the section 3.2 SDR
+    window of Aug 21-Sep 15 vs the PDF window 08-13..09-11.
+    data/gas_billing_periods.csv already carries the PDF's 09-11 (commit
+    d92d2e3, local).
+  answered: >-
+    2026-12-03, Bill: "09-11 (service period 08/13/26-09/11/26, 30 days,
+    actual)." The PDF stands; the report's 09-14 does not. The Q3 report
+    corrections listed under blocks are now unblocked.
