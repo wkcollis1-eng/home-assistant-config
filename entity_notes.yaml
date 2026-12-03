@@ -427,9 +427,15 @@ input_number.water_regen_threshold_gal:
 input_select.dehumidifier_last_stop_reason:
   group: DEHUMIDIFIER
   note: conditions_cleared|max_runtime
+input_text.electric_archive_days:
+  group: BILLING OVERVIEW (packages/billing_overview.yaml)
+  note: bill days each electric_archive_<mon> slot holds, Jan..Dec; source of electricity_bill_days_previous
 input_text.electric_archive_years:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: year each electric_archive_<mon> slot holds, Jan..Dec; gates the _ly_ roll
+input_text.gas_archive_days:
+  group: BILLING OVERVIEW (packages/billing_overview.yaml)
+  note: bill days each gas_archive_<mon> slot holds, Jan..Dec; source of gas_bill_days_previous
 input_text.gas_archive_years:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: year each gas_archive_<mon> slot holds, Jan..Dec; gates the _ly_ roll

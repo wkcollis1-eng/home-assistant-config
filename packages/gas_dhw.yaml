@@ -916,11 +916,49 @@ automation:
           entity_id: input_number.gas_bill_ccf_previous
         data:
           value: "{{ states('input_number.gas_archive_' ~ (prev_month_name | trim) ~ '_ccf') | float(0) }}"
-      - service: input_number.set_value
-        target:
-          entity_id: input_number.gas_bill_days_previous
-        data:
-          value: 30
+      # Previous-bill days (2026-12-03; see packages/billing_overview.yaml).
+      # This step wrote a constant 30 whatever the prior bill was (Oct 2026: 31
+      # days). It now reads the prior slot's entry in input_text.gas_archive_days,
+      # as _amount_previous reads the prior slot's amount. An entry that is
+      # missing or outside the helper's min..max leaves _days_previous as it
+      # was and says so: no made-up 30, and no out-of-range set_value that would
+      # abort this save before the archive writes below.
+      - variables:
+          days_list: "{{ states('input_text.gas_archive_days').split(',') }}"
+          days_i: "{{ (bill_month | int(0)) - 1 }}"
+          days_prev: >
+            {% set l = states('input_text.gas_archive_days').split(',') %}
+            {{ l[((bill_month | int(0)) + 10) % 12] | int(0) if l | count == 12 else 0 }}
+          days_prev_ok: >
+            {% set lo = state_attr('input_number.gas_bill_days_previous', 'min') | float(1) %}
+            {% set hi = state_attr('input_number.gas_bill_days_previous', 'max') | float(90) %}
+            {{ days_prev | int(0) > 0 and lo <= days_prev | int(0) <= hi }}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ days_prev_ok }}"
+            sequence:
+              - service: input_number.set_value
+                target:
+                  entity_id: input_number.gas_bill_days_previous
+                data:
+                  value: "{{ days_prev | int(0) }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ not days_prev_ok }}"
+            sequence:
+              - service: persistent_notification.create
+                data:
+                  title: "Gas previous-bill days not set"
+                  message: >
+                    input_text.gas_archive_days
+                    ({{ states('input_text.gas_archive_days') }}) has no usable
+                    day count for the {{ (prev_month_name | trim) | upper }} slot,
+                    so gas_bill_days_previous was left at
+                    {{ states('input_number.gas_bill_days_previous') }}.
+                    {% if days_list | count != 12 %}It is not a 12-entry list,
+                    so this bill's days were not stored either.{% endif %}
+        default: []
       - service: input_number.set_value
         target:
           entity_id: input_number.gas_bill_amount_last_year
@@ -996,6 +1034,20 @@ automation:
           entity_id: "input_number.gas_archive_{{ month_name | trim }}_ccf"
         data:
           value: "{{ current_ccf }}"
+      # This bill's days into its own slot of input_text.gas_archive_days, for
+      # next month's _days_previous. A repeat or corrected re-press rewrites the
+      # same slot. Not a 12-entry list: skipped, and the notice above says so.
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ days_list | count == 12 }}"
+            sequence:
+              - service: input_text.set_value
+                target:
+                  entity_id: input_text.gas_archive_days
+                data:
+                  value: "{{ (days_list[:days_i] + [current_days | int(0) | string] + days_list[days_i + 1:]) | join(',') }}"
+        default: []
       - service: persistent_notification.create
         data:
           title: "✅ Gas Bill Saved"

@@ -30,6 +30,16 @@
 # of a month already saved this year, never rolls this year onto last year.
 # A slot more than one year old rolls in as 0, which YTD reports as missing.
 #
+# BILL DAYS (2026-12-03). The slots held amount and usage but not the bill's
+# length, so Save Bill wrote *_bill_days_previous as a constant 30 (the Oct
+# 2026 bills were 31 gas, 28 electric). input_text.<utility>_archive_days now
+# holds the days of the bill in each main slot (Jan..Dec, comma-separated):
+# Save Bill reads the prior slot's entry into _days_previous and writes this
+# bill's days into its own slot, so a repeat press gives the same answer. An
+# unreadable list or entry leaves _days_previous alone and says so. Seeded
+# 2026-12-03 from the CNG/Eversource PDFs, each slot checked against the
+# archived amount.
+#
 # SEED (2026-09-22). _ly_ Jan..Sep and the year lists came from
 # Residential-HVAC-Performance-Baseline-/data/monthly_summary.csv, which is
 # keyed by statement month like the archive: its 2026-01..06 rows equal the
@@ -71,6 +81,19 @@ input_text:
 
   gas_archive_years:
     name: "Gas archive slot years"
+    max: 100
+    icon: mdi:calendar-range
+
+  # Days of the bill held by each <utility>_archive_<mon>_* slot, Jan..Dec.
+  # Written only by the Save Bill automations; seeded 2026-12-03. No initial:,
+  # so a restart keeps the list.
+  electric_archive_days:
+    name: "Electric archive slot bill days"
+    max: 100
+    icon: mdi:calendar-range
+
+  gas_archive_days:
+    name: "Gas archive slot bill days"
     max: 100
     icon: mdi:calendar-range
 

@@ -120,6 +120,45 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.03] - 2026-12-03
 
+### Previous-bill days come from the prior bill, not a constant 30 (two new archive lists)
+
+- **Bill** (2026-12-03): "need to fix this - Previous-bill days: after every save, gas_bill_days_previous and
+  electricity_bill_days_previous show 30, because the save automations hard-code 30. The October bills were 31
+  and 28 days." This resolves the item left open in the entry below.
+- **Cause** [M, read of the deployed YAML]: Save Gas Bill and Save Electric Bill set `_amount_previous` and
+  `_ccf/_kwh_previous` from the prior month's archive slot, but the slots store no bill length, so the
+  `_days_previous` step was `value: 30`. Nothing reads either `_days_previous` helper [M: grep of packages,
+  dashboards and `.storage` lovelace], so no other figure was wrong because of it.
+- **Fix**: new `input_text.gas_archive_days` and `input_text.electric_archive_days` in
+  `packages/billing_overview.yaml`. Each holds 12 comma-separated day counts, Jan..Dec, for the bill in each main
+  slot, on the same pattern as `*_archive_years`, with no `initial:`. Save now:
+  - reads `_days_previous` from the prior slot's entry, as the amount is read;
+  - writes this bill's days into its own slot after the archive writes, so a repeat or corrected re-press gives
+    the same answer.
+- **Guards**: if the list is not 12 entries, or the prior entry is missing, 0 or outside the helper's own
+  min..max, Save leaves `_days_previous` unchanged and raises a bell notification. It never writes a made-up 30.
+  The range guard exists because an out-of-range `set_value` would abort the save before the archive writes, and
+  the old constant could never do that.
+- **Seed** [M: the CNG and Eversource PDFs; each slot's archived amount matched that slot's PDF charge, 24 of 24]:
+  - gas `34,29,28,30,32,29,33,30,30,31,30,28`
+  - electric `34,28,29,33,28,30,34,28,30,28,29,33`
+  - Jan..Nov are the 2026 bills and Dec is the 2025 bill, per `*_archive_years`.
+- **Live** (09:40): `gas_bill_days_previous` 30 -> 31 and `electricity_bill_days_previous` 30 -> 28. Both values
+  came from the deployed automation's own template run against live state. Against a 156-entity snapshot (every
+  input_text, every automation's on/off state, the four day helpers), exactly these 4 entities changed. No Save
+  button was pressed.
+- **Tests**:
+  - Sandbox `C:\sandbox\billdays_1203`; the H: files are byte-identical to the tested sandbox files (7 of 7, LF).
+  - Templates were rendered by the live Jinja engine straight from the YAML, 124 checks, 0 FAIL.
+  - Fires: 6 injected faults per utility (empty, `unknown`, 11 entries, `x`, `0`, `120`) take the notification
+    branch.
+  - Silent: the seeded list gives no notification for Nov, Dec and Jan saves (Jan wraps to the Dec slot).
+  - A re-press writes an identical list.
+  - My first harness run showed 3 FAILs. They were the harness's error, not the template's: it expected the Nov
+    slot unchanged when the save correctly writes this bill's days there.
+- **Limit**: a hand-edited list of exactly 100 characters whose replaced entry is 1 digit would overflow
+  `max: 100` on the write. That is the last step before the "Saved" bell, after the archive writes.
+
 ### Bills reconciled with the PDFs: November gas $77.84 -> $77.54 in three live helpers (no HA config change)
 
 - **Bill** (2026-12-03): "have both electrical and gas bills in folders ... lets make sure HA and the repo are
