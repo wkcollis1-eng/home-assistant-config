@@ -76,7 +76,7 @@ is calibrated against.
 | 2026-10-25 | **`doc_guard.py`** (PreToolUse: the first edit in `H:/dashboards/` or the hooks/settings is denied once until that area's doc is read; this rule live 2026-10-25 22:52 EDT). From 2026-10-26 to 2026-11-25, `doc_guard.log` holds **0** `error` lines and **1-8** `deny` + `deny-no-transcript` lines [D: 3 would-denies in 108 main-thread sessions 2026-08-01..10-25 [M, `C:/sandbox/doc_guard/replay.py`] x 130 sessions in 30 days at the 65-in-15-days pace since 10-11 [M] = 3.6], and after more of the denies than not, the same session's next line for that area is `allow-read`, not `allow-repeat` [I: the deny names the doc and says Grep it]. Falsified by any `error` line (fail-open is hiding a fault), by more than 8 denies (the trigger is wider than the replay: narrow it), or by `allow-repeat` >= `allow-read` after denies (a speed bump: retire it). Void at 0 denies. | yes | **HIT** - scored 2026-11-29. In the window [M: `doc_guard.log`, 11 lines dated 2026-10-26..11-25, all on 2026-10-27, one session b7c9fd67, all area `dashboards`, one file]: **0** `error`; **3** `deny` and 0 `deny-no-transcript`, inside 1-8 (point 3.6); the next line after a deny was `allow-read` 2 times and `allow-repeat` once (18:14:25, retried 2 s later and the doc read at 18:14:48), so not a speed bump. Not void. The empty tail after 10-27 is a zero denominator, not a dead hook: the 130 transcripts left (10-30..11-29; 10-26..10-29 are purged) hold 2,385 Edit/Write/NotebookEdit calls and 0 in a guarded area [M, `C:/sandbox/doc_guard_1129/dg_scan.py`, which calls doc_guard's own `area()` and was proved both ways on synthetic transcripts, one of them matching the real 15:14:56 deny]. Does NOT establish: the `hooks` area (never fired), 10-28..10-29 (purged), why the 18:20:38 deny came 6 min after an `allow-read` (deny-once re-arms only at a compaction; the transcript is gone, so unchecked), or Bash-made edits in either area, which the Write, Edit and NotebookEdit matcher never sees. |
 | 2026-10-26 | **CLAUDE.md tier B** (-1,386 B, applied 2026-10-26 ~08:05 EDT). Sessions started after that carry both cuts: from 2026-10-27 to 2026-11-02 the median first-call context of a fresh main-thread session falls by **1.65-2.65K tokens** from 40.2K (the 2026-10-25 rescore) [D: (3,196 + 1,386) B x 0.47 tok/B = 2.15K; the 10-25 row's band shifted by 0.65K = 1,386 B x 0.47], after subtracting any MEMORY.md growth at the same rate. **Scoring the 10-25 re-cut row:** subtract 0.65K from the fall of any session started after this time, or that row reads as a miss when it is right. Falsified by a fall under 1.15K (that row's 0.5K floor + 0.65K). Not scored if fewer than 10 fresh sessions. | yes | **MISS**, by 2-28 tokens - scored 2026-11-08. Fall **1.62K** [D: 40,236 - 38,614; medians [M], n = 37 at baseline, n = 23 fresh sessions 10-27..11-02 EST, all started after tier B, e82835ad left out as in the 10-25 row; with it n = 24, median 38,588, fall 1.65K], just under the 1.65-2.65K band and above the 1.15K floor, so NOT falsified. The fall is real: Mann-Whitney z = 5.66, p = 1.5e-08 against baseline [D]. Net of the MEMORY.md shrink (5,803-6,439 B in the window against 6,513 B at baseline: 35-334 tokens [D: x 0.47]) the fall is 1.29-1.59K, still above the floor. Why the two cuts gave less than the 2.15K the 0.47 tok/B rate predicts is not established: the harness moved 2.1.311/312 -> 2.1.314 inside the window, and this row cannot separate the two. `C:/sandbox/token_replay/score_tierb_1108.py`. Preliminary 1.67K on 11-01 with the window open |
 | 2026-10-27 | **Bedroom CO2 Node firmware 1.4, the 60 s -> 2 s step** (OTA, boot 18:13:23). Within about 4 min of the 2 s rate starting, `sensor.bedroom_co2_node_co2` steps UP 60-70 ppm from about 923 at 60 s, to about 985-990. Built on the n = 3 transitions of the 17:50 R13 bullet in the 1.3 entry. Falsified by a step under about 30 ppm, or none | yes - stated in chat and written in the R20 checkpoint at 18:14, before the OTA; entered here at about 18:35, after the outcome (the ledger row itself was missed until then - R13) | **MISS** - direction right, magnitude wrong: +78 and +85 in the settled 1-minute means, +86 in the 2 s readings [D: 999.4, 1006.5 (18:17:24, 18:16:24) and 1007.4 (n = 9, 18:15), each minus 921.4, the last 60 s value at 18:13:13]. One switch, one room, occupancy not recorded |
-| 2026-10-28 | **Bedroom CO2 overnight plateau is set by the two sleepers (steady-state model).** Two adults, door open, night of 10-27: plateau about 1,172 ppm, so about 16-23 cfm of outdoor-equivalent air reaches them [D: G = 0.0052-0.0076 L/s x 295/273 (Persily & de Jonge 2017, Indoor Air 27(5), Table 4, 1.0 met, ages 30-80) / (1172 - 426) ppm]. A night with ONE of the two in the room, door open, plateaus at 700-900 ppm [D: 426 + 0.4 to 0.6 x 746]. Falsified by a plateau outside 700-900. Who slept there comes from Bill (R14) | yes - stated in chat and entered here at about 11:30, before any one-sleeper night | open |
+| 2026-10-28 | **Bedroom CO2 overnight plateau is set by the two sleepers (steady-state model).** Two adults, door open, night of 10-27: plateau about 1,172 ppm, so about 16-23 cfm of outdoor-equivalent air reaches them [D: G = 0.0052-0.0076 L/s x 295/273 (Persily & de Jonge 2017, Indoor Air 27(5), Table 4, 1.0 met, ages 30-80) / (1172 - 426) ppm]. A night with ONE of the two in the room, door open, plateaus at 700-900 ppm [D: 426 + 0.4 to 0.6 x 746]. Falsified by a plateau outside 700-900. Who slept there comes from Bill (R14) | yes - stated in chat and entered here at about 11:30, before any one-sleeper night | **HIT** - four one-sleeper nights in early November, door open on all four (Bill, 2026-12-02; dates withheld, as with the empty-house nights). Over 23:30-02:10, the window the 10-27 plateau was read over [M: that night reproduces 1,172.6], they read 782.7, 826.8, 875.7 and 813.9 ppm, all inside the band [M]. Caveats kept with the score: (a) none plateaued, each rising 65-277 ppm from the 23:00 hour to the 05:00 hour [D], so the steady-state premise did not hold; (b) on 23:00-06:00 means one night is 916.7, outside the band [M]; (c) R13: I had seen the 23:00-06:00 means before fixing the window, and chose this one because it is the row's own; (d) the band does not identify head count, since two two-sleeper nights read 835.8 and 860.6 over the same window [M]. Scored 2026-12-02 (that day's entry) |
 | 2026-10-29 | **Top-off charger session S5 (PSU 14.42 V; the second, new pack): a BMS cut within 10 min of Start.** Built on the two 10-28 sessions at 14.43 V, both of which cut within about 1.5 min of Start, at VBUS 14.310-14.315 V [M, n = 2]. Falsified by no cut in that time | yes - stated in chat at 13:59 EDT and written in the R20 checkpoint at 14:03, before Start at 14:17:34 | **FALSIFIED** - scored 2026-10-29. At +10 min (14:27:38) still CHARGING with the switch on [M]. No cut in the whole 6 h hold at VBUS 14.401-14.403 V either, apart from a 28 s current dropout at 17:54 whose cause is open (design O21, DIY-LiFePO4-UPS). The 10-28 cuts came at 0.95-1.30 A and S5 held at milliamps, so the cut may depend on current, or the holds since may have improved the balance [I] |
 | 2026-10-30 | **`mmw_hallway_lit_empty_off`.** From the day the node stands on the hallway table to 2026-11-30 [I: the family's grace and hold suit a hallway; nothing has tested either at that position]: (a) no act of it is followed within 10 min by the lamp switched back on by hand - one would mean it switched the lamp off on someone who was there; (b) every lamp left on with the radar `off` is off within 16 min of the last presence [D: 9:30 wait + 30 s module hold + 5 min sweep + 1 min], or within 11 min if lit into a hallway already empty [D: 5 min grace + 5 min sweep + 1 min], unless the guard logged it as a correction or the radar was `unavailable`. Baseline: one lamp left on for 11.7 h, 10-29/30 [D]. Falsified by one (a) or one (b). Void if the node is not placed by then. Score from the logbook `mmW Hallway` messages and `switch.hallway_lamp` history. | yes - written before the reload | pending, due 2026-11-30 |
 | 2026-10-30 | **Top-off charger, the first V0.5 hold of 8 h at PSU 14.42 V.** The last 10-min window of the tail, Last Session Final Window Mean less Last Session Idle Offset, reads 0.195-0.213 mA [D: S5's two log-log fits, extrapolated from 6 h to 8 h, R11], with the session ending DONE. Falsified by a reading outside that range; a flat tail from +6 h is the plateau the longer hold was asked to find. Void if the session starts over 24 h after a hold ends, or if the pack was charged in between [I: S4 to S5 the same tail fell, so a fuller start may read low]. Not a claim about where the current goes: the DMM question in `open_questions.yaml` is outstanding, and this row measures only the shunt. | yes - written before the flash | pending, due at that session |
@@ -87,8 +87,9 @@ is calibrated against.
 | 2026-11-23 | **Top-off charger V0.7, first boot and first session** (written before the flash). (a) The version sensor reads config hash 0x5fdd1b3c. (b) At first boot Session Charge Net and Charge After Settle Net read unknown (the V0.6 record holds no net fields), and Charge Power Net reads unknown until about 300 s after boot, then within +/-1 mW in IDLE [D: under 15 V x 0.042 mA, the largest Charge Current Net read on V0.6]. (c) At the first V0.7 session's end, Session Charge Net - Session Charge equals -(the session's idle offset) x its elapsed time within 0.00002 Ah, two steps of the 5 dp state. Falsified by another hash, a net figure equal to its raw one with an offset recorded, or (c) outside 0.00002 Ah. | yes, before the flash | **HIT** (c), read 2026-11-24 on the first V0.7 session (count 17): Session Charge Net - Session Charge 0.000851080 Ah against -(-0.000101588 A) x 30,160.0 s = 0.000851080 Ah, under 0.001 uAh apart [D, /api/states]. Was: pending (c), the first V0.7 session. (a) and (b) as predicted, read 2026-11-23 22:49-22:58Z [M, /api/states and history]: (a) "config hash 0x5fdd1b3c"; (b) Session Charge Net and Charge After Settle Net unknown from boot, 1 row each; Charge Power Net unknown until 300.8 s after boot [D], then -0.755 to +0.626 mW [M, n = 258, 257 s] |
 | 2026-11-25 | **Top-off charger V0.9 (option B), first boot and first DONE** (written before the flash). (a) The version sensor reads config hash 0xcce30219. (b) The first V0.9 session to end in DONE publishes Time Remaining at Voltage = 0 s at that moment. [D: host harness test09.py 8a on the 2026.11.1 codegen, DONE at 43,200 s with t_remain 0; V0.8 left 9.752 s on the device [M].] Falsified by another hash, or by any value above 0 s at DONE. Void if that session ends in FAULT or a Stop instead. | yes, before the flash | pending (b), the first V0.9 DONE. (a) as predicted, read 2026-11-26 04:13:31Z [M, /api/states]: "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" |
 | 2026-11-29 | **CLAUDE.md tier C** (-1,292 B, applied 2026-11-29 21:20 EST). From 2026-11-30 to 2026-12-13, on any harness version with at least 5 fresh main-thread sessions on each side of the install, the median first-call context of that version's sessions started after it is **0.25-0.50K tokens** below its sessions in the 11-15..11-29 baseline [D: 1,292 B x 0.235-0.35 tok/B = 0.30-0.45K, widened 0.05K each way; 0.235 is the /usage screen's 6k for 25,527 B, 0.35 the re-cut plus tier B fall, 1.62K / 4,582 B], after subtracting MEMORY.md growth past 6,491 B at 0.35 tok/B. Baseline [M, `C:/sandbox/claude_md_1129/baseline_1129.py`, which reproduces the tier B row's n = 24 median 38,588 from the 11-08 snapshot; the rows are kept in `baseline_1129.json` because the 30-day purge removes the 11-15 transcripts about 12-15]: n = 48, median 40,858, quartiles 40,346 and 41,757; 2.1.330 n = 16 median 41,668, 2.1.332 n = 14 median 40,591. That untested version gap is larger than the predicted effect, hence the same-version rule. Falsified by a fall under 0.1K. VOID if no version qualifies. The effect sits inside the baseline quartiles, so a HIT or MISS is written with its Mann-Whitney z. | yes | pending, due 2026-12-13 |
+| 2026-12-02 | **Bedroom CO2 furnace-cycle effect, out of sample.** Over 2026-11-01T13:52Z to 2026-12-02T12:00Z: a cycle is an off->on edge of `binary_sensor.hvac_furnace_running`; its change is CO2 25 min after the start minus CO2 at the start (1-min means, max hold 180 s); clear windows are non-overlapping 25 min windows with the furnace off through the window and the 25 min before; the statistic is median(cycles) - median(clear), one-sided, shuffled within 2 h local-clock blocks, 20,000. Prediction: p < 0.05 AND a difference of -5 to -25 ppm [I: in-sample 10-27..11-01 gave -13.3, p 0.054 at 2 h, n = 25 cycles]. Falsified by p >= 0.05 (still not shown) or a difference outside the band (the size did not hold) | yes - stated in the session chat and the R20 checkpoint before the November furnace record was compared with CO2; NOT entered here first, but written here with the outcome (R13, see the 2026-12-02 entry) | **HIT** - 217 cycles against 1,246 windows; median -11.81 against +2.76 ppm; difference -14.57 ppm; p < 0.0001, 0 of 20,000 [D: furnace.py, C:\sandbox\co2_closeout_1202] |
 
-**Running score: 32 hits, 7 misses, 9 falsified, 5 withdrawn, 4 void.** (Until later on 2026-11-29 this read
+**Running score: 34 hits, 7 misses, 9 falsified, 5 withdrawn, 4 void.** (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
 (Until 2026-11-29 this read 22 hits; that
 day scored the 2026-10-25 doc_guard row HIT.) (Until 2026-11-17 this read 20 hits; that
@@ -116,6 +117,80 @@ R14 exists for exactly this and the question had already been filed; the
 prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
+
+## [2026.12.02] - 2026-12-02
+
+### CO2 Monitor close-out: README updated with the 36-day run (documentation only, no HA config change)
+
+- **What changed:** `C:\repos\CO2 Monitor\README.md` (the public CO2-Monitor repo; not committed, not pushed).
+  The badge, intro, photo caption and four Status rows changed, and "Field results: the first five nights" was
+  replaced by "Field results: 36 days". That is 7 edits plus 1 section. Reversing them restores the original
+  byte for byte, and the diff shows 5 hunks, one per edit site [M].
+- **Bill** (2026-12-02): close the project, with the family-room node left as follow-on work. Close without a
+  fault-path bench test, and say in the README that it is unproven on the device. The empty-house nights appear
+  publicly only as "two nights in mid-November". SEM Counter #1 carries the range and hood: about 140 W is the
+  hood fan, about 420 W the oven igniter, and about 540 W both.
+- **Findings** (scripts in `C:\sandbox\co2_closeout_1202\`):
+  - **The node** [M: 868.37 h]: 1 reset, the 11-02 OTA reflash to ESPHome 2026.10.2 with the same config_hash.
+    The fault never came on and stale reboots stayed 0. Uptime was continuous through 13 of 14 offline spells,
+    including a 511.5 min router outage.
+  - **The room** [M: n = 51,587 1-min means]: mean 928.4, range 433.2-1,493.4 ppm. The first five nights
+    (mean 1,074.3) were the high end, not typical: the rest of the run averaged 906.6 [M].
+  - **The furnace:** the registered out-of-sample test HIT (ledger row 2026-12-02): −14.57 ppm,
+    p < 0.0001 [D]. Night-mean CO2 does not follow furnace minutes: rho −0.27, p 0.11 [D: n = 35 nights].
+  - **The empty-house decay** [D, four start times]: Ca 451.8-453.7 ppm, λ 0.0995-0.106 /h, rms 5.7-6.2. Ca
+    sits inside ±43 ppm of the 426 FRC reference [D], so there is no drift beyond spec three weeks after the
+    FRC. About 0.10 air changes per hour [I: if the house is well mixed; one weekend].
+  - **Cooking:** not shown [D: n = 25 evenings, p 0.27; oven p 0.93; hood only p 0.12]. Post hoc, the evening
+    change goes with hood minutes at rho −0.42, p 0.040, and with oven-without-hood minutes at rho +0.38,
+    p 0.060 [D]. That is a hypothesis carried by two evenings, not a finding.
+- **R13, my own process error:** I stated the furnace prediction in chat and in the R20 checkpoint before
+  comparing the data, but entered it in this ledger only afterwards, with its outcome. The ledger header says
+  "written here BEFORE its data arrives", and this row was not.
+- **Disproven:**
+  - Bedroom CO2 drops after the evening kitchen-lights onset. I saw it by eye on 5 days, and it did not hold on
+    the other 26: p 0.26-0.78 [D].
+  - The gas meter cannot mark cooking: its register steps 2 ft3, against a baseline of about 2 ft3 per 30 min
+    with the furnace off [M].
+- **Open:**
+  - The 2026-10-28 one-sleeper ledger row needs Bill: was there any night with one sleeper? (Answered later the same day: see round 2 below.)
+  - The uncommitted `hardware/CO2 Monitor.kicad_pcb` edit in the CO2 repo is Bill's (11-01), not touched. (Committed at his request later the same day: see round 2 below.)
+  - The README and this entry are not committed.
+- **Gate:** no HA config was edited, so `gate.py` and check_config are N/A. 2c: `check_provenance.py --all`
+  on the README gave 0 WARN, and it was proven to fire on a known-bad file (2 WARN).
+
+### CO2 Monitor close-out, round 2: the one-sleeper row scored, the decay chart, the board commit
+
+- **Bill** (2026-12-02, later): one person slept in the bedroom on four nights in early November, with the door
+  open on all four, and two slept there on the other occupied nights. As with the empty-house nights, public text
+  gives no dates (Bill chose). There were no guests on the two big-oven evenings. The range is a GE Profile gas
+  range; Bill declined to look up the model number, so no burner rating is cited.
+- **The 2026-10-28 ledger row is scored HIT** (row above). One-sleeper against two-sleeper nights, exploratory
+  and chosen after looking: 824.8 against 1,054.8 ppm over 23:30-02:10, p 0.0001 [D: n = 4 and 29, one-sided
+  permutation, 20,000]; 874.3 against 1,049.9 over 23:00-06:00, p 0.0009 [D]. Both ends of the 494 ppm spread
+  between occupied nights are two-sleeper nights [M]. **Disproven:** head count alone sets the night level.
+- **README** (uncommitted): 7 more edits:
+  - conclusion 2
+  - the room's head-count paragraphs
+  - the decay chart and its caption
+  - the range brand
+  - the no-guests line
+  - "What this does not establish"
+  - the layout line
+
+  Reversing them restores the round-1 file byte for byte, 721 -> 744 lines [M]. The new file
+  `hardware/as-built/co2-empty-house-decay.png` (untracked) is 1664 by 800 px with a relative-hour axis, and its
+  only PNG metadata is dpi [M]. Its fit is decay.py's, repeated and asserted to give λ 0.0995, Ca 451.8 and
+  rms 6.2 at n = 2,880 [D]. The dataviz palette validator passed with one WARN: orange has 2.88:1 contrast.
+  Direct labels meet that.
+- **CO2 repo commit 53aadef** (Bill asked): `hardware/CO2 Monitor.kicad_pcb` only, authored as Bill, hooks
+  passed, not pushed. The 5 changed lines all sit inside two (model) blocks:
+  - The 1551V4 cover model is now shown, lifted to z = 41 mm.
+  - The hidden 1x06 socket model moved 0.5 mm.
+
+  The cover model is tracked and not ignored.
+- **Gate:** no HA config was edited, so gate.py and check_config are N/A. 2c: `check_provenance.py --all` gave
+  0 WARN on the README and 0 WARN on this round's added CHANGELOG lines.
 
 ## [2026.12.01] - 2026-12-01
 
