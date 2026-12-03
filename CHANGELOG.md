@@ -120,6 +120,44 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.03] - 2026-12-03
 
+### November DHW entered from the Navien display: `dhw_archive_nov` 18.52 -> 10.49 CCF (no HA config change)
+
+- **Bill** (2026-12-03): sent three photos of the Navien display and chose "Enter it" for the November reading.
+- **Reading** [M, Navien display, photos 2026-12-03]: November 10.8732 Thm, 12 h operation, 16 h recirculation.
+  The same screens show October 9.06104 Thm / 11 h / 15 h and September 8.69860 Thm. Both convert to what is
+  already archived: 9.06104 x 0.9643 = 8.74 = `dhw_archive_oct` and 8.69860 x 0.9643 = 8.39 = `dhw_archive_sep` [D].
+  So the display and the archive agree on the months already entered. The photos are not in the repo.
+- **V1 flag** (monthly-update skill, ±25% of the trailing 3-month mean): 10.49 CCF [D: 10.8732 x 0.9643] is +38.5%
+  over the Aug-Oct mean of 7.573 CCF [D: (5.59 + 8.39 + 8.74) / 3; 10.49 / 7.573 - 1; n = 3 months, no
+  significance test run]. The entry waited for Bill's confirmation, given before the press.
+- **Entered** at 15:31:35Z, using the normal path:
+  - The three entry boxes were set by `input_number.set_value` (`dhw_bill_thm` 9.06104 -> 10.8732,
+    `dhw_op_hrs_bill` 11 -> 12, `dhw_recirc_hrs_bill` 15 -> 16).
+  - Each box read back exactly before the press.
+  - Then `input_button.press` on Save DHW.
+  - The prior state of the entry boxes, all 36 DHW archives and the cost sensors is in the session scratchpad
+    (`snapshot_before.json`); the values here are the record.
+- **Readback** [M, `/api/states` and both automations' traces]:
+  - `save_dhw_button` wrote `dhw_archive_nov` 18.52 -> 10.49, `dhw_op_hrs_archive_nov` 9 -> 12 and
+    `dhw_recirc_hrs_archive_nov` 55 -> 16. Its bell read "NOV: 10.8732 Thm = 10.49 CCF (was 18.52 CCF)".
+  - `archive_monthly_gas_heat_cost` took its not-written branch ("bill 2026-11 subtracts 2026-10 DHW, last Save
+    DHW was 2026-11").
+    - `gas_heat_cs_5` stays 57.01, which subtracted October's DHW, as designed.
+    - That line is written at `level: info`, below what `system_log` keeps, so the trace is the evidence, not
+      the log.
+  - `sensor.dhw_gas_12m` 149.2 -> 141.2 [D: 149.24 - 18.52 + 10.49 = 141.21].
+  - `gas_dhw_usage_month` 8.74 -> 10.49, `gas_heating_usage_month` 24.26 -> 22.51 and `gas_heating_cost_month`
+    57.01 -> 52.90 [D: 77.54 x (33 - 10.8732 x 0.9643) / 33 = 52.90].
+    - These now subtract November's DHW from the bill for Oct 13 - Nov 11, until the December bill is saved.
+    - The archived slot keeps 57.01.
+- **November 2025** (18.52 CCF, 9 h, 55 h) is no longer in HA. It is kept in the HVAC repo's
+  `data/monthly_summary.csv`, row 2025-11 (18.5236 CCF, 9 h, 55 h) [M].
+- **Observations, not acted on:**
+  - The December-to-date screen reads 1.08732 Thm, the same digits as November divided by 10. November agrees with
+    its September and October neighbours, so it was entered. December is two days in and was not used.
+  - `dhw_archive_mar` = `dhw_archive_oct` = 8.74 and `dhw_archive_jul` = `dhw_archive_sep` = 8.39. October and
+    September are confirmed by the display above. March and July were not checked.
+
 ### `gas_bill_date` is the meter-read date: the documentation now agrees (no behaviour change)
 
 - **Bill** (2026-12-03): "gas bill should be read date". He had already ruled this on 2026-10-18 (the
@@ -213,6 +251,11 @@ question" —** the answer was one line away and settled it in one sentence.
   December 2026 save, and YTD Jan..Nov does not read them.
 - **Not changed, by rule:** `reports/hvac_monthly.csv` row 2026-11 has gas_cost 77.84. It is append-only, so
   it stays, and this entry is its correction: the bill is $77.54.
+  *Superseded later the same day: Bill approved a one-cell correction ("i agree with your recommendation"), so
+  the row now reads 77.54. Exactly 1 cell and 1 byte changed (1930 bytes, CRLF kept), byte-identical to the
+  sandbox-tested copy. The file was not yet in any public commit, so 77.84 never entered history. The original
+  is kept outside the repo. `csv_manager.py update_monthly` was not used: in the sandbox it also reformatted 21
+  other cells ('175' -> '175.0'), equal in value.*
 - **Left open:**
   - `gas_bill_days_previous` and `electricity_bill_days_previous` read 30 after every save, because the save
     automations hard-code `value: 30` (`packages/gas_dhw.yaml` l.923, `packages/electricity.yaml` l.394). The
@@ -224,6 +267,8 @@ question" —** the answer was one line away and settled it in one sentence.
     *Corrected later the same day (R13): it HAS `initial: 30` (`gas_dhw.yaml`), so every restart resets it to
     30. The 30 is that initial, not a hand entry. `electricity_bill_days_last_year` is the same
     (`electricity.yaml`, `initial: 30`) and is also unreferenced. The "no `initial:`" above was mine, unchecked.*
+    *Decided later the same day: asked whether to remove both (the `*_archive_days` lists now hold each bill's
+    days), Bill answered "Leave them". Both stay as built.*
   - `input_datetime.gas_bill_date` holds 2026-11-11, the meter read; the statement is 11-13. The
     billing_overview.yaml header says `*_bill_date` is the statement date, while `archive_monthly_gas_heat_cost`
     uses it as the period end. Either reading gives the same slot month. The docs conflict; unchanged.
@@ -232,6 +277,8 @@ question" —** the answer was one line away and settled it in one sentence.
   - Oct/Nov 2026 gas and electric rows added.
   - 17 `gas_billing_periods.csv` rows moved to the PDF meter-read dates.
   - `validate_month.py`: 0 HALT before and after [M].
+  - *Later the same day: d92d2e3 and the Q3 1.12.0 commit 35bfbae went to `main` and were pushed. The branch was
+    deleted, and `main` is the repo's only branch.*
 - **Open question to Bill** (R14, `open_questions.yaml`): the September 2026 gas read. The repo's Q3 report says
   09-14; the PDF says 09-11.
 
