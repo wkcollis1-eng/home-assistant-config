@@ -631,6 +631,10 @@ input_number:
     unit_of_measurement: "$"
 
 input_datetime:
+  # The bill's METER-READ date (service-period end), not the statement date
+  # (Bill, 2026-10-18; 2026-12-03). Its month keys the gas_archive_<mon> slot;
+  # the CNG statement, 2-4 days later, fell in the same month on 24 of 24 bills
+  # [M]. See packages/billing_overview.yaml, CORRECTION (2026-12-03).
   gas_bill_date:
     name: "Gas Bill Date"
     has_date: true

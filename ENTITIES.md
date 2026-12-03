@@ -220,6 +220,12 @@ sensor.hvac_zone_overlap_week
 input_datetime.furnace_cycle_capture_last_run  every run of the min/cycle capture, skip or success - liveness, not success
 ```
 
+## GAS BILL ENTRY (packages/gas_dhw.yaml)
+
+```
+input_datetime.gas_bill_date  the bill's METER-READ date (service-period end), NOT the statement date; its month keys the gas_archive slot
+```
+
 ## GUARDS / MODES
 
 ```

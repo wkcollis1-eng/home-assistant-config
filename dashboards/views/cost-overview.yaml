@@ -135,7 +135,7 @@ sections:
       - type: custom:mushroom-template-card
         primary: "{{ '${:,.2f}'.format(states('input_number.gas_bill_amount') | float(0)) }}"
         secondary: >-
-          Gas · stmt {{ states('input_datetime.gas_bill_date') }} · prev bill
+          Gas · read {{ states('input_datetime.gas_bill_date') }} · prev bill
           {{ '${:,.2f}'.format(states('input_number.gas_bill_amount_previous') | float(0)) }}
         icon: mdi:fire
         color: orange

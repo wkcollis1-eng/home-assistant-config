@@ -22,6 +22,17 @@
 # number carried over from the previous period (R8). The period sensor is
 # also unavailable once a newer statement is entered against an old read date.
 #
+# CORRECTION (2026-12-03). For gas, input_datetime.gas_bill_date holds the
+# METER-READ date, the service-period end, not the statement date (Bill,
+# 2026-10-18, restated 2026-12-03). The paragraph above predates that.
+# Eversource's statement date is its read date, so electricity never split.
+# The CNG statement follows the read by 2-4 days and fell in the same month
+# on 24 of 24 bills [M, CNG PDFs 2024-12..2026-11], so every "statement month"
+# in this file is also the read month and no slot keying changes. Gas reads
+# fell on the 10th-13th [M, same 24 bills]. After each gas bill,
+# gas_meter_read_date carries the same date as gas_bill_date (R10: a second
+# hand-typed copy; left as built, named in CHANGELOG 2026-12-03).
+#
 # PRIOR-YEAR ARCHIVE. The 12 electric/gas_archive_<mon>_* slots carry no year,
 # so each Save Bill overwrites the same month one year earlier. Save Bill
 # (automations.yaml) now moves that older value into *_archive_ly_<mon>_*

@@ -120,6 +120,31 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.03] - 2026-12-03
 
+### `gas_bill_date` is the meter-read date: the documentation now agrees (no behaviour change)
+
+- **Bill** (2026-12-03): "gas bill should be read date". He had already ruled this on 2026-10-18 (the
+  `archive_monthly_gas_heat_cost` entry below: "`gas_bill_date` is the meter-read date, the period end").
+  The `billing_overview.yaml` header from 2026-09-22 still said `*_bill_date` holds the STATEMENT date.
+- **Why no slot moves:** the CNG statement follows the read by 2-4 days and fell in the same month on 24 of 24
+  bills [M, CNG PDFs, statements 2024-12-13..2026-11-13]. Gas reads fell on the 10th-13th [M, same 24].
+  Eversource's statement date is its read date (2026-11: both 11-06 [M, PDF]). The live value is already a read
+  date: `gas_bill_date` 2026-11-11, statement 11-13 [M].
+- **Changed (comments, a note and a label only):**
+  - `billing_overview.yaml`: a dated CORRECTION paragraph after PERIOD START. The 09-22 text stays, because
+    inline comments are never removed.
+  - `gas_dhw.yaml`: a comment above `gas_bill_date`.
+  - `entity_notes.yaml`: a new note, with ENTITIES.md regenerated (new group GAS BILL ENTRY).
+  - `dashboards/views/cost-overview.yaml`: the gas last-bill card reads "Gas · read <date>" instead of "stmt".
+- **Verified:** both packages are PARSED-IDENTICAL to the backups, with 0 lines removed (+11, +4).
+  `entity_notes.yaml` differs only by the added key. In the view, only that card's `secondary` string differs.
+- **Left open:**
+  - The live card still says "stmt" until Bill edits it; `dashboards/views/` is a source copy.
+  - R10: after each gas bill, `gas_meter_read_date` holds the same date as `gas_bill_date`, a second hand-typed
+    copy. Left as built. Folding it into `gas_bill_date` would change `billing_period_start_lookup` and the period
+    sensor, and that is a separate change.
+  - The DHW-pairing comment in `gas_dhw.yaml` ("a statement dated month M", Bill 2026-09-23) is left as written.
+    On these 24 bills the read month is the same month.
+
 ### Previous-bill days come from the prior bill, not a constant 30 (two new archive lists)
 
 - **Bill** (2026-12-03): "need to fix this - Previous-bill days: after every save, gas_bill_days_previous and

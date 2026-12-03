@@ -276,6 +276,9 @@ input_datetime.furnace_spc_last_excused:
 input_datetime.furnace_spc_last_seed:
   group: SPC — FURNACE (packages/spc.yaml)
   note: startup seed, never a capture
+input_datetime.gas_bill_date:
+  group: GAS BILL ENTRY (packages/gas_dhw.yaml)
+  note: the bill's METER-READ date (service-period end), NOT the statement date; its month keys the gas_archive slot
 input_datetime.gas_meter_read_date:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: the bill's service-period END (meter read) - NOT the statement date
