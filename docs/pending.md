@@ -699,6 +699,73 @@ BLOCKS, unbuilt until it runs:
    falsified if (d) reads within 5 % of the SEM step on the charger [I].
 ```
 
+### P32 — yearly resets catch up only ON Jan 1: HA down all day carries the year's totals into the next [MEDIUM]
+```
+Opened 2026-11-29 from the year-end review Bill asked for ("check HA to
+ensure year end transitions without a hiccup"); logged, not built, on his
+"log it as a pending item for later". MEDIUM, not LOW: the failure is
+silent, and the exposure comes back every Jan 1.
+
+DEFECT: the three yearly resets share one condition, which opens
+  {% if not (now().month == 1 and now().day == 1) %} false
+so their startup-trigger catch-up works on Jan 1 only:
+  reset_yearly_hdd                00:02  packages/hvac_performance.yaml:4337
+      (condition :4353) hdd/cdd_cumulative_year_auto, ac_runtime/cycles_year_acc
+  reset_yearly_dehumidifier_cost  00:04  packages/dehumidifier.yaml:2515 (:2531)
+  reset_yearly_ac_cost            00:06  packages/hvac_performance.yaml:5791 (:5807)
+HA down from before 00:02 on Jan 1 until after the next midnight: no reset
+ever runs, and the old year's totals keep accumulating as the new year's.
+
+EVIDENCE [M, POST /api/template 2026-11-29: the deployed conditions against
+live values, now() replaced by a fixed local timestamp, 4 timestamps]: all
+three render true at Jan 1 00:02 and Jan 1 10:00, false at Jan 2 00:02 and
+Jan 15 09:00. Script: C:\sandbox\yearend_1129\reset_conditions.py (renders
+only, writes nothing).
+
+NO BACKSTOP CATCHES IT:
+- HDD: validate_input_numbers_startup (automations.yaml:55, the >8000 test
+  at :69) runs at startup only. On a Jan 2 startup the carried total is at
+  most 4643.7 + 2015 = 6658.7 [D: 4643.7 M 11-29, plus 31 days at 65 HDD,
+  i.e. a 0 degF daily mean every day], under 8000, so it cannot fire then.
+  It fires at the first startup after the carried total passes 8000.
+- CDD, AC runtime and cycles, AC cost, dehumidifier cost: no check at all.
+- ha_audit.py: no rule for a missed yearly reset.
+
+FIX (proposed, not built) - the pattern reset_season_gas_heat_cost already
+uses (packages/gas_dhw.yaml:1165, its condition at :1179):
+1. One input_datetime reset stamp per automation, not one shared: the
+   startup trigger fires all three together, and a shared stamp written by
+   the first would close the other two (read/write contention,
+   docs/eod-timing.md).
+2. The action writes its stamp FIRST, then resets.
+3. Condition: roll on any day while the stamp's year < now().year. An unset
+   stamp rolls on Jan 1 only, as today.
+4. Seed each stamp with a 2026 date - a live helper write, so ask (R12) -
+   or the first year keeps the gap.
+5. entity_notes.yaml + gen_reference.py for the three new helpers.
+Gate: R2 sandbox with the fault injected (a Jan 2 startup must reset, a
+second startup must not), gate.py, 2c, check_config, then reload - with
+Bill's go-ahead.
+
+ALSO, LESSER (same file, no startup trigger on either):
+- csv_yearly_rotation (:5359, 00:03): harmless if missed - cmd_append_daily
+  writes hvac_daily_<year>.csv and creates it [M, C:\sandbox\yearend_1129\
+  harness.py, faked clock, 21 of 21 checks PASS with a negative control].
+- rotate_setback_log_yearly (:5567, 00:05): if missed, 2027 setback rows
+  append to the file that holds 2026's. A later manual run archives only
+  the old year's rows [M, same harness, a 2027-02-15 run]. Nothing live
+  reads the setback CSVs. Its rewrite quotes every field (QUOTE_ALL) where
+  setback_csv.py appends unquoted: cosmetic.
+- The YTD template sensors show the old year's total from 00:00 until each
+  reset runs at 00:02-00:06 on Jan 1 [reading, not measured]: cosmetic.
+
+DEADLINE: before 2027-01-01 if it is to cover this year-end. Until then the
+normal path (HA up at 00:02-00:06 on Jan 1) is correct: rendered true above
+[M], and the CSV path PASSes in the sandbox [M].
+
+BLOCKS: nothing else waits on it.
+```
+
 ### Closed — full detail is in CHANGELOG.md, not here
 
 ```

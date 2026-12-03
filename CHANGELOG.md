@@ -398,6 +398,24 @@ question" —** the answer was one line away and settled it in one sentence.
   `context_hygiene.py`'s dated 2026-10-26 comment and its "new conversation" texts stay as they are. The comment is
   history, and a new conversation is still right. `rules-history.md` R20 (the `compact` case) is unaffected.
 
+### P32 opened: the yearly resets catch up only on Jan 1 (`docs/pending.md`; documentation only, no HA config change)
+
+- **Bill** (2026-11-29): "check HA to ensure year end transitions without a hiccup", then, on the finding, "log it as
+  a pending item for later". Nothing in the live config changed.
+- **Finding:** `reset_yearly_hdd`, `reset_yearly_dehumidifier_cost` and `reset_yearly_ac_cost` return false on any
+  day but Jan 1, so their startup catch-up works on Jan 1 only. If HA is down for all of Jan 1, nothing resets and
+  the old year's totals carry into the new one. Rendered through HA's template engine with `now()` fixed: true at
+  Jan 1 00:02 and 10:00, false at Jan 2 and Jan 15 [M, POST /api/template, 4 timestamps, the deployed conditions].
+  The HDD >8000 startup check cannot fire on a Jan 2 startup (at most 6658.7 HDD [D, formula in P32]); the other
+  four totals have no check.
+- **Reviewed and found correct for 2026->2027, by reading:** `reset_monthly_hdd`, the gas calendar YTD and season
+  roll, the season-card generator, climate norms, the BDL fetch, the utility meters (no yearly cycle) and the Save
+  Bill archive rolls [M: the `electric/gas_archive_years` stamps]. The CSV year-end path (`csv_manager.py`
+  append_daily, rotate_daily and rotate_setback, plus `setback_csv.py`) passed 21 of 21 checks in a faked-clock
+  sandbox run with a negative control [M, `C:\sandbox\yearend_1129\harness.py`; H: hashes unchanged after].
+- **Open:** the fix is P32: one reset stamp per automation, the `reset_season_gas_heat_cost` pattern. It should be
+  built before 2027-01-01 if it is to cover this year-end.
+
 ## [2026.11.25] - 2026-11-25
 
 ### Top-off charger: V0.9 B flashed; the config hash matches
