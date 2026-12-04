@@ -118,6 +118,71 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.04] - 2026-12-04
+
+### Whole-home SPD (Eaton CHSPT2ULTRA) checked against measured line voltage; two R14 questions filed (no HA config change)
+
+- **Asked** (Bill): is the Eaton CHSPT2ULTRA the optimal surge protector, judged on the SEM and Kasa data?
+- **What the data can and cannot say** (R18): the SEM publishes about every 2 s (`packages/sem_meter.yaml` header)
+  and the Kasa plugs are polled every 2-5 s (ENTITIES.md), each reporting seconds-scale RMS. A surge lasts
+  microseconds, so none of these instruments can see one: the data cannot rank SPDs on surge performance.
+  It can test MCOV fit, and it shows the house's measured power-quality events.
+- **MCOV fit** [M, recorder hourly statistics, read 2026-12-04]: `sensor.sem_line_voltage` peaked at 124.2 V
+  (hour of 2026-09-27 03:00 UTC), mean of hourly means 121.14 V, 0 hours above 126 V, n = 3,326 h over
+  2026-06-27..12-04. The highest on any plug was 132.5 V (`sensor.living_room_tv_sonos_homatics_voltage`, hour of
+  2026-07-06 12:00 UTC, n = 7,546 h over 2026-01-23..12-04). In the same hour `sensor.hwh_voltage` read 131.4 V and
+  `sensor.basement_router_voltage` 130.6 V, while that hour's means stayed at 119.3-121.1 V, so the swell was brief.
+  The SEM has no rows for that hour. MCOV is 150 V L-N [S: Eaton CHSPT2ULTRA spec sheet p.1, and p.2 "Operating
+  voltage"], a margin of 17.5 V [D: 150 - 132.5].
+- **Sags**, which an SPD does nothing for: in the hour of 2026-11-18 02:00 UTC all 9 voltage sensors dipped to
+  94.2-96.1 V, the SEM to 95.5 V [M]; at 2026-09-27 03:00 UTC the SEM dipped to 99.4 V [M].
+- **The spec sheet contradicts itself on SCCR** [S: pp.1-2]: 22 kA (p.1), "22000 kA" (p.2, short-circuit rating)
+  and 200 kAIC (p.2, interrupt rating). The unit's own label decides it.
+- **Filed** two `open_questions.yaml` entries (asked 2026-12-04): (1) the panel's make and model, whether the main
+  breaker is in it, and the short-circuit rating on its label; (2) where the XB7's coax enters and whether its
+  ground block is bonded to the panel ground. The audit raises `open-question` x2 until Bill answers them.
+- **Gate**: gate.py "NOT READY". Step 2 reads 0 FAIL, 2 WARN, 2 INFO, and the 2 NEW WARNs are the two entries
+  above, by design. `.audit_baseline.json` was not re-baselined; it is also stale, with 5 since-answered
+  questions reported FIXED. 2c reads 1 WARN, which predates this change (open_questions.yaml:1000; the appended
+  text alone reads 0 WARN). Step 3 n/a: HA does not load either file.
+- **Follow-up: Eaton catalog CA08100002E (Oct 2026), supplied by Bill** [S: pp.V1-T2-2 to V1-T2-9]. CHSPT2ULTRA
+  SCCR is 22 kA (p.V1-T2-5), so the spec sheet's "22000 kA" is a typo. Its In is 20 kA only on a 50 A two-pole
+  breaker, and 10 kA on a 15 A one (p.V1-T2-5 note 6). In is "the current that the device can withstand for 15
+  impulses", and surge current capacity is "the maximum one time surge current rating per phase" (notes 3, 5).
+  The plug-ons (CH/BR/CLN SURGE10) and surge breakers are In 10 kA, SCCR 10 kA (pp.V1-T2-6, V1-T2-8). Every model
+  lists LED status only. CHSPCABLE protects two coax lines and is sold with the ULTRA as CHSPT22PACK
+  (p.V1-T2-7). The open_questions.yaml entry is corrected in place (R13): plug-ons are not strictly
+  brand-specific, and the SCCR test is available fault current, not the label rating as such.
+- **Follow-up: Bill's photos IMG_2262 (panel label) and IMG_2263 (coax bond).** The panel is a GE PowerMark Gold
+  load center, front cat. TLM4020, model 6, GE THQL-family breakers only (read off the label). The label names no
+  enclosure, amps, volts or kA rating, so open question 1 is answered for the make and split: a new entry asks for the
+  main-breaker location, enclosure number and kA rating. For a GE panel the catalog leaves the CHSPT2ULTRA wire-in or a
+  plug-on classified for "select GE" panels (BR modules p.V1-T2-3, CLNSURGE10 p.V1-T2-6); GE/ABB's THQLSURGE2 specs
+  are unread. Open question 2 is answered: the coax is bonded to the grounding conductor. Correction (R13), same
+  session: my reply to Bill listed only CLNSURGE10 as classified for other makes; p.V1-T2-3 classifies the BR modules
+  for select GE, ITE/Siemens, Square D (Homeline) and Crouse-Hinds panels too.
+- **Follow-up: ABB data sheet 9AKK108468A2400 Rev B (9.2025), supplied by Bill** [S: pp.1-2]. THQLSURGE2/5/7 (pigtail)
+  and THQLSURGEP5/P7 (PON, PowerMark PRO only): UL 1449 5th edition Type 1, SCCR 22 kA; per-phase surge current 25, 50,
+  75 kA; In 10 kA (THQLSURGE2) or 20 kA; VPR 600 V L-N, 1000 V L-L; LED only; MCOV not stated; connected-equipment
+  warranty 3 yr up to $25K, 5 yr up to $50K, 5 yr up to $75K. The open panel question's blocks text is updated in place;
+  it had said these specs were unread.
+- **Follow-up: Bill, 2026-12-04.** The main breaker is in this panel, behind the dead front, so its kA marking cannot be
+  read with the cover on. Bill plans to install a THQLSURGE5 himself (neutral pigtail to the neutral bar, plugs onto the
+  bus). The open panel question is answered for the main-breaker location and split: the new entry asks for the main
+  breaker's kA marking, the interior label and the device's MCOV, read with the cover off, before it is plugged in.
+  THOMESURGE (ABB 1TQC1232E0062 Rev F, Jan 2026) was ruled out: In 10 kA, VPR 700 V L-N, L1-N/L2-N modes only [S: p.1].
+  ABB's Canadian THQLSURGE sheet (9AKK108472A0837 Rev B, 3.2026) repeats the US table; MCOV is on neither.
+- **Follow-up: Bill's THQLSURGE5 label photo, 2026-12-04.** The label reads MCOV 150 V L-N / 300 V L-L, In 20 kA,
+  Imax 50 kA, SCCR 22 kA, VPR 600 / 1000 V (6 kV, 3 kA), UL Listed SPD [S: label photo]; neither ABB sheet states MCOV.
+  150 V clears the 132.5 V plug peak [M, n=7,546 h] by 17.5 V [D]. The install-time open question is answered for the
+  MCOV and split: the main breaker's kA marking and the interior label stay open. Whether the photo is of Bill's unit
+  or of a listing was not stated; the label on the delivered unit is to be checked against it.
+- **Follow-up: Bill's main-breaker photos IMG_2265 and IMG_2266, 2026-12-04.** Main breaker GE THQMV200, 200 A,
+  120/240 V, "22 KA INT RATING" (read off the breaker). The THQLSURGE5's 22 kA SCCR equals it, so the install-time open
+  question is answered and closed; the interior label was not read and no decision depends on it. Bill ordered a
+  THQLSURGE5, not the 7 (the 7 adds Imax 75 vs 50 kA; ABB's THQLSURGE2 warranty statement pays at most the homeowner's
+  deductible and covers connected equipment only after a licensed-electrician install), for a DIY install 2026-12-05/06.
+
 ## [2026.12.03] - 2026-12-03
 
 ### November DHW entered from the Navien display: `dhw_archive_nov` 18.52 -> 10.49 CCF (no HA config change)

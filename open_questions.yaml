@@ -4047,3 +4047,136 @@
     2026-12-03, Bill: "09-11 (service period 08/13/26-09/11/26, 30 days,
     actual)." The PDF stands; the report's 09-14 does not. The Q3 report
     corrections listed under blocks are now unblocked.
+
+- asked: 2026-12-04
+  question: >-
+    Main electrical panel: what make and model is it, is the main breaker in
+    that panel (or upstream, at a meter bank or an outside disconnect), and
+    what short-circuit rating is printed on its label?
+  blocks: >-
+    The whole-home surge protector (SPD) choice. The make decides between a
+    plug-on unit (bus-mounted, no leads, brand-specific) and a wire-in unit
+    such as the Eaton CHSPT2ULTRA on a 2-pole breaker, where lead length sets
+    the let-through. Main-in-panel decides whether a Type 2 at this panel is
+    the right location. The label rating is what the SPD's SCCR must meet; the
+    CHSPT2ULTRA spec sheet states its rating two ways, 22 kA on p.1 and
+    "22000 kA" / 200 kAIC on p.2 [S: Eaton CHSPT2ULTRA spec sheet pp.1-2].
+    Correction 2026-12-04, same session (R13), from Eaton catalog CA08100002E
+    (Oct 2026): (a) plug-ons are not strictly brand-specific - CLNSURGE10 is
+    UL-classified for select GE, ITE/Siemens, Murray, Square D, Crouse-Hinds
+    and Thomas & Betts panels [S: p.V1-T2-6]; (b) CHSPT2ULTRA SCCR is 22 kA
+    [S: p.V1-T2-5], so "22000 kA" is a spec-sheet typo; (c) the SPD's SCCR
+    must meet the available fault current, which the label rating bounds
+    from above but does not state [I: code text not read]. Every plug-on and
+    surge breaker is SCCR 10 kA [S: pp.V1-T2-6, V1-T2-8], so a label at or
+    below 10 kA clears them and one above needs the actual fault figure.
+  answered: >-
+    2026-12-04, Bill, by photo IMG_2262 of the panel's front label (read off
+    the label): GE PowerMark Gold Load Center, Type 1 indoor enclosure, front
+    cat. no. TLM4020, model 6, "Use only GE type breakers: THQL, THQLAF,
+    THQLGF, THHQL, ..." The label lists eleven enclosure catalog numbers it
+    fits (TLM4020CCU, -CCUG, -CCUW and eight TM4020CCU variants), not which
+    one this is; its MAIN RATING amps and volts boxes are blank; it states no
+    short-circuit rating. The make is answered. The main-breaker location,
+    enclosure number and kA rating are not, and are split into the entry
+    below.
+
+- asked: 2026-12-04
+  question: >-
+    GE PowerMark Gold panel (front cat. TLM4020): is the main breaker in this
+    panel, and what enclosure catalog number and short-circuit (kA) rating
+    are printed elsewhere in the panel or on the main breaker?
+  blocks: >-
+    Which SPD. For a GE panel the catalog's options are the CHSPT2ULTRA
+    wire-in (SCCR 22 kA [S: CA08100002E p.V1-T2-5]), or a plug-on classified
+    for "select GE" panels: BRPSURGE10/BRNSURGE10 [S: p.V1-T2-3] or
+    CLNSURGE10 [S: p.V1-T2-6], both SCCR 10 kA [S: p.V1-T2-6], with the list
+    of GE panels in IL010010EN (not read: Eaton returns 403). GE/ABB's own
+    plug-on (THQLSURGE2) is a fourth; its specs are unread (ABB pages timed
+    out; search summaries disagree on its SCCR). The enclosure number is the
+    identity check (R16) for any plug-on; the kA rating bounds the fault
+    current an SCCR must meet. Split 2026-12-04 from the entry above, whose
+    make-and-model part Bill answered that day by photo.
+    Update 2026-12-04, ABB data sheet 9AKK108468A2400 Rev B (9.2025),
+    supplied by Bill: THQLSURGE2/5/7 are UL 1449 5th edition Type 1, SCCR
+    22 kA, and plug in like a two-pole breaker in a "GE PowerMark load
+    center"; the PON models are for PowerMark PRO only, so a Gold takes the
+    pigtail models [S: pp.1-2]. MCOV is not stated on the sheet. The
+    THQLSURGE family and the CHSPT2ULTRA are both SCCR 22 kA, so for them the
+    kA rating matters only if it is above 22 kA; the Eaton plug-ons need it
+    at 10 kA or below.
+  answered: >-
+    2026-12-04, Bill: "main braeker is behind the panel's cover so can not get
+    to it" - the main breaker is in this panel, behind the dead front, and its
+    kA marking and the interior label cannot be read with the cover on. He
+    plans to install a THQLSURGE5 himself, which takes the cover off. The kA
+    rating and enclosure number are split into the entry below, to be read
+    then.
+
+- asked: 2026-12-04
+  question: >-
+    With the panel cover off for the surge-device install: what kA rating is
+    marked on the main breaker, what enclosure catalog number and
+    short-circuit rating are on the interior label, and what MCOV is printed
+    on the THQLSURGE5 itself?
+  blocks: >-
+    Plugging the THQLSURGE5 in. Its SCCR is 22 kA [S: ABB 9AKK108468A2400
+    Rev B p.1]: a panel marking of 22 kA or less clears it; above 22 kA needs
+    the available fault current from the utility [I: code text not read].
+    MCOV is on neither ABB sheet (9AKK108468A2400 Rev B, 9AKK108472A0837
+    Rev B) and must sit clear of the 132.5 V peak [M: recorder hourly max,
+    sensor.living_room_tv_sonos_homatics_voltage, n=7,546 h]. Split
+    2026-12-04 from the entry above, whose main-breaker-location part Bill
+    answered that day.
+  answered: >-
+    2026-12-04, Bill, by photo of a THQLSURGE5 device label (whether of the
+    unit he will install or a listing image was not stated): MCOV 150 V L-N,
+    300 V L-L; In 20 kA; Imax 50 kA; SCCR 22 kA; VPR 600 V L-N, 1000 V L-L
+    (6 kV, 3 kA); UL Listed Surge Protective Device hologram; made in Mexico
+    [S: label photo]. The MCOV clears the 132.5 V plug peak by 17.5 V
+    [D: 150 - 132.5]. The MCOV part is answered; the main breaker's kA
+    marking and the interior label are split into the entry below.
+
+- asked: 2026-12-04
+  question: >-
+    With the panel cover off for the surge-device install: what kA rating is
+    marked on the main breaker, and what enclosure catalog number and
+    short-circuit rating are on the interior label?
+  blocks: >-
+    Plugging the THQLSURGE5 in. Its SCCR is 22 kA [S: ABB 9AKK108468A2400
+    Rev B p.1; device label photo, Bill 2026-12-04]: a panel marking of
+    22 kA or less clears it; above 22 kA needs the available fault current
+    from the utility [I: code text not read]. Split 2026-12-04 from the entry
+    above, whose MCOV part Bill answered that day by label photo.
+  answered: >-
+    2026-12-04, Bill, by photos IMG_2265 and IMG_2266 of the main breaker
+    (read off the breaker): "THQMV200 / TYPE THQMV / 120 / 240V~CTL / 22 KA
+    INT RATING / MAX RMS SYM", 200 A, cULus Listed. The THQLSURGE5's 22 kA
+    SCCR [S: ABB 9AKK108468A2400 Rev B p.1; device label] equals the main
+    breaker's interrupting rating, so the surge device is not the
+    lower-rated part [I: assumes the service's available fault current is
+    within the main breaker's rating, as the code requires (code text not
+    read); falsified by an Eversource available-fault-current figure above
+    22 kA, which would make the main breaker itself under-rated]. The
+    interior label was not sent and is no longer needed: no decision
+    depends on it.
+
+- asked: 2026-12-04
+  question: >-
+    Where does the cable (coax) line feeding the XB7 enter the house, and is
+    there a ground block on it bonded to the same ground as the electrical
+    panel?
+  blocks: >-
+    Whether a panel SPD alone covers the XB7 and the HA path, or coax
+    protection at the entry is needed as well. A power-only SPD leaves the
+    coax as a second surge path into the same equipment.
+  answered: >-
+    2026-12-04, Bill: "lloks like the coax is bonded to the panel gnd", with
+    photo IMG_2263: a green insulated wire runs from a bronze clamp on the
+    bare stranded copper grounding conductor (green tag at the clamp: "DO NOT
+    REMOVE GROUND WIRE") down to the coax splitter. Where the coax enters was
+    not stated and is no longer needed: the block was whether it is bonded.
+    A bond ties the shield to the same ground but leaves the centre conductor
+    unclamped [I: no document read; falsified if the splitter or an inline
+    device is itself a listed coax SPD]. Eaton's CHSPCABLE clamps it: 10 kA
+    per line, 145 V DC breakdown [S: CA08100002E p.V1-T2-7].
