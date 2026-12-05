@@ -2346,6 +2346,76 @@ def rule_dashboard_yaml_booleans():
             )
 
 
+# A path under the Windows temp folder, in any of the spellings a session writes:
+# C:\Users\<u>\AppData\Local\Temp\..., /c/Users/<u>/AppData/..., ~/AppData/...,
+# a bare AppData\Local\Temp\..., %TEMP%\... and $env:TEMP\... . A separator and
+# at least one more character are required, so prose that names the folder
+# without citing a file in it does not match.
+_VOLATILE_PATH = re.compile(
+    r"(?i)(?:(?:(?:[a-z]:|/[a-z]|~)[\\/]+(?:users[\\/]+[^\\/\s`'\"]+[\\/]+)?)?"
+    r"appdata[\\/]+local[\\/]+temp|%temp%|\$env:temp)[\\/]+[^\s`'\"<>|)\]]+"
+)
+
+
+def rule_volatile_citations():
+    """A record may not cite a file under the Windows temp folder.
+
+    ADDED 2026-12-05. CHANGELOG and docs cite files as evidence, rollbacks and
+    undo commands. A citation is only worth what the file behind it outlives,
+    and %TEMP% outlives very little: Storage Sense clears it, a reboot can, and
+    Claude Code's per-session scratchpad lives there. A rollback named only by
+    a temp path is a rollback that silently stops existing.
+
+    C:\\sandbox IS NOT VOLATILE and is deliberately not flagged: since
+    2026-12-05 its text files go append-only to D:\\Backup\\archive\\sandbox-text
+    (backup-files.ps1), so the ~100 existing sandbox citations stay true even if
+    the folder is wiped. Before that it was in no backup at all.
+
+    /tmp IS DELIBERATELY OUT OF SCOPE. On the HA host it is a scratch path in
+    commands the docs tell you to run (2 lines today), and a regex cannot tell
+    a command from a citation. Flagging those would make this rule wrong, and
+    a wrong rule spends trust faster than no rule (R7).
+
+    Scans every top-level *.md and docs/**/*.md. CLAUDE.md and CHANGELOG.md are
+    where citations land; if either is missing the check did not run on it,
+    and says so (R8).
+    """
+    for must in ("CLAUDE.md", "CHANGELOG.md"):
+        if not os.path.exists(P(must)):
+            warn(
+                "volatile-citation-uncheckable",
+                "%s not found - volatile-citation did not scan it, so its "
+                "findings are absent, not clean" % must,
+            )
+    docs = sorted(f for f in os.listdir(CONFIG) if f.endswith(".md"))
+    for dirpath, _dirs, files in os.walk(P("docs")):
+        for f in sorted(files):
+            if f.endswith(".md"):
+                rel = os.path.relpath(os.path.join(dirpath, f), CONFIG)
+                docs.append(rel.replace(os.sep, "/"))
+    for rel in docs:
+        # A walk over every doc meets files no other rule reads; one that is
+        # not UTF-8 must not take the whole audit down with it.
+        try:
+            body = text(rel)
+        except (UnicodeDecodeError, OSError) as e:
+            warn(
+                "volatile-citation-uncheckable",
+                "%s could not be read (%s) - volatile-citation did not scan it, "
+                "so its findings are absent, not clean" % (rel, type(e).__name__),
+            )
+            continue
+        for path in sorted(set(_VOLATILE_PATH.findall(body))):
+            warn(
+                "volatile-citation",
+                "%s cites %s - a temp-folder file is gone after the next "
+                "cleanup or reboot, so the citation will point at nothing"
+                % (rel, path),
+                fix="copy the file to C:\\claude-keep (or into C:\\sandbox, whose "
+                "text files are archived to D:) and cite that path instead",
+            )
+
+
 # ADDED 2026-10-02. The open-question message carries a live day count
 # (" - 2 days outstanding"), so a baseline that kept it reported the same
 # unanswered question as NEW, and its old line as FIXED, every midnight - the
@@ -2484,6 +2554,7 @@ def main():
     rule_open_questions()
     rule_dashboard_pasted()
     rule_dashboard_yaml_booleans()
+    rule_volatile_citations()
 
     if _concurrent_ok:
         info(

@@ -118,6 +118,75 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.05] - 2026-12-05
+
+### Claude's working files made durable: an append-only archive on D:, and a `volatile-citation` audit rule
+
+- **Asked** (Bill): the C: sandbox "periodically gets wiped" and R20 checkpoints "seem to disappear", so set up a
+  permanent home where no Claude-related file is lost.
+- **What was actually being lost** [M]: not the checkpoints. 192 checkpoint names appear across the 6 weekly snapshots
+  2026-10-18..11-29, and 0 are missing from the live folder. Claude Code's session transcripts were being lost: it
+  deletes them after 30 days. C:\sandbox, which about 100+ lines in this repo cite [M], was in no backup at all.
+- **Changes on the home PC (outside this repo; Bill chose each option):**
+  1. `C:\claude-keep\` added as the backup's 20th source. 188 transcripts dated 2026-09-18..11-04 (870 MB) were
+     harvested into it before the sweep reached them, 0 hash mismatches [M].
+  2. `D:\Backup\bin\backup-files.ps1` gains an append-only archive step: robocopy /S, never /MIR or /PURGE, into
+     `D:\Backup\archive\<name>`. That is outside the mirror, so the weekly snapshots do not copy it, and it is kept
+     as 1 copy on D:, not 7. Two sets: `claude-transcripts` (every `*.jsonl` under `~/.claude/projects`) and
+     `sandbox-text` (text-like files in C:\sandbox). secrets.yaml and .storage are excluded because D: is not
+     encrypted, the same reason .ssh is not backed up; venvs, build output, caches, .git and binaries are excluded
+     too. A changed file overwrites its archived copy and a deleted one stays. robocopy rc 2 ("extra files") is the
+     archive's normal state once a source file is deleted, and counts as OK.
+  3. `D:\Backup\bin\verify-backup.ps1` goes from 11 to 15 checks: the archive step ran; the archive holds every
+     transcript (checked against the live folder, not the writer's own report); the sandbox canary was archived
+     within 13 days (`-Canary` now also writes one into C:\sandbox); the archive holds no secrets.yaml.
+  4. Deleted 15 stale `home-assistant_v2.db` / `-shm` / `-wal` copies from 5 sandbox folders (gascost_1011,
+     pkg_before, pkg_fakeH, pkg_rehearsal, pkg_work): 24.753 GB, C: free 225.59 -> 250.34 GB [M].
+- **Verified:** `C:\sandbox\archive_1205\harness.ps1` reads "FAILS: 0" over 46 asserts. Every original line is kept
+  in order (161 and 104), there are 0 parse errors under PowerShell 5.1, and each new check FIRES on its fault and
+  is SILENT on a clean tree [M]. First real run at 17:25: Result OK, archive 51,516 files, 2.19 GB, in 17 s [M].
+  `verify -Canary` then failed exactly one check, 'sandbox canary archived', as expected for a canary written
+  after the run. After a second backup, verify read "ALL CHECKS PASSED" on all 15, including "177 of 177
+  archived" [M].
+- **Growth:** transcripts 834 MB in 30 days [M], about 10 GB/yr [D: 834 MB x 365 / 30]. Sandbox text has run
+  240-360 MB a month recently [M], about 3.5 GB/yr [D]. D: has about 135 GB usable above the verifier's 25 GB
+  floor [D: 160 - 25], about 10 years at that combined rate [D: 135 / 13.5].
+- **New audit rule `volatile-citation`** (`scripts/ha_audit.py`, `rule_volatile_citations`): WARNs when a top-level
+  `*.md` or `docs/**/*.md` cites a file under the Windows temp folder. That covers the `AppData\Local\Temp` path in its
+  drive, /c/ and ~/ spellings, and %TEMP% or $env:TEMP followed by a path. Claude Code's per-session scratchpad
+  lives there, and a reboot or Storage Sense clears it, so such a citation outlives its file.
+  `volatile-citation-uncheckable` WARNs if CLAUDE.md or CHANGELOG.md is missing, or a doc is not UTF-8 (R8).
+  Without that guard, one non-UTF-8 doc crashed the whole audit with UnicodeDecodeError [M]. C:\sandbox is
+  deliberately not flagged, because it is archived now. /tmp is out of scope, because the docs use it in commands
+  run on the host (2 lines [M]).
+  - **Tests:** the regex passed 20 of 20 cases, both directions [M]. A clean sandbox copy and live H: both read "0 FAIL,
+    0 WARN, 2 INFO across 18 pipelines": no such citation exists today [M].
+  - **Test suite:** `test_ha_audit.py` gains 3 injectors (a scratchpad citation in docs/pending.md, a non-UTF-8 doc,
+    and CHANGELOG.md deleted) and CHANGELOG.md in its COPY list. Result: "SUITE PASSED - 38 rule(s) proven in both
+    directions".
+- **R13, my errors this session:**
+  1. I told Bill about 8 sandbox folders were cited from H:. The count is about 100+ citing lines [M]. I re-planned
+     before acting, and Bill chose to archive the sandbox text rather than move folders and re-cite them.
+  2. The archive harness first ran `git diff --no-index` with its working directory on H:, a git checkout over
+     Samba. It hung for over 10 minutes [M] and was killed. It was replaced with a PowerShell in-order subsequence
+     check run from C:\sandbox.
+  3. The canary limit was first installed at 8 days. robocopy keeps the source's LastWriteTime, so the archived
+     canary is 7.0 days old at every Sunday verify [D], which left 1 day of slack. If a Sunday passes with the PC
+     off and it boots after Monday 12:15, the rerun verify (StartWhenAvailable is True [M]) would FAIL loudly while
+     archiving works. The limit is now 13 days. A stalled archive still shows at the second Sunday (14 days), the
+     same as at 8. The harness now passes a 10-day canary and fails a 15-day one. Its 'no write to D:' guard
+     tested only that the archive folder did not exist, so it went stale once the real archive was created. It
+     now compares the archive before and after the run, and a probe write proves it fires [M]. The fixed verifier is
+     installed (pre-fix copy in `C:\claude-keep\rollback\backup-bin-2026-12-05-archive\`); real verify "ALL
+     CHECKS PASSED" [M].
+- **Seen, not investigated:** one weekly snapshot and a few days of backup logs are missing from the series above [M].
+  The cause is Bill's to say; nothing was changed for it.
+- **Rollback:** the pre-change backup scripts are in `C:\claude-keep\rollback\backup-bin-2026-12-05\`, and the
+  step-1 versions are in `...-2026-12-05-step1\`.
+- **Gate:** gate.py "PASS (parse-clean) + audit delta clean" on the two .py files. Step 2 reads 0 FAIL, 0 WARN,
+  2 INFO, and 2b reads SUITE PASSED. 2c reads 0 WARN. Step 3 returned "valid", errors null, warnings null. No YAML
+  changed, so that certifies only the live config as it stands.
+
 ## [2026.12.04] - 2026-12-04
 
 ### Whole-home SPD (Eaton CHSPT2ULTRA) checked against measured line voltage; two R14 questions filed (no HA config change)

@@ -71,6 +71,9 @@ COPY = [
     "ENTITIES.md",
     "AUTOMATIONS.md",
     "PACKAGES.md",
+    # CHANGELOG.md added 2026-12-05 for volatile-citation: without it the
+    # clean tree itself reports volatile-citation-uncheckable (direction 2).
+    "CHANGELOG.md",
     ".HA_VERSION",
 ]
 # dashboards/ added 2026-08-25. Without it _dashboard_files() returned []
@@ -891,6 +894,41 @@ def f_state_for_unsupported(root):
     )
 
 
+def f_volatile_citation(root):
+    """A record citing a file in Claude Code's per-session scratchpad.
+
+    The shape a session writes when it parks evidence or a rollback in the
+    scratchpad and then cites it: the citation outlives the file by one cleanup.
+    """
+    rel = "docs/pending.md"
+    _write(
+        root,
+        rel,
+        _read(root, rel)
+        + "\nEvidence: C:\\Users\\audit\\AppData\\Local\\Temp\\claude\\s\\1\\scratchpad"
+        "\\evidence.py (rollback beside it)\n",
+    )
+
+
+def f_volatile_citation_undecodable(root):
+    """A doc that is not UTF-8. The rule must say it skipped it, not crash.
+
+    Without the guard, text() raised UnicodeDecodeError out of the docs walk
+    and took every later rule down with it - a nightly traceback, not a verdict.
+    """
+    io.open(os.path.join(root, "docs", "audit_test_not_utf8.md"), "wb").write(
+        b"# cp1252 doc\n\x93quoted\x94 \xe9t\xe9\n"
+    )
+
+
+def f_volatile_citation_uncheckable(root):
+    """CHANGELOG.md gone - the file most citations land in went unscanned.
+
+    SOLO: deleting a whole doc may suppress any later rule that reads it.
+    """
+    os.remove(os.path.join(root, "CHANGELOG.md"))
+
+
 FAULTS = [
     ("dead-constraint", f_dead_constraint),
     ("truncated-id", f_truncated_id),
@@ -920,6 +958,8 @@ FAULTS = [
     ("duplicate-pipeline-key", f_duplicate_pipeline_key),
     ("eod-time-unresolvable", f_eod_time_unresolvable),
     ("state-for-unsupported", f_state_for_unsupported),
+    ("volatile-citation", f_volatile_citation),
+    ("volatile-citation-uncheckable", f_volatile_citation_undecodable),
 ]
 
 # generated-doc-missing deletes ENTITIES.md, which suppresses the ghost and
@@ -931,6 +971,7 @@ SOLO_FAULTS = [
     ("open-questions-malformed", f_open_questions_malformed),
     ("entity-missing", f_entity_missing_excused),
     ("duplicate-automation-id", f_duplicate_automation_id_cross_file),
+    ("volatile-citation-uncheckable", f_volatile_citation_uncheckable),
 ]
 
 
