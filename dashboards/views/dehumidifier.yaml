@@ -291,6 +291,31 @@ sections:
           {% set off_th = states('input_number.dehumidifier_rh_off_threshold') | float(0) %}
           {% set run_min = ((as_timestamp(now()) - as_timestamp(on_s, 0)) / 60) if on_ok else 0 %}
           {% set off_min = ((as_timestamp(now()) - as_timestamp(off_s, 0)) / 60) if off_ok else 0 %}
+          {# TEMPERATURE GATE (2026-12-05). Basement temperature is a START-ONLY
+             gate: auto_on (through binary_sensor.dehumidifier_should_run) and
+             dehumidifier_force_on_backstop both require
+             temp >= input_number.dehumidifier_min_temp, and neither bypasses it,
+             so below the minimum the mold/condensation force-on waits too.
+             Nothing stops a RUNNING cycle on temperature: auto_off, the
+             max-runtime backstop and the sensor-loss shutdown read RH and time
+             only. Before this, the card said "start demanded" and "clear to
+             start" with RH 58.5 % [M], the basement 58.7 degF [M] against a 60
+             degF minimum [M], and the unit correctly off since 2026-11-30 07:57
+             [M; all /api/states + /api/template, 2026-12-06 02:06 UTC]. This is a
+             DISPLAY copy of the gate in packages/dehumidifier.yaml (should_run
+             state template; force_on_backstop temperature condition): change
+             them and this together. float(60) is the fallback BOTH control
+             sites use, so an unreadable helper shows the number control
+             actually applies. An unreadable temperature blocks every start
+             (should_run goes unavailable; the backstop's is_number() fails),
+             so it counts as blocked. #}
+          {% set t_raw  = states('sensor.basement_th_node_basement_temperature') %}
+          {% set t_ok   = is_number(t_raw) %}
+          {% set tv     = t_raw | float(0) %}
+          {% set mt_raw = states('input_number.dehumidifier_min_temp') %}
+          {% set mt_ok  = is_number(mt_raw) %}
+          {% set min_t  = mt_raw | float(60) %}
+          {% set too_cold = (not t_ok) or tv < min_t %}
           {% if is_state('switch.dehumidifier', 'on') %}
           {% if on_ok %}
           {# POWERED is not RUNNING. The plug being on only means HA has not vetoed
@@ -304,6 +329,7 @@ sections:
           - Band: {% if not rh_ok %}⚠️ RH unreadable{% elif rhv <= off_th %}RH {{ rhv | round(1) }} % is at or below OFF {{ off_th | round(1) }} — **stop is due**{% elif rhv > on_th %}RH {{ rhv | round(1) }} % is above ON {{ on_th | round(1) }} — **start demanded**{% else %}RH {{ rhv | round(1) }} % sits between OFF {{ off_th | round(1) }} and ON {{ on_th | round(1) }} — **holding, correctly**; it runs on down to {{ off_th | round(1) }} %{% endif %}
           - Min-run {{ min_run | round(0) }} min: {{ '✅ satisfied' if run_min >= min_run else '🔒 held ' ~ ((min_run - run_min) | round(0)) ~ ' min more' }}
           - Max cycle {{ ((max_h * 60) | round(0)) if max_ok else '⚠️ unreadable' }}{{ ' min: ' ~ (((max_h * 60) - run_min) | round(0)) ~ ' min to backstop' if max_ok else ' — the backstop falls back to a 2 h cap' }}
+          {% if too_cold %}- Temp: {% if t_ok %}{{ tv | round(1) }} °F is below the {{ min_t | round(0) }} °F minimum{% else %}⚠️ basement temperature unreadable{% endif %} — the temperature gate is **start-only**, so this cycle runs on to OFF {{ off_th | round(1) }} % or the max-cycle backstop; the next start waits for the basement to warm{% endif %}
           {% else %}
           {% if comp %}**COMPRESSOR RUNNING**{% else %}**POWERED — fan sampling, compressor off**{% endif %} — elapsed unknown, ON stamp unset.
 
@@ -314,7 +340,8 @@ sections:
           {% if off_ok %}
           **OFF** — {{ off_min | round(0) }} min since last stop ({{ states('input_select.dehumidifier_last_stop_reason') }}).
 
-          - Band: {% if not rh_ok %}⚠️ RH unreadable{% elif rhv > on_th %}RH {{ rhv | round(1) }} % is above ON {{ on_th | round(1) }} — **start demanded**{% else %}RH {{ rhv | round(1) }} % is below ON {{ on_th | round(1) }} — **holding off, correctly**; it starts above {{ on_th | round(1) }} %{% endif %}
+          - Band: {% if not rh_ok %}⚠️ RH unreadable{% elif rhv > on_th %}RH {{ rhv | round(1) }} % is above ON {{ on_th | round(1) }} — **start demanded**{% if too_cold %}, but **blocked by temperature** (next line){% endif %}{% else %}RH {{ rhv | round(1) }} % is below ON {{ on_th | round(1) }} — **holding off, correctly**; it starts above {{ on_th | round(1) }} %{% endif %}
+          - Temp: {% if not t_ok %}⚠️ basement temperature unreadable — **no start possible**; both start paths need a reading{% elif too_cold %}🥶 {{ tv | round(1) }} °F is below the {{ min_t | round(0) }} °F minimum{{ '' if mt_ok else ' (helper unreadable; control falls back to 60)' }} — **too cold to run**: neither auto-on nor the mold/condensation force-on will start it until the basement warms{% else %}{{ tv | round(1) }} °F, at or above the {{ min_t | round(0) }} °F minimum{{ '' if mt_ok else ' (helper unreadable; control falls back to 60)' }} — ✅ warm enough to start{% endif %}
           - Min-off {{ min_off | round(0) }} min: {{ '✅ clear to start' if off_min >= min_off else '🔒 locked out ' ~ ((min_off - off_min) | round(0)) ~ ' min more' }}
           - Mold force-on override bypasses min-off after 10 min
           {% else %}

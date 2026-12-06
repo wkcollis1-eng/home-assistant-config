@@ -120,6 +120,65 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### Dehumidifier Cycle Timing card now says when the basement is too cold to start (applied live)
+
+Bill: "add a comment to the cycle timing card around temp not allowing unit to run."
+
+Basement temperature is a START-ONLY gate. `binary_sensor.dehumidifier_should_run`
+(auto-on) and `dehumidifier_force_on_backstop` both require
+`temp >= input_number.dehumidifier_min_temp`, and neither bypasses it, so below the
+minimum the mold/condensation force-on waits too. Nothing stops a RUNNING cycle on
+temperature: auto-off, the max-runtime backstop and the sensor-loss shutdown read RH
+and time only. The card ignored the gate. With RH 58.4 % over the 55.5 % ON [M], the
+basement 58.7 degF under the 60 degF minimum [M] and the unit off since 2026-11-30
+07:57 [M] (all `/api/states`, 2026-12-06 02:06 UTC), it printed "start demanded" and
+"clear to start" [M, `/api/template` render of the card as it was].
+
+Changed, `dashboards/views/dehumidifier.yaml`, Cycle Timing card only:
+- OFF: a new **Temp** line reads one of "too cold to run" (neither auto-on nor
+  the force-on will start it), "unreadable, no start possible", or "warm enough to
+  start". When RH demands a start that the gate refuses, the Band line adds "but
+  blocked by temperature".
+- ON: below the minimum only, a Temp line says the gate is start-only, so the cycle
+  runs on to OFF or the max-cycle backstop.
+- A Jinja comment at the gate names the two control sites it copies (R10: a display
+  copy, so change them together). Its `float(60)` fallback is the one both sites use.
+
+**Verified:** rendered through `/api/template` in 6 cases (live, warm/off,
+temperature unreadable, helper unreadable, cold/on, warm/on). Cold and unreadable
+show the block. Warm shows the tick when off and no Temp line when running. Reversing
+the 3 edits restores the original byte for byte (52,664 B), and 100 of 102 typed nodes
+are unchanged (the card and the section that holds it). `gate.py`: PASS (parse-clean),
+audit 0 FAIL / 0 WARN / 2 INFO, 0 new. The paste file
+`C:\sandbox\dehum_tempnote_1205\paste_cycle_timing_card.yaml` parses equal to the
+card in the view.
+
+**Applied live**, same evening, on Bill's written go-ahead ("I authorize you to
+update the dashboard"). Path: websocket `lovelace/config/save`, the
+UI Save button's own path, with no `.storage` file edit, by
+`C:\sandbox\dehum_tempnote_1205\apply_live.py`. The script swaps only a dict exactly
+equal to the live card; it matched once in the default dashboard and 0 times in the
+other three. Its reverse swap restores the snapshot, and the read-back after the save
+equals the intended config. Rollback:
+`C:\sandbox\dehum_tempnote_1205\snap\lovelace_20261205-211526.json`. One surprise,
+caught by the script's own abort: `lovelace/dashboards/list` lists the default
+dashboard ("Overview") under `url_path: lovelace` as well as `None`. The two configs
+were identical [M, 252,724 B each], so the script now treats `lovelace` as the default
+only on that equality. `export_dashboards.py` was re-run: only `lovelace.yaml` changed,
+its card parses equal to the view's, and swapping the card back gives the pre-save
+snapshot exactly (12 of 13 views unchanged). The stored card renders as intended
+through `/api/template` [M]. The audit afterwards: 0 FAIL, 0 WARN, 2 INFO across 18
+pipelines.
+
+**Left open:**
+- On-screen layout not looked at: the markdown render was checked through
+  `/api/template`, not in a browser. `dashboard-not-pasted` could not have flagged a
+  missed paste here: it compares entity ids, and both ids the change adds were already
+  on live dashboards.
+- `check_provenance.py --all` on the view: 1 WARN at line 76, a worked example in
+  the RH Envelope card's 2026-08-24 comment. Pre-existing: it fires the same on the
+  unedited file. Not touched here.
+
 ### Furnace monthly season archive charts never drew anything: x-axis rebuilt (applied live)
 
 Bill: "the furnace monthly seasonal archive graph is not correct." All six live
