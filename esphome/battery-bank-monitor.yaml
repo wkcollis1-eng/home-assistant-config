@@ -1,5 +1,5 @@
 # ============================================================================
-# Battery Bank Monitor V1.33 — PRODUCTION Configuration
+# Battery Bank Monitor V1.34 — PRODUCTION Configuration
 #   CORE (backup readiness — must be correct): V/I/T acquisition, stale-bus FAULT
 #     watchdog, 3-tier low-voltage alarms + overvoltage guard, bank_state machine,
 #     runtime-remaining, and SOC (INA228 CHARGE register against a full-charge
@@ -28,6 +28,9 @@
 #   V1.33: config + full ESP-IDF 5.5.6 compile under ESPHome 2026.11.2 (the
 #     Device Builder add-on version) - 0 errors, RAM 35.8 %, flash 56.8 %; the
 #     hold's execute() given an argument failed that same compile (R7).
+#   V1.34: config + full ESP-IDF 5.5.6 compile under ESPHome 2026.11.2 - 0
+#     errors, RAM 35.8 %, flash 56.9 %; a float passed to print() as its
+#     text failed that same compile (R7).
 # ============================================================================
 # Purpose : Full instrumentation for 12V/500Ah LiFePO4 battery bank with
 #           Giandel 1500W inverter and LiTime 80A charger. Reports V/I/P,
@@ -134,6 +137,46 @@
 #   float_voltage 13.26 V, no BP-65, no survival sleep.
 #
 # Changelog:
+#   V1.34 — Pixel shift against burn-in (2026-12-05, Bill: "If burn in is a
+#            concern, shift pixels?", then "Yes build the shift"). DISPLAY ONLY:
+#            no CORE path reads the panel.
+#            (a) Why: V1.33 holds the panel on while the room is lit, which V1.29
+#                (a) had kept it from doing, against burn-in. The position bar's
+#                column x=127 is lit on every page [D: 1.000 of lit time, host
+#                render below], and each page's labels land on the same pixels
+#                every time it is shown.
+#            (b) Every page now draws at (x + dx, y + dy): g_px_dx and g_px_dy,
+#                each 0, -1 or -2, are added to the x and y of all 43 draw calls
+#                in the four page lambdas (it.fill() has no position). The pair
+#                walks a 9-position orbit, (0,0) .. (-2,-2), one step per pass of
+#                display_page_cycle, set just before the page is shown, so the
+#                new page's first frame is already in its new place. Each page
+#                meets all 9 positions within 36 page changes [D: 36 x 10 s = 6
+#                min; 9 and 4 share no factor]. While panel_fault holds page (4)
+#                the image steps every 10 s: 1 px, or 2 px at a wrap.
+#            (c) Left and up only: pages (1), (3) and the fault page have no free
+#                row at the bottom. Free border round the text, worst-case
+#                strings: left 6 px on every page, top 3 px or more [D: host
+#                render with ESPHome 2026.10.2's glyph code; the build is
+#                2026.11.2]. The whole frame moves as one, so nothing moves
+#                relative to anything else. At the shifted places the position
+#                bar's top segment loses up to 1 row, and page (4)'s title bar
+#                up to 2 rows and 2 columns, at the panel edge. No text pixel is
+#                lost that V1.33 did not already lose (d).
+#            (d) Pre-existing, not changed: V1.33 already draws the descenders of
+#                'p' and '@' in page (3)'s last line ("stop@20%"), and the 'p' of
+#                "temp sensor" on the fault page, below row 63 [D: 8 and 1 px,
+#                same render]. The up positions show more of them, not less.
+#            (e) Busiest pixel, share of lit time over one orbit of the four
+#                cycling pages [D: per-pixel lit fraction, 36 page changes, same
+#                render]: position bar 1.000 -> 0.417, whole panel 1.000 -> 0.750.
+#                The fault page is not in that figure: its fill is the whole
+#                panel and only its text moves.
+#            (f) g_px_dx and g_px_dy are not restored: each boot starts at (0,0),
+#                where V1.33 drew. No new NVS entry (restore_value count same).
+#            Unchanged: contrast (none set, the driver default: full drive); page
+#            timing, wake and sleep as V1.33.
+#
 #   V1.33 — The panel holds while the room is lit (2026-12-05, Bill: "It should
 #            stay on while the lux threshold is exceeded"). DISPLAY ONLY: no
 #            CORE path reads the panel or the light sensor.
@@ -664,13 +707,13 @@ esphome:
     - "<esp_wifi.h>"   # V1.28: esp_wifi_get_ps / esp_wifi_get_max_tx_power readbacks
   project:
     name: "wkcollis1.battery-bank-monitor"
-    version: "1.33"
+    version: "1.34"
   on_boot:
     - priority: -200
       then:
         - logger.log:
             level: INFO
-            format: "Battery Bank Monitor V1.33 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
+            format: "Battery Bank Monitor V1.34 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
         # Start panel dark — wakes on a light-wake edge only (V1.29). turn_off() not setup() (issue #1393).
         - lambda: 'id(panel).turn_off();'
         # alert_reason shows "none" from boot (V1.21) — not "unknown" until first alert
@@ -1097,6 +1140,10 @@ font:
 # opens on page ④ and the cycle holds there (changelog V1.31 (c), (d)).
 # (display.page.show_next, wraps). update_interval 1s is cheap: the panel is dark
 # almost always, and a lit page refreshes its values each second.
+# V1.34: every page draws at (x + dx, y + dy), dx and dy each 0..-2 (g_px_dx,
+# g_px_dy), stepped once per page change by display_page_cycle: burn-in spread.
+# Left and up only - pages ①, ③ and the fault page have no free row at the
+# bottom (changelog V1.34).
 # ============================================================================
 display:
   - platform: ssd1306_i2c
@@ -1113,13 +1160,14 @@ display:
       # x=6 left margin on all
       - id: page_main
         lambda: |-
+          const int dx = id(g_px_dx), dy = id(g_px_dy);   // V1.34 pixel shift, added to every x, y below
           float soc = id(soc_estimate).state;
-          if (isnan(soc)) it.print(6, 0, id(font_soc), "SOC: --");
-          else            it.printf(6, 0, id(font_soc), "SOC: %.0f%%", soc);
+          if (isnan(soc)) it.print(6 + dx, 0 + dy, id(font_soc), "SOC: --");
+          else            it.printf(6 + dx, 0 + dy, id(font_soc), "SOC: %.0f%%", soc);
 
           float v = id(ina228_voltage).state;
-          if (isnan(v)) it.print(6, 26, id(font_soc), "V: --");
-          else          it.printf(6, 26, id(font_soc), "%.2f V", v);
+          if (isnan(v)) it.print(6 + dx, 26 + dy, id(font_soc), "V: --");
+          else          it.printf(6 + dx, 26 + dy, id(font_soc), "%.2f V", v);
 
           float i = id(ina228_current).state;
           float p = id(signed_power).state;
@@ -1127,17 +1175,17 @@ display:
           if (isnan(i) || isnan(p)) {
             // V1.31: two printfs of "0.0A"/"0.0W" also drew here, at the same x,y as
             // the "--" pair - a garbled line (changelog V1.31 (a)). Removed.
-            it.print(6, 52, id(font_body), "--A");
-            it.print(68, 52, id(font_body), "--W");
+            it.print(6 + dx, 52 + dy, id(font_body), "--A");
+            it.print(68 + dx, 52 + dy, id(font_body), "--W");
           } else if ((i <= ${charge_threshold_a}f) && (i >= ${discharge_threshold_a}f)) {
-            it.print(6, 52, id(font_body), "~0A");
-            it.printf(68, 52, id(font_body), "%.1fW", fabsf(p));
+            it.print(6 + dx, 52 + dy, id(font_body), "~0A");
+            it.printf(68 + dx, 52 + dy, id(font_body), "%.1fW", fabsf(p));
           } else {
-            it.printf(6, 52, id(font_body), "%.1fA", fabsf(i));
-            it.printf(68, 52, id(font_body), "%.1fW", fabsf(p));
+            it.printf(6 + dx, 52 + dy, id(font_body), "%.1fA", fabsf(i));
+            it.printf(68 + dx, 52 + dy, id(font_body), "%.1fW", fabsf(p));
           }
           // V1.31 position bar (page 1 of 4): this page 2 px wide, the others 1 px.
-          for (int j = 0; j < 4; j++) it.filled_rectangle(j == 0 ? 126 : 127, j * 16 + 1, j == 0 ? 2 : 1, 14);
+          for (int j = 0; j < 4; j++) it.filled_rectangle((j == 0 ? 126 : 127) + dx, j * 16 + 1 + dy, j == 0 ? 2 : 1, 14);
 
       # ── Page ②: V / I / P, full precision (V1.29) ─────────────────────────
       # font_soc (Roboto 24): digit and capital ink is rows y+6..y+22 of the
@@ -1150,43 +1198,45 @@ display:
       # Signed like HA: + = charging, - = discharging.
       - id: page_vip
         lambda: |-
+          const int dx = id(g_px_dx), dy = id(g_px_dy);   // V1.34 pixel shift, added to every x, y below
           float v = id(ina228_voltage).state;
-          if (isnan(v)) it.print(6, 21, id(font_soc), TextAlign::BASELINE_LEFT, "-- V");
-          else          it.printf(6, 21, id(font_soc), TextAlign::BASELINE_LEFT, "%.3f V", v);
+          if (isnan(v)) it.print(6 + dx, 21 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "-- V");
+          else          it.printf(6 + dx, 21 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "%.3f V", v);
 
           float i = id(ina228_current).state;
-          if (isnan(i)) it.print(6, 41, id(font_soc), TextAlign::BASELINE_LEFT, "-- A");
-          else          it.printf(6, 41, id(font_soc), TextAlign::BASELINE_LEFT, "%.3f A", i);
+          if (isnan(i)) it.print(6 + dx, 41 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "-- A");
+          else          it.printf(6 + dx, 41 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "%.3f A", i);
 
           float p = id(signed_power).state;
-          if (isnan(p)) it.print(6, 61, id(font_soc), TextAlign::BASELINE_LEFT, "-- W");
-          else          it.printf(6, 61, id(font_soc), TextAlign::BASELINE_LEFT, "%.2f W", p);
+          if (isnan(p)) it.print(6 + dx, 61 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "-- W");
+          else          it.printf(6 + dx, 61 + dy, id(font_soc), TextAlign::BASELINE_LEFT, "%.2f W", p);
           // V1.31 position bar (page 2 of 4).
-          for (int j = 0; j < 4; j++) it.filled_rectangle(j == 1 ? 126 : 127, j * 16 + 1, j == 1 ? 2 : 1, 14);
+          for (int j = 0; j < 4; j++) it.filled_rectangle((j == 1 ? 126 : 127) + dx, j * 16 + 1 + dy, j == 1 ? 2 : 1, 14);
 
       # ── Page ③: Runtime — remaining + slope + curve + SOC cue ──────────────
       - id: page_runtime
         lambda: |-
-          it.print(6, 0, id(font_body), "RUNTIME @ LOAD");
+          const int dx = id(g_px_dx), dy = id(g_px_dy);   // V1.34 pixel shift, added to every x, y below
+          it.print(6 + dx, 0 + dy, id(font_body), "RUNTIME @ LOAD");
 
           float h = id(runtime_hours).state;
-          if (isnan(h))         it.print(6, 13, id(font_body), "not discharging");
-          else if (h >= 720.0f) it.print(6, 13, id(font_body), ">30 days");
-          else if (h >= 48.0f)  it.printf(6, 13, id(font_body), "%.0f h (%.1f d)", h, h / 24.0f);
-          else                  it.printf(6, 13, id(font_body), "%.1f h", h);
+          if (isnan(h))         it.print(6 + dx, 13 + dy, id(font_body), "not discharging");
+          else if (h >= 720.0f) it.print(6 + dx, 13 + dy, id(font_body), ">30 days");
+          else if (h >= 48.0f)  it.printf(6 + dx, 13 + dy, id(font_body), "%.0f h (%.1f d)", h, h / 24.0f);
+          else                  it.printf(6 + dx, 13 + dy, id(font_body), "%.1f h", h);
 
           float s = id(voltage_slope).state;
-          if (isnan(s)) it.print(6, 26, id(font_body), "slope: --");
-          else          it.printf(6, 26, id(font_body), "slope: %.1f mV/min", s);
+          if (isnan(s)) it.print(6 + dx, 26 + dy, id(font_body), "slope: --");
+          else          it.printf(6 + dx, 26 + dy, id(font_body), "slope: %.1f mV/min", s);
 
-          if (id(cliff_imminent).state)        it.print(6, 39, id(font_body), "**CLIFF IMMINENT**");
-          else if (id(knee_approaching).state) it.print(6, 39, id(font_body), "*knee approaching*");
-          else                                 it.print(6, 39, id(font_body), "curve: stable");
+          if (id(cliff_imminent).state)        it.print(6 + dx, 39 + dy, id(font_body), "**CLIFF IMMINENT**");
+          else if (id(knee_approaching).state) it.print(6 + dx, 39 + dy, id(font_body), "*knee approaching*");
+          else                                 it.print(6 + dx, 39 + dy, id(font_body), "curve: stable");
 
           float soc = id(soc_estimate).state;
-          if (!isnan(soc)) it.printf(6, 52, id(font_body), "SOC %.0f%% stop@20%%", soc);
+          if (!isnan(soc)) it.printf(6 + dx, 52 + dy, id(font_body), "SOC %.0f%% stop@20%%", soc);
           // V1.31 position bar (page 3 of 4).
-          for (int j = 0; j < 4; j++) it.filled_rectangle(j == 2 ? 126 : 127, j * 16 + 1, j == 2 ? 2 : 1, 14);
+          for (int j = 0; j < 4; j++) it.filled_rectangle((j == 2 ? 126 : 127) + dx, j * 16 + 1 + dy, j == 2 ? 2 : 1, 14);
 
       # ── Page ④: Health — state + fault status + temperature ────────────────
       # V1.31 (changelog (b), (c)): on panel_fault the whole panel inverts and
@@ -1195,6 +1245,7 @@ display:
       # "STATUS: %s" line ran off the panel for 5 of the 11 states.
       - id: page_health
         lambda: |-
+          const int dx = id(g_px_dx), dy = id(g_px_dy);   // V1.34 pixel shift, added to every x, y below
           bool wd  = id(ina228_watchdog).state;
           bool ich = id(current_channel_fault).state;
           bool ts  = isnan(id(battery_temp).state);
@@ -1205,38 +1256,38 @@ display:
 
           if (id(panel_fault).state) {
             it.fill(COLOR_ON);
-            it.print(64, 0, id(font_soc), COLOR_OFF, TextAlign::TOP_CENTER, "FAULT");
+            it.print(64 + dx, 0 + dy, id(font_soc), COLOR_OFF, TextAlign::TOP_CENTER, "FAULT");
             int y = 27;
-            if (wd)  { it.print(6, y, id(font_body), COLOR_OFF, "INA228 watchdog"); y += 12; }
-            if (ich) { it.print(6, y, id(font_body), COLOR_OFF, "current channel"); y += 12; }
-            if (ts)  { it.print(6, y, id(font_body), COLOR_OFF, "temp sensor");     y += 12; }
+            if (wd)  { it.print(6 + dx, y + dy, id(font_body), COLOR_OFF, "INA228 watchdog"); y += 12; }
+            if (ich) { it.print(6 + dx, y + dy, id(font_body), COLOR_OFF, "current channel"); y += 12; }
+            if (ts)  { it.print(6 + dx, y + dy, id(font_body), COLOR_OFF, "temp sensor");     y += 12; }
             if (st == "FAULT" && !wd && !ich) {
               // bank_state's other FAULT paths: a NaN reading, or |I| above
               // i_max_plausible_a before current_channel_fault's 5 s delayed_on.
               bool nan_rd = isnan(id(ina228_voltage).state) || isnan(id(ina228_current).state);
-              it.print(6, y, id(font_body), COLOR_OFF, nan_rd ? "INA228 no reading" : "current implausible");
+              it.print(6 + dx, y + dy, id(font_body), COLOR_OFF, nan_rd ? "INA228 no reading" : "current implausible");
               y += 12;
             }
             if (y <= 51 && has && st != "FAULT")
-              it.print(64, y, id(font_body), COLOR_OFF, TextAlign::TOP_CENTER, name.c_str());
+              it.print(64 + dx, y + dy, id(font_body), COLOR_OFF, TextAlign::TOP_CENTER, name.c_str());
             return;
           }
 
-          it.filled_rectangle(0, 0, 125, 12);   // title bar; stops short of the position bar
-          it.print(4, 0, id(font_hdr), COLOR_OFF, "HEALTH");
+          it.filled_rectangle(0 + dx, 0 + dy, 125, 12);   // title bar; stops short of the position bar
+          it.print(4 + dx, 0 + dy, id(font_hdr), COLOR_OFF, "HEALTH");
           // battery_temp already publishes deg F (sensor filter converts) —
           // v6 bug: reapplied C->F here and showed 155.4F for a 68.5F reading.
           float t = id(battery_temp).state;
           // NaN is a panel_fault, but that sensor and this redraw run on different
           // cycles, so one frame can still see it here.
-          if (isnan(t)) it.print(121, 0, id(font_hdr), COLOR_OFF, TextAlign::TOP_RIGHT, "-- F");
-          else          it.printf(121, 0, id(font_hdr), COLOR_OFF, TextAlign::TOP_RIGHT, "%.1f F", t);
+          if (isnan(t)) it.print(121 + dx, 0 + dy, id(font_hdr), COLOR_OFF, TextAlign::TOP_RIGHT, "-- F");
+          else          it.printf(121 + dx, 0 + dy, id(font_hdr), COLOR_OFF, TextAlign::TOP_RIGHT, "%.1f F", t);
 
           bool alarm = st == "OVERVOLTAGE" || st == "EMERGENCY" || st == "CRITICAL" || st == "WARNING";
-          it.print(62, 14, id(font_soc), TextAlign::TOP_CENTER, !has ? "--" : (alarm ? "ALARM" : "ALL OK"));
-          it.print(62, 49, id(font_body), TextAlign::TOP_CENTER, name.c_str());
+          it.print(62 + dx, 14 + dy, id(font_soc), TextAlign::TOP_CENTER, !has ? "--" : (alarm ? "ALARM" : "ALL OK"));
+          it.print(62 + dx, 49 + dy, id(font_body), TextAlign::TOP_CENTER, name.c_str());
           // V1.31 position bar (page 4 of 4).
-          for (int j = 0; j < 4; j++) it.filled_rectangle(j == 3 ? 126 : 127, j * 16 + 1, j == 3 ? 2 : 1, 14);
+          for (int j = 0; j < 4; j++) it.filled_rectangle((j == 3 ? 126 : 127) + dx, j * 16 + 1 + dy, j == 3 ? 2 : 1, 14);
 
       # Page ⑤ "Charge" (absorption cue) deleted in V1.30 - the HA dashboard
       # covers it; what it showed is in the V1.30 changelog entry (b).
@@ -1326,6 +1377,14 @@ script:
                 condition:
                   lambda: 'return id(panel).is_on();'
                 then:
+                  # V1.34: one step of the pixel-shift orbit per page change, in
+                  # the same pass as the show, so it lands in the new page's first
+                  # frame. A 3-by-3 grid, (0,0) .. (-2,-2); the step number is
+                  # derived from dx, dy, so there is no third copy of it.
+                  - lambda: |-
+                      int s = (-id(g_px_dy) * 3 - id(g_px_dx) + 1) % 9;
+                      id(g_px_dx) = -(s % 3);
+                      id(g_px_dy) = -(s / 3);
                   # V1.31: hold page ④ while panel_fault is on (changelog V1.31 (c)).
                   - if:
                       condition:
@@ -1384,6 +1443,16 @@ globals:
     type: float
     restore_value: yes
     initial_value: '${light_wake_on_lux}'
+
+  # V1.34: the panel's pixel shift, stepped by display_page_cycle at each page
+  # change and added to every x, y the pages draw (0, -1 or -2 each). Not
+  # restored: it starts at (0, 0), where V1.33 drew.
+  - id: g_px_dx
+    type: int
+    initial_value: '0'
+  - id: g_px_dy
+    type: int
+    initial_value: '0'
 
   # Voltage slope (transient)
   - id: voltage_1min_ago

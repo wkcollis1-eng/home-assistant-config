@@ -120,6 +120,69 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### Battery bank monitor V1.34: the OLED image shifts by up to 2 px against burn-in (firmware only; Bill installs)
+
+- **Asked** (Bill): "If burn in is a concern , shift pixels ?", then "Yes build the shift".
+- **Why now:** V1.33 keeps the panel lit for as long as the room is lit, which V1.29 had ruled out against burn-in.
+  Until V1.34 the page-position bar's column x=127 was lit on every page, for all of the panel's lit time [D: host
+  render below], and each page's labels landed on the same pixels every time it was shown.
+- **Change** (`esphome/battery-bank-monitor.yaml` V1.33 -> V1.34): two new int globals, `g_px_dx` and `g_px_dy`
+  (each 0, -1 or -2, not restored, so every boot starts where V1.33 drew), are added to the x and y of all 43 draw
+  calls in the four page lambdas. `display_page_cycle` steps them through a 9-position orbit, (0,0) to (-2,-2), once
+  per 10 s pass, just before it shows the next page, so a page's first frame is already in its new place. The whole
+  frame moves as one, the position bar with it. Left and up only: pages 1, 3 and the fault page have no free row at
+  the bottom. Contrast is unchanged (none is set; the driver default is full drive).
+- **Why in the page code** [S: ESPHome 2026.11.2 `ssd1306_base.h`/`.cpp`, `display.h`]: the driver's `offset_x` and
+  `offset_y` apply only at setup, `command()` is protected, and `display.h` has no translate. Negative coordinates
+  are safe: `SSD1306::draw_absolute_pixel_internal` drops any pixel off the panel (`ssd1306_base.cpp` 339-341).
+- **Rendered** (host render of the four pages and the fault page with ESPHome 2026.10.2's glyph code, worst-case
+  strings; the build is 2026.11.2):
+  - Each page meets all 9 positions within 36 page changes [D: 36 x 10 s = 6 min; 9 and 4 share no factor].
+  - Positions where the shift loses text that V1.33 did not already lose: 0, on all five pages [D].
+  - Pre-existing, not changed: the layout already draws part of the descenders of 'p' and '@' in page 3's last
+    line ("stop@20%", 8 px) and of the 'p' in the fault page's "temp sensor" (1 px) below row 63 [D: same render].
+    The up positions show more of them.
+  - Fills at the shifted places: the position bar's top segment loses up to 1 row, and page 4's title bar up to 2
+    rows and 2 columns, at the panel edge [D].
+  - Busiest pixel's share of lit time over one orbit of the four cycling pages [D: per-pixel lit fraction over 36
+    page changes]: position bar 1.000 -> 0.417; whole panel 1.000 -> 0.750. The fault page is outside that figure:
+    its fill is the whole panel, and only its text moves, 1 px every 10 s (2 px at a wrap).
+  - LIMIT: a render of the drawing code, not a measurement of the glass. No wear rate for the panel is sourced
+    (R16: the glass part inside the Adafruit 938 is not identified).
+- **Verified** (sandbox `C:\sandbox\bbm_shift`, ESPHome 2026.11.2 = the Device Builder version):
+  - **Build and R3:** 43 draw calls shifted and 4 page lambdas given the dx/dy line, each count asserted.
+    Stripping the inserted blocks and undoing the substitutions gives the V1.33 bytes exactly [M].
+  - **Blast radius:** 35 hunks. The 46 changed V1.33 lines are the 43 draw-call lines plus the title, `version`
+    and the boot log. 4110 of 4156 V1.33 lines are untouched, LF is kept, and `restore_value: yes` stays at 49, so
+    there is no NVS growth [M].
+  - **Config:** `esphome config` printed "Configuration is valid!", before and after the header validation note.
+  - **Compile** [M]: base, edited and bad copies compiled in turn under ESP-IDF 5.5.6.
+    - base EXIT=0 and edited EXIT=0, each with main.cpp.obj and firmware.ota.bin newer than its start.
+    - edited: RAM 114,942 of 321,296 bytes, 48 more [D: 114,942 - 114,894]; flash 1,043,304 of 1,835,008 bytes,
+      808 more [D: 1,043,304 - 1,042,496].
+    - bad (a float passed to `print()` as its text): EXIT=1, `no matching function for call to
+      'esphome::display::Display::print(int, int, esphome::font::Font* const&, float&)'` at the injected line.
+    - The 3-line validation note in the firmware header was added after the compile. The file minus those comment
+      lines equals the compiled bytes [M].
+  - **Not run:** the zig clang lambda check. The page lambdas need display and font stubs, so the real compile
+    above is their gate.
+  - **Deploy:** the live file was still the V1.33 bytes (sha256 b918522befc3...) before the copy. It was written by
+    temp file and replace, then once more after the 2c fix below: V1.34 is 218,690 bytes, sha256 6df59b07521f...,
+    LF.
+- **Not changed, open:**
+  - V1.33's open items stand: room_lit's 0.22 lx re-arm margin, and a reboot in a lit room staying dark until a new
+    light edge. V1.33's "page 4 is held static during a panel_fault" no longer holds: it now moves.
+  - The copies in `C:\repos\Lifepo4-Battery-Banks\INA228 Monitor\` and `C:\repos\home-assistant-config\esphome\`
+    are still V1.32.
+- **To take effect:** Bill installs V1.34 from Device Builder > Install. It carries V1.33's change too. A Samba edit
+  raises no update badge. After the install, the image should step by 1 px at most page changes (up to 2 px in x and
+  y at a wrap), and nothing should be cut off that was not cut off before.
+- **Gate:** firmware only. No HA YAML changed, so gate.py, check_config and reload do not apply; DoD step 6 is above.
+  Step 2c: `check_provenance.py --all` on the two files gives 46 WARN in all, all pre-existing (29 in CHANGELOG.md,
+  17 in the firmware), and 0 on the lines this change added [M]. It fired first on one of mine: the new firmware
+  comment said "3 by 3" with an x for "by", which reads as an untagged multiplier (47 WARN, that line named). It was
+  reworded to "3-by-3" and redeployed. One comment line differs, so the compiled code is unchanged.
+
 ### Battery bank monitor V1.33: the OLED stays lit while the room is lit (firmware only; Bill installs)
 
 - **Asked** (Bill): "On the battery bank monitor the display goes off with the lights on. It should stay on while
