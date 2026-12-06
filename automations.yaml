@@ -611,6 +611,3 @@
           Min voltage: {{ states('sensor.ups_monitor_last_outage_min_voltage') | float(0) | round(3) }}V
           Peak recharge: {{ states('sensor.ups_monitor_last_recharge_peak_current') | float(0) | round(2) }}A
           Battery now: {{ states('sensor.ups_monitor_battery_voltage') | float(0) | round(2) }}V
-
-
-
