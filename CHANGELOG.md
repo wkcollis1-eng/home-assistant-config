@@ -152,6 +152,15 @@ forward is the best measurement."
     09-22..11-21 [M: 0.02 + 1.99, n=61 d].
   - "2.00 h fan-only 11-22..12-05" was the 60 W band. At 100 W it is 0.91 h [M: n=14 d], beside
     heat calls, with no day above 0.2 h. It is not fan-only.
+  - **R13, later 2026-12-06: "low speed" in the two bullets above is wrong for the heating
+    season.** The first heating cycle after the deploy [M: `sem_furnace_power` at 2 s, n=1 cycle,
+    10:16-10:18] drew 141-192 W for about 20 s after the call began, then 84-86 W for about 30 s,
+    and only then ramped to about 600 W at 10:17:43. That first band is ignition, not the blower,
+    and `binary_sensor.hvac_filter_blower_running` counted about 24 s of it as blower time [M: same
+    cycle]. So the 2.01 h and 0.91 h are most likely ignition [I: falsified by a heating cycle
+    with the blower at 110-139 W outside the ignition window]. The 1,105.15 h counter is high by
+    at most 2.92 h [D: 2.01 + 0.91], and each heating cycle adds about 24 s that is not blower
+    time [M: n=1 cycle]. Code not changed: Bill chose to leave the calculation as it is.
   - The rule takes the per-day larger value, not the sum. It drops low-speed time already inside
     a call and keeps blower time above the calls: 6.33 h in 09-22..12-05 [D: 86.19 - 79.86]. Net
     +2.32 h on the 1,102.83 h sum [D: 1,105.15 - 1,102.83]. The hours were not overstated; the

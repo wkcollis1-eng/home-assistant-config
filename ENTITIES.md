@@ -175,7 +175,7 @@ sensor.site_eui_estimate
 ## FILTER
 
 ```
-binary_sensor.hvac_filter_blower_running  sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM
+binary_sensor.hvac_filter_blower_running  sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM; also counts about 24 s of ignition (141-192 W) per heat cycle (R13, 2026-12-06)
 binary_sensor.hvac_filter_change_alert    fires at >= 1000 hrs
 input_datetime.hvac_filter_last_changed
 input_number.hvac_filter_runtime_hours    23:58 adds max(blower any-speed today, heat union + AC today); was 1F+2F summed + AC until 2026-12-06

@@ -101,7 +101,7 @@ binary_sensor.hvac_ac_running:
   note: ''
 binary_sensor.hvac_filter_blower_running:
   group: FILTER
-  note: sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM
+  note: sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM; also counts about 24 s of ignition (141-192 W) per heat cycle (R13, 2026-12-06)
 binary_sensor.hvac_filter_change_alert:
   group: FILTER
   note: fires at >= 1000 hrs
