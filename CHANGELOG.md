@@ -120,6 +120,67 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### Battery bank monitor V1.33: the OLED stays lit while the room is lit (firmware only; Bill installs)
+
+- **Asked** (Bill): "On the battery bank monitor the display goes off with the lights on. It should stay on while
+  the lux threshold is exceeded."
+- **The defect** [M: HA history 2026-11-21 23:34Z..12-05 23:34Z]: all 30 lit spells of the panel ran exactly
+  5.0 min, and 16 of 30 ended with the room light still detected. V1.32 counted `display_timeout` (5 min) only from
+  the light-wake edge, so the panel slept with the lights on.
+- **Change** (`esphome/battery-bank-monitor.yaml` V1.32 -> V1.33): in the VEML7700 `display_lux` on_value lambda,
+  each reading at or above the wake level (`g_lux_wake_on`, from `input_number.basement_display_lux_wake`, 15 lx)
+  re-executes the restart-mode `display_sleep_timer` while the panel is on and the Light Wake switch is on. The
+  panel sleeps `display_timeout` (5 min, unchanged) after the last such reading. A silent or NaN sensor, or the
+  switch OFF, stops the re-arms, and the timer then runs out as before. This is the same design as
+  `basement-th-node.yaml`, which re-arms its hold on the same helper. The boot log line still said V1.31 in V1.32;
+  it now says V1.33.
+- **Why the wake level and not room_lit's hysteresis** [M, same window]: the dark room reads up to 4.78 lx (n=3620,
+  0 readings above 5.0). room_lit stays true down to its 5 lx re-arm, so a hold on it would have 0.22 lx of margin
+  [D: 5 - 4.78] against latching on in the dark. The wake level has 10.22 lx [D: 15 - 4.78]. The cost: 31 of 367
+  lit-room readings fell below 15 lx, all transient (seconds to about 1 min, in 9 of 30 sessions) and none at or
+  below 5 lx. The 5 min timer covers them. The lit panel adds no light at its own sensor: with the room dark, the
+  panel lit reads p50 2.13, max 3.86 lx (n=31), against p50 2.48 lx with it off (n=3626) [M].
+- **Verified** (sandbox `C:\sandbox\bbm_hold`, ESPHome 2026.11.2 = the Device Builder version; 2026.10.2 built the
+  running V1.32):
+  - **Blast radius:** 11 hunks. The only 4 changed lines are the intended ones (title, the `display_timeout`
+    comment, `version`, the boot log). Reversing the edit gives the V1.32 bytes exactly, and 4096 of 4100 V1.32 lines
+    are untouched. LF is kept, and `restore_value: yes` stays at 49, so there is no NVS growth [M].
+  - **Config and lambda:** `esphome config` printed "Configuration is valid!". zig clang 0.16.0 `-Wall -Wformat` on
+    the generated lambda: base and edited exit 0 with no warnings, and an injected `execute(x)` failed with exit 1.
+  - **Behaviour harness** (the generated lambda against ESPHome-shaped stubs, 0.5 s ticks, n=1 per scenario) [M]:
+    - 60 min of light: V1.32 slept at 362.5 s; V1.33 slept 300 s after the light ended.
+    - Silent sensor, NaN, Light Wake OFF, or a 4.78 lx floor: sleeps 300 s after the last bright reading.
+    - A 60 s dip to 8 lx: stays on through it.
+  - **Replay of the 14-day lux history** (forward-filled to 0.5 s, 2,421,695 ticks) [M]:
+    - panel-on time: 2.50 h -> 7.83 h.
+    - time dark while the room read 17 lx or more: 13,121 s -> 0 s.
+    - longest spell: 5.0 -> 93.7 min.
+    - the panel went dark 300.0-300.4 s after the last reading of 15 lx or more.
+    - LIMIT: HA's copy is filtered `throttle: 60s` or `delta: 2.0`, so the device's reading can sit up to 2 lx from
+      the published one [S: firmware `display_lux` copy filters]. "Bright" was counted at 17 lx for that reason. The
+      replay tests the lambda's logic, not the device.
+  - **Compile** [M]: base, edited and bad copies compiled in turn under ESP-IDF 5.5.6.
+    - base EXIT=0 and edited EXIT=0, each with main.cpp.obj and firmware.ota.bin newer than its start.
+    - edited: RAM 114,894 of 321,296 bytes; flash 1,042,496 of 1,835,008 bytes, 54 bytes more
+      [D: 1,042,496 - 1,042,442].
+    - bad: EXIT=1, `no matching function for call to 'esphome::script::RestartScript<>::execute(float&)'` at the
+      injected line.
+- **Not changed, open:**
+  - Pre-existing: room_lit's 5 lx re-arm sits 0.22 lx above the dark floor [D]. The VEML board's green LED is lit
+    (Bill, 2026-11-05) and is a likely source [I: falsified if cutting the LED jumper leaves the floor at 4.78 lx].
+  - A wake helper set below about 5 lx would hold the panel on in the dark. This is a LIMIT, noted in the firmware
+    changelog.
+  - A reboot in a lit room still leaves the panel dark until a new light edge.
+  - During a panel_fault, page 4 is held static for the whole lit spell. The burn-in exposure is longer now.
+  - The copies in `C:\repos\Lifepo4-Battery-Banks\INA228 Monitor\` and `C:\repos\home-assistant-config\esphome\`
+    are still V1.32.
+- **To take effect:** Bill installs V1.33 from Device Builder > Install. A Samba edit raises no update badge. With
+  the lights on for more than 5 min, the panel should stay lit, and it should go dark about 5 min after lights-off.
+- **Gate:** firmware only. No HA YAML changed, so gate.py, check_config and reload do not apply; DoD step 6 is above.
+  Step 2c: `check_provenance.py --all` on the two files gives 46 WARN in all, all pre-existing (29 in CHANGELOG.md,
+  17 in the firmware), and 0 on the lines this change added. V1.32 also read 17, and a copy given one untagged
+  multiplier read 18 and named that line [M].
+
 ### Claude's working files made durable: an append-only archive on D:, and a `volatile-citation` audit rule
 
 - **Asked** (Bill): the C: sandbox "periodically gets wiped" and R20 checkpoints "seem to disappear", so set up a

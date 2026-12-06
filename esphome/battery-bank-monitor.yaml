@@ -1,5 +1,5 @@
 # ============================================================================
-# Battery Bank Monitor V1.32 — PRODUCTION Configuration
+# Battery Bank Monitor V1.33 — PRODUCTION Configuration
 #   CORE (backup readiness — must be correct): V/I/T acquisition, stale-bus FAULT
 #     watchdog, 3-tier low-voltage alarms + overvoltage guard, bank_state machine,
 #     runtime-remaining, and SOC (INA228 CHARGE register against a full-charge
@@ -25,6 +25,9 @@
 #   V1.30: config + full ESP-IDF 5.5.6 compile under ESPHome 2026.10.2 (the
 #     Device Builder add-on version) - 0 errors, RAM 36.0 %, flash 56.1 %; a
 #     lambda fault injected into page_main failed that same compile (R7).
+#   V1.33: config + full ESP-IDF 5.5.6 compile under ESPHome 2026.11.2 (the
+#     Device Builder add-on version) - 0 errors, RAM 35.8 %, flash 56.8 %; the
+#     hold's execute() given an argument failed that same compile (R7).
 # ============================================================================
 # Purpose : Full instrumentation for 12V/500Ah LiFePO4 battery bank with
 #           Giandel 1500W inverter and LiTime 80A charger. Reports V/I/P,
@@ -131,6 +134,42 @@
 #   float_voltage 13.26 V, no BP-65, no survival sleep.
 #
 # Changelog:
+#   V1.33 — The panel holds while the room is lit (2026-12-05, Bill: "It should
+#            stay on while the lux threshold is exceeded"). DISPLAY ONLY: no
+#            CORE path reads the panel or the light sensor.
+#            (a) Defect, V1.30-V1.32 (by design in V1.29 (a): "a room left lit
+#                does not hold it on"): the sleep timer counted from the wake
+#                edge alone, so the panel went dark 5 min after the lights came
+#                on, lit room or not. All 30 lit spells ran 5.0 min, and 16 of
+#                the 30 ended with the light still detected [M: Display Lit and
+#                Display Light Detected, 2026-11-21 23:34Z to 12-05 23:34Z].
+#            (b) Every VEML7700 reading at or above the wake level (g_lux_wake_on;
+#                15 lx from HA) now re-arms display_sleep_timer while the panel
+#                is lit and Display Light Wake is on, so the panel sleeps
+#                display_timeout (5 min) after the LAST such reading. Lights off,
+#                Display Light Wake off, a NaN reading or a silent sensor all
+#                stop the re-arms: none of them can hold the panel on. The TH
+#                node beside it holds the same way, on the same helper.
+#            (c) The wake level, not room_lit: room_lit stays on down to the 5 lx
+#                re-arm, and the dark room reads up to 4.78 lx [M: n=3620 dark
+#                readings, same window; the VEML board's own LED is lit, Bill
+#                2026-11-05] - a 0.22 lx margin [D: 5 - 4.78] against a panel
+#                held on all night. At the wake level it is 10.22 lx [D: 15 -
+#                4.78]. Lit-room dips under 15 lx are brief (31 of 367 lit
+#                readings, seconds to ~1 min [M]) and ride through the 5 min
+#                window. The OLED does not light its own sensor: room dark, panel
+#                lit, max 3.86 lx [M: n=31]. LIMIT: a wake level set below the
+#                dark floor (~5 lx) holds the panel on in the dark - and wakes it
+#                falsely, as before.
+#            (d) Lit time ~2.5 h -> ~7.9 h per 14 days at the measured light use
+#                [D: 30 x 5 min; 5.4 h lights-on [M] + 30 x 5 min]. Pages still
+#                cycle every 10 s; with panel_fault on, page (4) holds for the
+#                whole lit spell.
+#            (e) The boot log line still said V1.31 in V1.32 (missed at that
+#                bump); now V1.33.
+#            Unchanged: a reboot in a lit room leaves the panel dark until a new
+#            dark -> light edge; cover-and-uncover still advances a page.
+#
 #   V1.32 — SOC carry-over fix (2026-11-05, Bill: "lets fix with v1.32",
 #            "Correct it once"). CORE: the boot reset check only.
 #            (a) Defect, V1.26-V1.31 (R13 note at the bridge): a bridge, an LSB
@@ -581,7 +620,7 @@ substitutions:
   i_max_plausible_a:        "350.0"  # A; above = saturated channel → freeze + FAULT
 
   # --- Display ---------------------------------------------------------------
-  display_timeout:          "5min"   # auto-sleep, counted from the last light-wake edge
+  display_timeout:          "5min"   # auto-sleep, counted from the last light-wake edge; V1.33: from the last reading >= the wake level
   display_page_period:      "10s"    # V1.29: each page shows this long, then the next (wraps); V1.30: 30s -> 10s
   # V1.29 light wake (VEML7700). Lux at the sensor, behind its window. Decimal
   # REQUIRED (lambdas append f). PROVISIONAL: set both from the "Display Light
@@ -625,13 +664,13 @@ esphome:
     - "<esp_wifi.h>"   # V1.28: esp_wifi_get_ps / esp_wifi_get_max_tx_power readbacks
   project:
     name: "wkcollis1.battery-bank-monitor"
-    version: "1.32"
+    version: "1.33"
   on_boot:
     - priority: -200
       then:
         - logger.log:
             level: INFO
-            format: "Battery Bank Monitor V1.31 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
+            format: "Battery Bank Monitor V1.33 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
         # Start panel dark — wakes on a light-wake edge only (V1.29). turn_off() not setup() (issue #1393).
         - lambda: 'id(panel).turn_off();'
         # alert_reason shows "none" from boot (V1.21) — not "unknown" until first alert
@@ -1239,6 +1278,8 @@ output:
     pin: GPIO20
 
 # Display auto-sleep. mode: restart resets the timer on each light-wake edge.
+# V1.33: and on each lux reading at or above the wake level while lit (the
+# lit-room hold, in display_lux on_value), so it counts from the last of those.
 script:
   - id: display_sleep_timer
     mode: restart
@@ -3134,6 +3175,9 @@ sensor:
   # V1.30: optional, not required. On the mmwave bench a VEML7700 breakout with
   # its green LED lit read <= 0.45 lx, room lamp off [M: one dark run, 2026-10,
   # gain 2 / 800 ms, H:/CHANGELOG.md], about a tenth of the 5 lx re-arm.
+  # V1.33: in service the dark room reads up to 4.78 lx, not ~0-1 [M: n=3620,
+  # 2026-11-21 to 12-05, this board's LED lit] - the bench figure does not
+  # transfer. The sensor now also holds the lit panel (changelog V1.33).
   - platform: veml7700
     id: veml
     i2c_id: bus_a
@@ -3164,6 +3208,14 @@ sensor:
               published = true;
               id(room_lit).publish_state(now);
             }
+            // V1.33: the lit-room hold. Each reading at or above the wake level
+            // re-arms the restart-mode sleep timer while the panel is lit, so it
+            // sleeps display_timeout after the last one. The wake level, not
+            // room_lit: room_lit holds down to the 5 lx re-arm, 0.22 lx above
+            // the dark floor (changelog V1.33 (c)). NaN fails the compare and a
+            // silent sensor never gets here: either way the timer runs out.
+            if (x >= on && id(panel).is_on() && id(display_light_wake).state)
+              id(display_sleep_timer).execute();
 
   # V1.31: the wake level itself is set in HA (input_number.basement_display_lux_wake).
   # V1.29: the lux the wake logic sees, for setting the two thresholds. On a
@@ -3318,6 +3370,8 @@ binary_sensor:
   # 2 s. on_press = a dark -> light edge: wake, or advance a page if lit. The
   # first state after boot never fires on_press (ESPHome's default for this
   # sensor), so a reboot in a lit room leaves the panel dark until a new edge.
+  # V1.33: this state wakes and advances only; the lit-room hold reads the lux
+  # against the wake level itself (changelog V1.33 (c)).
   - platform: template
     id: room_lit
     name: "Display Light Detected"
@@ -3987,6 +4041,8 @@ switch:
   # V1.29: light wake on/off. Turn OFF for diag/noise runs that need the panel
   # dark - otherwise switching the basement light on lights it. Turning it off
   # does not blank a lit panel; it sleeps on its timer. Restored at boot.
+  # V1.33: OFF also stops the lit-room hold's re-arms, so a panel lit at that
+  # moment sleeps display_timeout later, lit room or not.
   - platform: template
     id: display_light_wake
     name: "Display Light Wake"
