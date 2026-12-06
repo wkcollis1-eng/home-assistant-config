@@ -120,6 +120,71 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### R17: the 29 standing CHANGELOG provenance WARNs corrected, one wrong figure among them; products no longer read as ratios (docs + `scripts/check_provenance.py`)
+
+Bill: "check_provenance has 29 warns. What are they and how do we resolve", then "Correct all".
+
+`check_provenance.py --all CHANGELOG.md` printed 29 WARN [M, run 2026-12-05]. DoD 2c wants 0 on
+every edited file, and every session edits this one, so 2c on it could never pass. Sessions
+instead wrote "29, the same as before the edit" after comparing text with line numbers stripped
+by hand, which is exactly where a new untagged ratio could hide.
+
+Each of the 29, read in its context:
+- **1 wrong figure.** In the essentials peak table, the 3,395 W simultaneous peak was written
+  as 34% lower than the 4,533 W naive sum [D: 4533/3395 - 1 = 0.335, the wrong base].
+  It is 25% lower [D: 1 - 3395/4533 = 0.251]. Corrected at the row, with a dated note under
+  the table that keeps the old text (R13). The card comment in
+  `dashboards/cards/backup/essentials-overview.yaml` gets it right ("34% high"); untouched.
+- **17 real ratios with no tag**, now tagged inline with the formula or source, e.g.
+  the 8x extrapolation [D: 11.5/1.5 = 7.7] and the 3x stall threshold [D: 0.15/0.05]. Each [D] was
+  re-computed before it was written. Tags add text only; no figure but the 34% changed.
+- **5 where the record holds no n or window**: the SDR contention test (missed against
+  received slots), the two cpu rows, the `processor_use` before/after readings, and the RH
+  ceiling, whose air temperature was not written down. Tagged "[M, ... not recorded]" or with
+  the missing input named, not given an invented n.
+- **2 tagged [I]**: the theory that the Total line was plotted doubled, with the observation
+  that falsified it, and the 2026-07-23 INTEGRAL overestimate factor, which has no measurement
+  recorded with it, with the test that would settle it.
+- **4 not ratios at all**: "5 x 28 s" and the three "7x 459.0" test rows, a product and a
+  repeat count. Fixed in the script, not the text.
+
+`check_provenance.py`: a multiplier followed by a number now reads as a product or a repeat
+count, unless that number is itself a multiplier, so a table row holding two multipliers side
+by side still fires. Across `*.md docs/*.md packages/*.yaml *.yaml` this silences 6 of the 70
+WARNs [M]: the 4 above plus two products in `docs/soc-v128-review.md`, and adds none. The
+per-hour percent unit was deliberately NOT exempted: a yearly percent decline is a comparative
+claim and must keep firing, so the one such hit (the RH stall signature) was tagged instead.
+
+Verified:
+- R2/R7 in `C:\sandbox\provenance_1205`, a fresh copy (sha256 equal to H: before any edit). 12
+  cases: 7 real ratios fire under the old and the new script, 4 products fire under the old
+  and are silent under the new, and a tagged line is silent under both.
+- Whole-tree diff, old script against new: the 6 products removed and no line added [M].
+- R3: the CHANGELOG edit, reversed, is byte-identical to the original. 25 lines edited and 5
+  inserted, 16,573 of 16,598 original lines untouched [M]. Every edited span occurs once in
+  the file (R4).
+- `check_provenance.py --all CHANGELOG.md` 0 WARN, was 29. The old script on the finished file
+  gives 5 WARN, all products: the 4 old lines and this entry's own quote of one of them.
+- Gate on H: (sha256 of both files equal to the sandbox): `gate.py` "PASS (parse-clean) +
+  audit delta clean", 0 FAIL, 0 WARN, 2 INFO across 18 pipelines; 2b n/a. 2c: CHANGELOG.md 0
+  WARN; `check_provenance.py` 2 WARN, its own docstring examples at lines 5-6, the same 2 the
+  original file gave. check_config `{"result": "valid", "errors": null, "warnings": null}`.
+  No reload or restart: HA loads neither file.
+
+Left open:
+- 39 WARN remain elsewhere in the tree [M, same file set]: 21 in `packages/*.yaml` (spc 7,
+  dehumidifier 7, backup_sizing 3, hvac_performance 2, gas_dhw 1, utility_meters 1), 8 in
+  `docs/*.md` (soc-v128-review 6, influx-grafana 1, rules-history 1), 6 in root `.md` (SKILL 3,
+  HANDOVER 2, ENTITIES 1) and 4 in root YAML (automations 2, entity_notes 1, open_questions 1).
+  Not in this change.
+- The default (git) mode timed out at 30 s today [M, n=1], so `docs/off-host-access.md`'s
+  "git on H: WORKS as of 2026-09-10" may be stale again. Not changed here.
+  **Corrected the same evening (R13): that inference was wrong.** The run had cwd `H:`, and
+  from cwd `H:` git hangs in repository discovery, before it reads the repo (first measured
+  2026-11-22). From cwd `C:\Users\wkcol`, `git --git-dir=H:/.git --work-tree=H:/ show
+  HEAD:CHANGELOG.md` returned in 0.092 s [M, n=1], and fetch, status and diff ran that way for
+  the rest of the session. `docs/off-host-access.md` does not record the cwd form; still open.
+
 ### `lovelace: mode: storage` removed from configuration.yaml (takes effect at the next restart; behaviour unchanged)
 
 Bill: "Fix deprecated line." This closes the "Found, not fixed" note in the CI entry below.
@@ -4111,7 +4176,7 @@ like it is dying. A 7-day rolling window does not help - the limits follow the
 drift, which is precisely how the drift hides.
 
 WHAT IS NOT YET EARNED: the 7.64 W/degF slope was fitted over a 1.5 degF span.
-Applying it across 11.5 degF is an 8x extrapolation - the same error the
+Applying it across 11.5 degF is an 8x [D: 11.5/1.5 = 7.7] extrapolation - the same error the
 2026-08-07 note on dehumidifier_power_when_on_steady made in the other
 direction when it dismissed temperature on a 0.78 degF lever arm. At half the
 slope the seasonal drift is still 32 W against a 2-3 W sigma, so the CONCLUSION
@@ -4208,7 +4273,7 @@ per-day means in InfluxDB from 2026-08-07, and the raw plug series back to
   # DEHUMIDIFIER STALL DETECTION (RH-based, tuned from 2026 data)
   # ---------------------------------------------------------------
   # Fires every 30 min while compressor is active and runtime > 90 min.
-  # Stops the unit early when RH has improved < 0.3 %/hr over the
+  # Stops the unit early when RH has improved < 0.3 %/hr [M, n=8 cycles] over the
   # prior 60 min — the measured stall signature (5 of 8 cycles stall
   # at hr 3-4).  Uses RH directly (6-min median updates, 7.5× better
   # SNR than DP at 0.051°F/step).
@@ -4305,7 +4370,7 @@ per-day means in InfluxDB from 2026-08-07, and the raw plug series back to
       #
       # FAIL-SAFE DIRECTION PRESERVED, BOTH INPUTS. is_number() now gates
       # the THRESHOLD as well as the rate. Until 2026-08-24 an unreadable
-      # helper fell through to `| float(0.15)` and silently ran a 3x
+      # helper fell through to `| float(0.15)` and silently ran a 3x [D: 0.15/0.05]
       # threshold; now it makes the condition FALSE and no shutdown occurs.
       # Both float(-99) defaults are unreachable behind those gates: the
       # rate default reads "drying hard", and the threshold default makes
@@ -10788,7 +10853,7 @@ points/24h (66 unit-like measurements, "value" field only)   1,551,509  [M]
   cf. ~963k/day documented 2026-08-22 - narrower scope here, still higher (R11: not apples-to-apples)
 points all-time, same scope                                 70,340,603 [M]
 ```
-Nothing here supports "smaller." Series count is up 13% in three weeks and
+Nothing here supports "smaller." Series count is up 13% [D: 1540/1362] in three weeks and
 today's write rate — on a narrower scope than the August figure — already
 exceeds it.
 
@@ -13218,7 +13283,7 @@ measured 7.4 mA *is* the monitor. The inference had run the other way, from
 "commissioning says the monitor draws ~100 mA" plus "the total is 7.4 mA" to
 "the monitor must sit upstream of the shunt." Valid logic, bad premise: the
 ~100 mA was an **[I] wearing an [M]'s clothes**, a survival-sleep design note
-that was never measured, and it is 14x high.
+that was never measured, and it is 14x high [D: 100/7.4 = 13.5].
 
 **Q2's answer settled in one sentence what two analyses could not settle at all.**
 He rewired the bank on 2026-08-04 to eliminate stacked lugs. The +2.9 mA step is
@@ -13423,7 +13488,7 @@ Across all 12 statistics sensors on the instance:
 ```
 
 **No, this is not something all statistics sensors drift into.** Only these two,
-and only because 1600 against a 1,440-sample requirement is 11% headroom — on
+and only because 1600 against a 1,440-sample requirement is 11% headroom [D: 1600/1440 - 1] — on
 the wrong side of an 0.85 threshold. Everything else carries 40%+ slack. The
 general rule the two failures share: `sampling_size` must exceed
 `max_age / update_interval` by more than ~18% to stay under the WARN.
@@ -13629,14 +13694,14 @@ experiment with a falsifiable prediction (36.9%) rather than a recommendation.
 **And 36.9% is a projection, not a ceiling — the model under it is fitted to one
 point.** `capture = BW / hop span` is what sets the 8.51 MHz denominator, and
 published ERT channel-plan figures disagree: 50 channels over 909.6–921.8 MHz is
-a 12.2 MHz span, predicting 19.3% at the current 2.359 MHz against **27.7%
+a 12.2 MHz span, predicting 19.3% [D: 2.359/12.2] at the current 2.359 MHz against **27.7%
 measured**. Receiving 43% more than the published plan predicts admits two
 explanations — the hop set is narrower than 12.2 MHz here, or **the hop
 distribution is non-uniform and the window currently sits in a good part of it.**
 
 The second breaks the assumption the table rests on. Under uniform hopping only
 window *width* matters; under non-uniform hopping *position* matters too, and on
-the 12.2 MHz reading the ceiling at symbollength 96 is 25.8% — worse than today,
+the 12.2 MHz reading the ceiling at symbollength 96 is 25.8% [D: 3.146/12.2] — worse than today,
 meaning the surplus comes from placement and widening would partly discard it.
 
 The geometric fit does not settle this: it proves the misses are independent in
@@ -13757,7 +13822,7 @@ silent, and each moved a guard:
 | where | fallback | helper | effect if the helper went unreadable |
 |---|---|---|---|
 | `dehumidifier_compressor_active` | `float(250)` | 150 | gate moves 67 %; a running compressor at 150-250 W reads OFF |
-| `dehumidifier_rh_stall_shutdown` | `float(0.15)` | 0.05 | runs a 3x stall threshold |
+| `dehumidifier_rh_stall_shutdown` | `float(0.15)` | 0.05 | runs a 3x [D: 0.15/0.05] stall threshold |
 | `dehumidifier_max_runtime_backstop` | `float(4)` | 2.0 | runaway cap DOUBLES to 4 h |
 
 The first two now gate on `is_number()` and go silent instead of substituting a
@@ -13804,7 +13869,7 @@ because `dashboards/` is a source copy HA never loads. The substantive one: the
 RH Envelope card computed its condensation ceiling from the bank pack alone
 while `sensor.basement_condensation_margin` takes `min(pack, manual override)`.
 They agreed only because the pack happened to be colder. With a 58 degF slab
-entered, the real ceiling is 49.4 % and the recommendation 47.4 %, against the
+entered, the real ceiling is 49.4 % and the recommendation 47.4 % [D: card formula at a 58 degF slab, air temp not recorded; 47.4 = 49.4 - 2.0 hold], against the
 58.0 % the card would still have printed. The rest were stale literals — 250 W
 against a helper at 150, 0.15 degF/h against 0.05, "set 30" against 10,
 "2.5 = 150 min" against 2.0 — now computed from the helpers so they cannot go
@@ -13937,11 +14002,11 @@ The winter blower was expected to draw less because it is an ECM, measured at
 
 ```
                    median running   p99.9      max     max/median
-furnace ECM             772.1 W    845.4 W   864.1 W      1.1x
-fridge (control)        109.9 W    568.8 W  2365.2 W     21.5x
+furnace ECM             772.1 W    845.4 W   864.1 W      1.1x   [D: 864.1/772.1]
+fridge (control)        109.9 W    568.8 W  2365.2 W     21.5x   [D: 2365.2/109.9]
 ```
 
-The same instrument at the same 2.0 s cadence resolves 21.5x on the fridge, so
+The same instrument at the same 2.0 s cadence resolves 21.5x [D: 2365.2/109.9] on the fridge, so
 it demonstrably catches inrush where inrush exists. 21 start events inspected at
 full resolution all step 13 W to ~112 W in one sample and settle with zero
 overshoot. **There is no blower surge to miss.**
@@ -14048,7 +14113,7 @@ RF fading is correlated in time — a fade spans many frames — so a weak-signa
 link clusters its misses. This one anti-clusters, about as hard as a process can.
 Contention was tested separately and also fails: the 28 s grid gives every missed
 frame a known arrival time, and missed slots were no more crowded by SCM decodes
-than received ones (0% vs 22% within 2 s).
+than received ones (0% vs 22% within 2 s) [M, per-group n not recorded].
 
 **The losses are phase-locked to a 5-transmission cycle.** Indexing the 28 s
 slots and taking the phase mod 5, over two captures totalling 143 slots:
@@ -14114,8 +14179,8 @@ Basement ambient was flat at 70.2-70.6 F across the window, so no seasonal
 confound, and rise-above-ambient is the load-invariant quantity:
 
 ```
-  pre-change    67.0 F rise   cpu 10%
-  post-change   74.0 F rise   cpu 15%    delta +7.0 F
+  pre-change    67.0 F rise   cpu 10%                     [M, window not recorded]
+  post-change   74.0 F rise   cpu 15%    delta +7.0 F   [M, window not recorded]
   post window first half 73.7 F -> second half 74.3 F   (+0.6, settled)
 ```
 
@@ -14248,8 +14313,13 @@ component of it, and that framing exposed a worse trap sitting beside it:
 
 ```
   naive sum of the individual rows    4,533 W
-  actual simultaneous peak            3,395 W      34% lower
+  actual simultaneous peak            3,395 W      25% lower [D: 1 - 3395/4533]
 ```
+
+*Corrected 2026-12-05 (R13): this row read "34% lower" [D: 4533/3395 - 1 = 0.335],
+which is how far the sum exceeds the peak, not how far the peak falls below the sum.
+The card comment in `dashboards/cards/backup/essentials-overview.yaml` says "34% high"
+and was right; only this row was wrong.*
 
 The rows cannot sum, because each peak latches independently and they are maxima
 taken at DIFFERENT MOMENTS - the fridge peaked 08-24 03:36, the coffee maker
@@ -14328,7 +14398,7 @@ time constant - applies to every chart in this config, not just that one.
 
 **A wrong theory, recorded because it was nearly acted on.** The stacked chart's
 axis topped at 3395.0 and half of that is a suspiciously round 1697.5, which
-looked like the Total line being stacked on top of the areas and plotted at 2x.
+looked like the Total line being stacked on top of the areas and plotted at 2x [I; falsified: the 3395.0 W was real].
 It was not: `backup_essentials_load` really did hit **3395.0 W** at 06:43 on
 2026-08-24. The axis was honest. Checking took one query and would have been
 skipped by a confident reading of the screenshot.
@@ -14353,7 +14423,7 @@ average at each window:
 ```
 
 At 1 h the value swings **118-652 W**, because an hour may or may not contain a
-furnace call - runtime sized off it is wrong by 5x depending on when you look.
+furnace call - runtime sized off it is wrong by 5x [D: 652/118 = 5.5] depending on when you look.
 24 h is the first window containing whole duty cycles. The 1 h series was
 removed from the chart and `sensor.backup_essentials_mean_24h` added instead; a
 24 h average cannot be drawn meaningfully on a 12 h graph, so it belongs in the
@@ -14475,7 +14545,7 @@ a 5-min utility figure beside a 2 s SEM figure read as a 156 W discrepancy on
 
 ```
 AC compressor start 16:07:26   first sample already at running current
-    16:07:26.597   2626.5 W      running median 2502 W -> 0x surge captured
+    16:07:26.597   2626.5 W      running median 2502 W -> 0x surge captured [M, 2 s SEM samples]
 Fridge start 09:20:36
     09:20:32.609      7.8 W
     09:20:36.223   2277.4 W      <- one sample, inside the surge
@@ -14484,7 +14554,7 @@ Fridge start 09:20:36
 
 Fridge inrush is **18-21x** running current and only 3 samples of 10,194 in 8 h
 landed above half-peak. A captured peak is a LUCKY CATCH and a LOWER bound. Over
-3 days: counter 2 (coffee) 1094 W max / 1067 W running = **1.0x, purely
+3 days: counter 2 (coffee) 1094 W max / 1067 W running [D: 1094/1067 = 1.03] = **1.0x, purely
 resistive**; furnace 853 W max but 274 samples above half-peak, so that is the
 blower sustained on high and NOT a surge.
 
@@ -14693,7 +14763,7 @@ meter's own 0.1 gal counter, not by reception, and more frames cannot move that.
 
 If it is ever worth revisiting, the question is a tuning one - sample rate and
 centre frequency - not a hardware one, and the phase table above is the metric:
-success is phases 1 and 3 coming up off 0% and 44%.
+success is phases 1 and 3 coming up off 0% and 44% [M, phase table above].
 
 ## [2026.08.22] - 2026-08-22
 
@@ -15116,7 +15186,7 @@ nothing else — 28 is the interval, 56 is one missed frame.
 > anti-clustered, which is not how a signal-limited link behaves, so antenna
 > work has no measured headroom to recover. See **2026-08-23** below.
 
-Costs, against the pre-change baseline: `processor_use` 4% → 17%,
+Costs, against the pre-change baseline: `processor_use` 4% → 17% [M, one host reading each side, no window recorded],
 `processor_temperature` 134.6 → 138.2 °F, `last_seen` state changes ~2,200/day →
 ~6,100/day. The three `*_meter_last_seen` sensors are now excluded from the
 recorder — their history carries no information, since `*_meter_age` derives
@@ -15399,7 +15469,7 @@ like it is dying. The 7-day rolling window does not save this; the limits follow
 the drift, which is exactly how the drift hides.
 
 **What is not yet earned:** the 7.64 W/degF slope was fitted over a 1.5 degF
-span. Applying it across 11.5 degF is an 8× extrapolation — the same error the
+span. Applying it across 11.5 degF is an 8× [D: 11.5/1.5 = 7.7] extrapolation — the same error the
 2026-08-07 note made in the opposite direction when it dismissed temperature on
 a 0.78 degF lever arm. At half the slope the drift is still 32 W against a 2–3 W
 sigma, so the conclusion holds; the magnitude does not.
@@ -16425,7 +16495,7 @@ Fixed mismatch between HA and Grafana SPC charts for all 5 appliances. Both syst
 
 ### Energy Dashboard Accuracy Fix
 
-Fixed fundamental energy calculation errors in Grafana dashboards. InfluxDB INTEGRAL function was returning 6x overestimated values due to sparse SEM data (devices only report on power changes). Replaced all INTEGRAL queries with utility meter queries for accurate energy tracking.
+Fixed fundamental energy calculation errors in Grafana dashboards. InfluxDB INTEGRAL function was returning 6x [I: no measurement recorded with it; one day's INTEGRAL against the utility meter would test it] overestimated values due to sparse SEM data (devices only report on power changes). Replaced all INTEGRAL queries with utility meter queries for accurate energy tracking.
 
 ### Added
 - **Utility meters for all SEM circuits** - 13 new daily/monthly utility meters in `packages/sem_meter.yaml`:

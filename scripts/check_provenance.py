@@ -26,6 +26,25 @@ except Exception:
     pass
 
 MULT = re.compile(r"(?<![\w.])(\d{1,2}(?:\.\d+)?)\s*[x×](?![\w\d])")
+# A number AFTER the x makes it a product or a repeat count, not a ratio:
+# "140 s (5 x 28 s)", "3 × 4.12 ms = 12.36 ms", "0.57 × 0.184",
+# and the test row "dehumidifier 7x 459.0". Those were 6 of the 70 WARNs
+# standing in the tree (*.md docs/*.md packages/*.yaml *.yaml) on 2026-12-05
+# [M], all noise; it silenced nothing else in that corpus. The exception is a
+# number that is itself a multiplier, so in a table row holding two
+# multipliers side by side the first one still fires.
+PRODUCT = re.compile(r"\s*\d[\d.,]*(\s*[x×](?![\w\d]))?")
+
+
+def mult_hit(text):
+    for m in MULT.finditer(text):
+        nxt = PRODUCT.match(text, m.end())
+        if nxt and not nxt.group(1):
+            continue
+        return True
+    return False
+
+
 CMP = re.compile(
     r"\b(up|down|vs\.?|versus|better|worse|improv\w*|gain\w*|lost|loss|"
     r"rose|fell|rise|fall\w*|higher|lower|beat\w*|against)\b",
@@ -95,7 +114,7 @@ def check(rows):
         if SKIP.match(text) or EVIDENCE.search(text):
             continue
         why = None
-        if MULT.search(text):
+        if mult_hit(text):
             why = "multiplier with no n / test / tag"
         elif PCT.search(text) and CMP.search(text):
             why = "comparative % with no n / test / tag"
