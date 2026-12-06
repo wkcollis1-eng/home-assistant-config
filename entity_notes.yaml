@@ -751,7 +751,7 @@ sensor.family_room_peak_watts:
     Room CT channel, per Bill (corrected from a single Kasa plug same day)
 sensor.fridge_peak_watts:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
-  note: inrush 18-21x running, caught by luck
+  note: inrush 18-21x running [D, 2277.4/111.9 = 20.4 on the one start recorded; the 18 is not traced], caught by luck
 sensor.fridge_running_watts_24h:
   group: SPC — FRIDGE (packages/spc.yaml)
   note: statistics; unavailable while fridge is off

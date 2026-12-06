@@ -2556,9 +2556,10 @@ sensor:
   # availability-gated on power > threshold, so it only publishes WHILE THE
   # COMPRESSOR RUNS — the sample count scales with daily RUNTIME, not with wall
   # clock. The 0.85 reading was taken in September; summer duty is materially
-  # higher, so the remaining 15 % would have been consumed by the season rather
-  # than by any configuration change. 60000 puts present usage near 47 %,
-  # leaving roughly 2x headroom against the hottest-day case.
+  # higher, so the remaining 15 % [D: 1 - 0.85] would have been consumed by the
+  # season rather than by any configuration change. 60000 puts present usage
+  # near 47 %, leaving roughly 2x headroom [D: 1/0.47 = 2.1, on September
+  # usage] against the hottest-day case.
   #
   # Same failure mode as the 2026-08-07 dehumidifier note above (2000 -> 4000),
   # where truncation biased the daily statistic by -0.56 W. That one was caught
@@ -3113,8 +3114,8 @@ automation:
                   {# E080 RETUNE 2026-08-07 — both guards were sized for the
                      Santa Fe, which ran ~6.9 h/day at ~585 W.
                      rt 0.5 -> 0.2 h: the E080 runs 1.70 h/day measured and
-                     falling as the slab dries. 0.5 h was 7 % of a Santa Fe
-                     day but is 29 % of an E080 day, and in shoulder season it
+                     falling as the slab dries. 0.5 h was 7 % [D: 0.5/6.9] of a Santa Fe
+                     day but is 29 % [D: 0.5/1.70] of an E080 day, and in shoulder season it
                      would skip outright. 0.2 h sits just under one complete
                      cycle (runs measured 15.6-30.3 min = 0.26-0.51 h), so any
                      day with at least one full cycle now captures.
@@ -3122,8 +3123,8 @@ automation:
                      chart exists to catch — refrigerant loss, the exact way
                      the Santa Fe died — makes watts FALL. A 300 W floor
                      against a 455 W machine silently SKIPS capture once the
-                     unit is 34 % down, hiding the signal at precisely the
-                     moment it matters. 150 W is still 2.6x the 57.8 W blower,
+                     unit is 34 % down [D: 1 - 300/455], hiding the signal at precisely the
+                     moment it matters. 150 W is still 2.6x [D: 150/57.8] the 57.8 W blower,
                      so fan-only can never be mistaken for a run. Let the SPC
                      limits judge; the guard only rejects nonsense. #}
                   {# 2026-08-07: reads the STEADY series, not the full-run one. #}

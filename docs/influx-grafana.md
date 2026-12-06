@@ -111,7 +111,7 @@ needed. "Above"/"below" in this text may point into CLAUDE.md.
   ~963k points/day. 30 sensor/binary_sensors have no series, almost all
   `bills_iphone_*` strings that have not changed since Influx started.
   **Re-measured 2026-09-12** (prompted by "the db seems small" after the
-  cutover): 1,540 series (exact cardinality, up 13%), 713 measurements,
+  cutover): 1,540 series (exact cardinality, up 13% [D: 1540/1362]), 713 measurements,
   1,551,509 points/24h summed over just the 66 unit-like numeric measurements'
   `value` field (narrower scope than the August figure and still higher),
   70,340,603 all-time in that same scope. History still starts 2026-06-01 for

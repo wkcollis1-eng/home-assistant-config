@@ -2,10 +2,12 @@
 # BACKUP SIZING — peak-hold instrumentation for the 12 V LiFePO4 bank
 #
 # PURPOSE. Sizing an inverter needs SURGE, not average. Induction motors pull
-# 3-8x running current for 100 ms - 2 s at start, and the SEM publishes every
-# 2.0 s, so most starts are missed entirely. Measured 2026-08-23:
+# 3-8x running current for 100 ms - 2 s at start [I: a textbook range, not
+# measured here; the fridge start below is 20x in watts, 2277.4/111.9,
+# above it], and the SEM publishes every 2.0 s, so most starts are
+# missed entirely. Measured 2026-08-23:
 #
-#   AC compressor start   first sample already at running current - 0x surge seen
+#   AC compressor start   first sample already at running current - 0x surge seen [M, one start, 2 s SEM]
 #   Fridge start          ONE sample at 2277.4 W, 0.4 s later 111.9 W
 #                         3 samples of 10,194 in 8 h landed above half-peak
 #
@@ -507,7 +509,8 @@ template:
 
 sensor:
   # THE number for runtime. 24 h is the first window whose rolling average
-  # converges (28% spread, against 293% at 1 h) - short windows swing with
+  # converges (28% spread, against 293% at 1 h [M, 72 h, CHANGELOG 2026-08-23])
+  # - short windows swing with
   # whether a furnace call is inside them. sampling_size covers 1,440 one-minute
   # samples with headroom so max_age stays the binding limit.
   #

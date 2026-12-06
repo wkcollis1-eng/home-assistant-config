@@ -866,7 +866,7 @@ template:
         # temperature RANGE (69.90-71.64 F), which contained the dehumidifier's
         # own condenser heating as well as the AC. A 60-min export of an actual
         # AC cycle shows a 0.72 degF swing (plateau 69.85 -> trough 69.27),
-        # i.e. 0.55 degF of mold-limit movement - overstated 2.9x.
+        # i.e. 0.55 degF of mold-limit movement - overstated 2.9x [D: 1.63/0.55 = 2.96].
         #
         # Rebuilt budget: AC swing 0.55 (and the 60-min mean below removes most
         # of that anyway); DP overshoot between /15 checks at the observed
@@ -1143,8 +1143,8 @@ template:
       #
       # Three further reasons the old pair had to go, beyond consistency:
       #   1. noise dominated by the single `current` sample — the old
-      #      comment here put sigma(rate) at ~0.16 %/hr against a
-      #      0.30 %/hr threshold, over half the threshold;
+      #      comment here put sigma(rate) at ~0.16 %/hr
+      #      against a 0.30 %/hr threshold, over half the threshold [D: 0.16/0.30 = 0.53];
       #   2. a 60-min window no longer fits inside a run. Measured E080
       #      runs are 15.6 to 30.3 min, so the window straddles the
       #      preceding off period and nets falling against rising;
@@ -1308,7 +1308,7 @@ template:
   # independent Shelly readings - autocorrelated churn that also blows out
   # the statistics sampling_size needed to cover 24 h. Worst-case pairing
   # staleness is 5 min; at a fast 3 %/hr pulldown that is 0.25 %RH, which
-  # is negligible against the ~9 %RH being measured.
+  # is negligible against the ~9 %RH being measured [D: 0.25/9 = 0.03].
   - trigger:
       - trigger: time_pattern
         minutes: "/5"
@@ -1438,7 +1438,7 @@ sensor:
   #            sensor.basement_dew_point, a 30-min window gives about
   #            0.14 degF/h — just under the 0.15 degF/h stall
   #            threshold. A 10-min window would give ~0.42 degF/h,
-  #            nearly 3x the threshold, so the stall detector MUST
+  #            nearly 3x the threshold [D: 0.42/0.15 = 2.8], so the stall detector MUST
   #            stay on the 30-min series.
   #            (2026-10-23: stall detector RETIRED - P2; the 30-min
   #            window stays for the trend/diagnostic job.)
@@ -1536,7 +1536,7 @@ sensor:
   # ===============================================================
   # Provides 60-min mean of the CONTROL RH sensor for stall detection.
   # Used by dehumidifier_rh_stall_shutdown to detect when the unit has made
-  # < 0.3 %/hr RH improvement (stall condition).
+  # < 0.3 %/hr RH improvement (stall condition) [M, tuned on 8 cycles, 5 of them stalled].
   #
   # 2026-07-29 SOURCE + SIZING CHANGE. Old: the Shelly at a ~6-min cadence,
   # which put 8-12 readings in a 60-min window, so sampling_size 20 was
@@ -1603,7 +1603,7 @@ sensor:
   #
   # Measured cadence: a 12 h export of sensor.basement_dew_point held 1492
   # points = ~122/hr (the template only writes on a changed value, so this
-  # is slower than the node's 10 s publish rate). 400 gives >3x margin and
+  # is slower than the node's 10 s publish rate). 400 gives >3x [D: 400/122 = 3.3] margin and
   # matches the RH sensor's sizing. Re-measure if the template's rounding
   # or the node's interval changes.
   # SENSOR RETIRED 2026-08-07 with dehumidifier_dp_drop_rate_60min, its
@@ -2211,7 +2211,8 @@ automation:
       NO auto-revert: silently taking control back partway through a
       commissioning run would corrupt the very measurement the mode exists to
       make, and the residual risk is soft - the E080's own humidistat holds
-      ~50 % RH, below the 60 % mold ceiling, so what is actually being lost is
+      ~50 % RH, below the 60 % mold ceiling [I: the ~50 % is not traced to a
+      reading; the E080's own display would settle it], so what is actually being lost is
       the envelope logic and the energy, not an acute limit.
     mode: single
     trigger:

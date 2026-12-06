@@ -20,10 +20,11 @@ while it is happening:
 |---|---|
 | steady blower watts in HEAT | three sources disagree: baseline repo says 210 W, Kill-A-Watt said 350-400 W, nameplate arithmetic says 470-750 W |
 | the IGNITION phase specifically | inducer + hot surface igniter, blower still off, 15-45 s. Likely the true peak, and absent from all summer data |
-| igniter wattage | silicon nitride (~40-90 W) vs silicon carbide (~300-400 W) is a 4x swing and is not established |
+| igniter wattage | silicon nitride (~40-90 W) vs silicon carbide (~300-400 W) is a 3-10x swing [D: 300/90 to 400/40, on typical-part ranges, not this furnace's; read "4x" until 2026-12-05] and is not established |
 
-The ECM blower is NOT the thing to watch: it has no inrush (max/median 1.1x
-across 1,176,064 samples, against 21.5x for the fridge on the same instrument).
+The ECM blower is NOT the thing to watch: it has no inrush
+(max/median 1.1x across 1,176,064 samples, against 21.5x [D: 2365.2/109.9] for
+the fridge on the same instrument).
 Detail and the retracted cube-law estimate are in CHANGELOG.md.
 
 **If the winter blower is near 500-700 W, the winter essentials load is

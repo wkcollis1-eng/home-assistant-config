@@ -33,7 +33,8 @@ MULT = re.compile(r"(?<![\w.])(\d{1,2}(?:\.\d+)?)\s*[x×](?![\w\d])")
 # [M], all noise; it silenced nothing else in that corpus. The exception is a
 # number that is itself a multiplier, so in a table row holding two
 # multipliers side by side the first one still fires.
-PRODUCT = re.compile(r"\s*\d[\d.,]*(\s*[x×](?![\w\d]))?")
+PRODUCT = re.compile(r"\s*~?\d[\d.,]*(\s*[x×](?![\w\d]))?")
+# The ~ admits "7x ~589 W days", a repeat count (spc.yaml:125), added 2026-12-05.
 
 
 def mult_hit(text):
@@ -46,10 +47,14 @@ def mult_hit(text):
 
 
 CMP = re.compile(
-    r"\b(up|down|vs\.?|versus|better|worse|improv\w*|gain\w*|lost|loss|"
-    r"rose|fell|rise|fall\w*|higher|lower|beat\w*|against)\b",
+    r"(?<!-)\b(up|down|vs\.?|versus|better|worse|improv\w*|gain\w*|lost|loss|"
+    r"rose|fell|rise|fall(?:s|en|ing)?|higher|lower|beat\w*|against)\b(?!-)",
     re.I,
 )
+# 2026-12-05: a word joined by a hyphen is part of a compound, not a comparison
+# ("higher-priority", "lower-than-expected", "warm-up"), and fall\w* no longer
+# takes "Fallback". Those were 5 of the 39 WARNs then standing in the tree, all
+# noise: thresholds in SKILL.md, an RH range in spc.yaml, a Jinja comment.
 PCT = re.compile(r"(?<![\w.])\d+\.?\d*\s*%")
 EVIDENCE = re.compile(
     r"\bn\s*=|\bN\s*=|\bz\s*=|\bP\s*[=<(]|\bp\s*[=<]|\bchi|\bsd\b|\bCI\b"

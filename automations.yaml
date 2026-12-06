@@ -409,13 +409,13 @@
 #
 # Why cliff_imminent is the primary trigger (validated May 2026):
 #   cliff_imminent fired at 13:39:41 UTC (V=12.431), ~3 min before voltage_warning
-#   would have fired at ~13:42:22 UTC. Runtime estimator was 2.7× optimistic at
+#   would have fired at ~13:42:22 UTC. Runtime estimator was 2.7× [D: 50.8/19] optimistic at
 #   trigger (reported 50.8 min; actual ~19 min remaining) — runtime path alone
 #   would not have provided adequate warning. voltage_critical (Auto 4) was not
 #   exercised; V did not cross 12.20V until 8 min after HA was already down.
 #
 # Runtime estimator note:
-#   Linear formula is 2.7× optimistic at cliff trigger (Section 3.5, May 2026 report).
+#   Linear formula is 2.7× [D: 50.8/19, above] optimistic at cliff trigger (Section 3.5, May 2026 report).
 #   < 8 min estimated ≈ ~3 min actual at that factor. This path is a structural
 #   last-resort backup, not a reliable standalone trigger. cliff_imminent is primary.
 #

@@ -40,7 +40,7 @@ sensor.backup_essentials_peak_watts      THE inverter-sizing number; attr amps_a
 sensor.backup_essentials_sampled         1/min sample so the 24h buffer is 1440 not 43200
 sensor.basement_router_peak_watts        latching peak; counted via monitoring_load since P16
 sensor.family_room_peak_watts            replaced Counter 2 (coffee maker) 2026-09-11; source is the SEM Family Room CT channel, per Bill (corrected from a single Kasa plug same day)
-sensor.fridge_peak_watts                 inrush 18-21x running, caught by luck
+sensor.fridge_peak_watts                 inrush 18-21x running [D, 2277.4/111.9 = 20.4 on the one start recorded; the 18 is not traced], caught by luck
 sensor.furnace_peak_watts                AUGUST VALUE IS COOLING BLOWER, not heat
 sensor.hwh_recirc_peak_watts             smart plug on the RECIRC PUMP, not a tank
 sensor.kasa_fast_poll_interval           Constant 2. Its trigger refreshes the UPS outlet + HWH plugs every 2 s to catch peaks; if it stops, the 5 s tplink poll resumes by itself (2026-09-23)

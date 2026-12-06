@@ -982,7 +982,7 @@ sensor:
   # mismatch below. Measured 2026-08-23: 22 min / 36 median / 50 max updates per
   # 60 min. The CEILING is the decode rate, not the tick rate - the counter can
   # only update when a frame is decoded, about 112/h at the current 32 s
-  # interval and ~129/h at 100% capture. 600 leaves 5x headroom over that
+  # interval and ~129/h at 100% capture. 600 leaves 5x [D: 600/129 = 4.7] headroom over that
   # ceiling and cannot be reached by a high-load day.
   - platform: statistics
     name: "Utility Electric Power Rate"

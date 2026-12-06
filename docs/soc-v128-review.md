@@ -281,7 +281,7 @@ Conversion used throughout: **1 mA for a month = 0.184 %/mo**
 
 **The turnover §2 estimate is one-sided.** The ±1.1 % on "~96.7 %" covers only
 the INA228 offset. Seventy days of invisible drain push the true SOC lower,
-never higher, so 96.7 % is closer to an upper bound than a centre.
+never higher, so 96.7 % [D: 1 - 13.05/397] is closer to an upper bound than a centre.
 
 **Capacity.** 397 Ah dates from Oct 2025 (line 290). Publish Ah-below-full,
 which does not depend on capacity, alongside %, and use
@@ -430,9 +430,10 @@ record.
   - Floor ≈ √(0.16² + (0.3815/√12)²) = √(0.0256 + 0.0121) ≈ **0.19 mA** [D].
   - The 0.16 mA rms comes from 19.7-bit noise-free ENOB at 4120 µs × 128
     [S: Table 8-2 p33], taking p-p ≈ 6.6σ [I].
-  - Quiet is therefore ≈ 28× the floor and noisy ≈ 93×, not 15–25×.
-  - The line-345 comment ("~0.83 mA step, 50 mA ≈ 60× step") has the same
-    issue: 50 mA is 131 CURRENT_LSBs.
+  - Quiet is therefore ≈ 28× the floor and noisy ≈ 93× [D: 5.44/0.194 and
+    18.11/0.194, sds from §2], not 15–25×.
+  - The line-345 comment ("~0.83 mA step, 50 mA ≈ 60× step" [D: 50/0.83]) has
+    the same issue: 50 mA is 131 CURRENT_LSBs [D: 50/0.3815].
 - **SW-ledger booking** (a correction to the turnover §3).
   - The net booked share in the noisy state is **10.0 %**
     [M: 0.997 mA booked out − 0.166 mA booked in = 0.831 mA, of 8.27 mA].
@@ -509,7 +510,7 @@ Implications:
   "Enable 20/40 MHz Coexistence" OFF, there will be no noisy spell (5-min
   sd > 9 mA) and no 20–30 min quiet interludes until a router reset.
 - **Time of day** [M, descriptive only]: 86 % of 5-min blocks from 00:00 to
-  04:59 EDT are noisy, against 61 %, 65 % and 64 % at 10:00, 15:00 and
+  04:59 EDT are noisy, against 61 %, 65 % and 64 % [M, same blocks] at 10:00, 15:00 and
   17:00 EDT. That fits daytime triggers from neighbouring networks [I].
 - **It does not pick the coupling path.** There is no 300 s periodicity in the
   noise power. Folded on 300 s in 10-s phase bins, noisy runs 214–236 mA² and
@@ -527,8 +528,8 @@ Three windows sit below the quiet state [M]:
 | 09-18 12:03–12:06 | 1.8–2.1 mA | −9.9 to −11.1 mA |
 | 09-22 14:17–14:26 | 1.7–2.9 mA | −9.3 to −11.1 mA |
 
-- This is the lowest noise in the record, though still ~10× the 0.19 mA
-  floor.
+- This is the lowest noise in the record, though still ~10× [D: 1.7–2.9/0.194
+  = 9–15] the 0.19 mA floor.
 - The drain rises ≈ **+3.2 mA** at the same time: ≈ −10.4 mA against the
   quiet −7.2 mA.
 - The 09-22 window starts ~6 min after the router came back from its
@@ -618,7 +619,7 @@ paths.
 - **§10 gate 3 (host replay):** add synthetic cases:
   - NAN anchor at boot → provisional anchor;
   - mid-run POR (SHUNT_CAL = 1000h, sentinel = 7FFFh, CHARGE restarting at
-    2.18×) → no save, reboot, bridge;
+    2.18× [D: 4096/1875]) → no save, reboot, bridge;
   - stale CHARGE read;
   - truncated-CV stop;
   - charger restart on a full bank (ratchet);

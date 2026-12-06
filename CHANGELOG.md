@@ -120,6 +120,90 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### R17: the other 39 provenance WARNs closed - 33 tagged in the text, 6 were the checker's own noise (docs, packages, root YAML + `scripts/check_provenance.py`)
+
+Bill: "Let's fix the 39 other warns then commit and push".
+
+The 39 are the ones the entry below left open [M, `check_provenance.py --all *.md docs/*.md
+packages/*.yaml *.yaml`, 2026-12-05]. Each was read in its context.
+
+**6 were not comparative claims** and are fixed in the script, not the text: three thresholds
+in `SKILL.md` ("higher-priority", "lower-than-expected", "higher-than-expected"), a Jinja
+comment in `gas_dhw.yaml` ("Fallback"), a repeat count in `spc.yaml` ("7x ~589 W days") and a
+t-test note in `spc.yaml` that names the "warm-up". Three script changes:
+- a comparison word joined to another by a hyphen is part of a compound, not a comparison;
+- `fall\w*` became `fall(?:s|en|ing)?`, so it no longer takes "Fallback";
+- the number after a multiplier may carry a `~` and still read as a product.
+
+**33 are tagged**, in 29 span edits across 12 files [M, R3 counts below]. Each [D] was
+re-computed before it was written, and tags add text only. Where the trace did not support a
+figure, the correction sits beside the old text instead of replacing it (R13):
+- `HANDOVER.md`: the igniter's swing is 3-10x [D: 300/90 to 400/40, typical-part ranges, not
+  this furnace's part], not a fixed 4x [D: the range above]; the text keeps 'read "4x" until
+  2026-12-05'.
+- `entity_notes.yaml`, `packages/backup_sizing.yaml`: the fridge's inrush, written 18-21x [D:
+  2277.4/111.9 = 20.4], rests on one recorded start; the 18 is not traced. The motor-start
+  range of 3-8x is tagged [I: a textbook range], with the recorded start noted above it.
+- `packages/dehumidifier.yaml`: the E080 humidistat's "~50 %" is tagged [I]; no reading backs
+  it, and the unit's own display would settle it.
+- Rounded but sound, now with the exact value: 2.9x is 2.96 [D: 1.63/0.55], 5x is 4.7 [D:
+  600/129], >3x is 3.3 [D: 400/122], 8x is 7.7 [D: 11.5/1.5].
+- The rest carry their formula or source, e.g. 21.5x [D: 2365.2/109.9], 93× [D: 18.11/0.194],
+  2.18× [D: 4096/1875], 2.7× [D: 50.8/19], and two [M] with their window ("[M, 72 h, CHANGELOG
+  2026-08-23]", "[M, tuned on 8 cycles, 5 of them stalled]").
+
+**The script is now in the repo's pinned format.** All its commits had come from `H:`, which
+runs no hooks. In the clone, pre-commit (ruff v0.15.9) failed on 13 findings already in HEAD
+plus 1 added by the entry below, and ruff-format rewrote the file. By Bill's decision the
+format went in as its own commit, 2ed77c1. Each of the three versions (HEAD, the entry below,
+this entry) was proven against its unformatted source [M]:
+- the AST is equal once the one multi-name import is split;
+- every comment is kept: 14, 21 and 26;
+- the output is identical on the 53-file tree and on HEAD's CHANGELOG.
+`H:/scripts/check_provenance.py` is now the formatted file. The same hooks' end-of-file-fixer
+failed `automations.yaml`, whose HEAD ended in 3 blank lines. Under the same decision, those
+lines were removed in their own commit, 4963a5e, with parsed YAML equal [M], on H: as well.
+
+Verified:
+- R2/R7 in `C:\sandbox\provenance39_1205`, 15 files copied fresh, sha256 equal to H:. There
+  were 14 cases [M, n=14]: 8 real ratios fire under the old and the new script, 5 of the
+  noise lines fire under the old and are silent under the new, and a tagged line is silent
+  under both.
+- Whole tree, old script against new: 39 WARN became 33, exactly the 6 lines above, none
+  added [M]. HEAD's CHANGELOG from before the entry below gives 25 WARN under both, so no real
+  ratio there was silenced [M].
+- R3: 29 spans, 40 lines edited of 22,278 and 22,238 untouched [M]. Each file's edit, reversed,
+  is byte-identical to the original, and every span occurs once in its file (R4). My own
+  reversal check first accumulated a line shift. It fired before the first write; the fix is
+  commented at its site in the session's edit script.
+- YAML, parsed-tree diff H: against the sandbox [M]:
+  - `automations.yaml`, `backup_sizing.yaml`, `utility_meters.yaml`: 0 differing leaves;
+  - `entity_notes.yaml`, `open_questions.yaml` and one dehumidifier description: text added
+    only;
+  - 3 templates (hvac_performance 2, spc 1): equal with `{# #}` comments removed.
+- Deploy to H:: applying the same span list to H:'s current bytes gave the sandbox bytes for
+  12 of 12 files, checked before the first write.
+- 1b, `gen_reference.py` on H: wrote "441 annotated entities, 2341 live, 214 in pipelines, 149
+  automations". It changed ENTITIES.md (1 line, the fridge note) and PACKAGES.md (4 line
+  counts), byte-equal to the sandbox's.
+- `gate.py` on the 14 edited files: "PASS (parse-clean) + audit delta clean", 0 FAIL, 0 WARN,
+  2 INFO across 18 pipelines; 2b n/a. Its step 1 display shows 3 of the 8 validator reports.
+  Each of the 8 run alone gives FAIL 0, WARN 0, PASS (parse-clean).
+- 2c: 0 WARN on the 14 edited files and on the whole 53-file tree [M]. On
+  `check_provenance.py` itself: 2 WARN, its docstring examples at lines 5-6, unchanged.
+- check_config `{"result": "valid", "errors": null, "warnings": null}`. No reload: the YAML
+  edits are comments, a description and `{# #}` comments, read at the next reload or restart.
+
+Left open:
+- The script's default (git) mode, run outside a repository, prints "0 WARN" and exits 0 [M,
+  n=1]. git's error is swallowed, so a check that did not run reads as clean (R8). This
+  predates the entry; the documented gate is `--all`. Not changed here.
+- The docstring's 2 example WARNs (lines 5-6).
+- `docs/off-host-access.md` does not record that git on H: must run from outside H:
+  (`--git-dir=H:/.git --work-tree=H:/`).
+- The fridge's 18 and the E080's ~50 % stay untraced. A second recorded fridge start, or the
+  E080's own display, would settle them.
+
 ### R17: the 29 standing CHANGELOG provenance WARNs corrected, one wrong figure among them; products no longer read as ratios (docs + `scripts/check_provenance.py`)
 
 Bill: "check_provenance has 29 warns. What are they and how do we resolve", then "Correct all".

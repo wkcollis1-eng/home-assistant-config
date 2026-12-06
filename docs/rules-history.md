@@ -60,7 +60,7 @@ Grafana dehumidifier panel 9.0 W off the HA chart and permanently below LCL.*
 ### R11
 
 *2026-08-23: 7.64 W/degF was fitted over 1.5 degF and then applied across
-11.5 degF — the same 8x extrapolation error the 2026-08-07 note made in the
+11.5 degF — the same 8x [D: 11.5/1.5 = 7.7] extrapolation error the 2026-08-07 note made in the
 opposite direction on a 0.78 degF lever arm.*
 
 ### R14 - the incident
