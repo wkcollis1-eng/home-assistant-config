@@ -23,7 +23,11 @@ jobs:
   ha-config-check:
     name: Home Assistant Config Check
     runs-on: ubuntu-latest
-    needs: yamllint
+    # No `needs: yamllint` (removed 2026-12-05). With it, ANY lint failure
+    # skipped this job - the one that proves HA loads the config - and a
+    # skipped job reads like a job with nothing to say. It happened twice:
+    # from July to 2026-08-25 (see the ha_audit_cmd note below), and again
+    # from 2026-10-19 to 2026-12-05. The two jobs now run side by side.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,9 +47,37 @@ jobs:
           # never had to resolve. A dummy is enough; check_config only needs the
           # key to exist.
           echo "ha_audit_cmd: /bin/true" >> secrets.yaml
+          # Every other `!secret <key>` in the tree gets a dummy, read from the
+          # files themselves (added 2026-12-05). The hand-kept list above went
+          # stale on 2026-10-11, when packages/influx_watchdog.yaml added
+          # influxdb_user/influxdb_pass: check_config then stopped at "Secret
+          # influxdb_user not defined" on every push until this change. A key
+          # that is only named in a comment, or used by esphome/, gets a dummy
+          # too - an extra key is harmless, a missing one fails the job. The
+          # explicit lines above are written first and win.
+          { grep -rhoE --include='*.yaml' --include='*.yml' \
+              '!secret[[:space:]]+[A-Za-z0-9_-]+' . || true; } \
+            | awk '{print $2}' | sort -u \
+            | while read -r key; do
+                grep -q "^${key}:" secrets.yaml || echo "${key}: ci_dummy" >> secrets.yaml
+              done
+          echo "secrets.yaml keys: $(grep -c ':' secrets.yaml)"
 
       - name: Home Assistant Config Check
-        uses: frenck/action-home-assistant@v1
-        with:
-          path: "."
-          version: stable
+        # Inline since 2026-12-05; it was frenck/action-home-assistant@v1, which
+        # runs this same command but has no way to pass --fail-on-warnings.
+        # Without the flag check_config exits 0 on an integration config HA
+        # REJECTS: HA files "Invalid config for '<domain>'" under warnings, and
+        # check_config.py (line 213 at 2026.12.0) returns 1 for warnings only
+        # when the flag is set. Proven on a sandbox copy of e8529ff: a rest
+        # resource with `method: BOGUS` printed "Invalid config for 'rest'"
+        # and exited 0 without the flag, 1 with it; the clean tree exited 0
+        # both ways. This is CLAUDE.md DoD step 3's "warnings null", in CI.
+        # Image and version (stable) are unchanged from the action.
+        run: |
+          docker run --rm \
+            -v "$PWD":/github/workspace \
+            --workdir /github/workspace \
+            --entrypoint "" \
+            ghcr.io/home-assistant/home-assistant:stable \
+            python -m homeassistant --config . --script check_config --fail-on-warnings

@@ -120,6 +120,61 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### CI: layout no longer fails the build; the HA config check runs on every push and fails on config HA rejects (CI only)
+
+Bill: "Keep getting these errors sent to me. If they are cosmetic should not create an error."
+
+What was red [M, `gh run list` / `gh run view`, 89 runs 2026-10-11..2026-12-06]: last
+green 2026-10-11 21:48 UTC. From 2026-10-11 23:44 the **HA Config Check** failed every
+push on `Secret influxdb_user not defined` - `packages/influx_watchdog.yaml` added
+`!secret influxdb_user` / `influxdb_pass` that day and CI's hand-kept dummy list never
+got them. From 2026-10-19 17:55 **YAML Lint** failed too, on layout alone [M, e8529ff:
+19 errors, every one `indentation` or `empty-lines`], and because the config check had
+`needs: yamllint` it was SKIPPED from then on - the July-to-2026-08-25 failure again.
+
+- `.yamllint.yml`: every layout rule is `level: warning` (indentation, empty-lines,
+  braces, brackets, colons, commas, hyphens, comments, comments-indentation,
+  new-line-at-end-of-file, new-lines, trailing-spaces, truthy). Still errors: YAML that
+  does not parse (built in) and `key-duplicates`. The policy is the file's header comment.
+- `validate.yml`: `needs: yamllint` removed; the dummy secrets now add every
+  `!secret <key>` found in the tree (the explicit lines are written first and win);
+  `frenck/action-home-assistant@v1` replaced by the same `docker run` plus
+  `--fail-on-warnings`.
+
+Why the flag - found while testing the gate (R7), not asked for: HA files
+"Invalid config for '<domain>'" under WARNINGS, and `check_config.py` line 213 at
+2026.12.0 returns 1 on warnings only with `--fail-on-warnings` [M, read in the image].
+Without it CI passed a config HA rejects. It is DoD step 3's "warnings null", in CI.
+
+Verified in `C:\sandbox\ci_lint_1205` (fresh LF clone of e8529ff; yamllint 1.35.1, CI's version):
+- lint, old config: exit 1, 19 errors, 9 warnings - the CI log exactly [M].
+- lint, new config [M, n=1 each]: clean exit 0 (0 errors, 28 warnings); duplicate key
+  injected exit 1; unclosed quote injected exit 1 (`syntax`); trailing space plus 4
+  blank lines injected exit 0 (30 warnings).
+- secrets step, extracted verbatim from the workflow and run under `bash -e -o pipefail`:
+  28 keys including `influxdb_user` / `influxdb_pass`; an injected
+  `!secret ci_probe_new_key` was picked up with no list edit [M]. The old script is a
+  byte prefix of the new one [M: 736 of 1586 bytes].
+- `check_config` on the host in throwaway `--rm` containers [M, image
+  generic-x86-64-homeassistant:2026.12.0, tree in `/share/ci_check_1205`, n=1 each]:
+  old secrets "Secret influxdb_user not defined" exit 1 (reproduces CI); new secrets
+  exit 0; `method: BOGUS` injected into the Influx `rest` resource printed
+  "Invalid config for 'rest'" and exited 0 without the flag, 1 with it; clean tree with
+  the flag exit 0. The running HA and `/config` were not touched.
+- R3: `.yamllint.yml` 13 parsed paths differ, all `level: warning`, every old comment
+  line kept [M: 47 of 47]; `validate.yml` 5 paths differ (needs, secrets run,
+  action to run), every old comment kept [M: 7 of 7].
+
+Limits: CI runs `stable`, and I tested 2026.12.0, the deployed version; a later stable
+can raise warnings this tree was never checked against, and with the flag those now fail
+the job. The 28 lint warnings are demoted, not fixed. Nothing here has run on GitHub
+yet - the first push is the first real run.
+
+Found, not fixed (a separate change): at 2026.12.0 `check_config` logs
+`The 'mode' option near configuration.yaml:195 has been removed` - `lovelace:
+mode: storage`. check_config does not count it as a warning (exit 0 with the flag), so
+CI stays green, but HA ignores that line.
+
 ### Dehumidifier Cycle Timing card now says when the basement is too cold to start (applied live)
 
 Bill: "add a comment to the cycle timing card around temp not allowing unit to run."
