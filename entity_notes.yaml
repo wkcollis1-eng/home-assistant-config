@@ -99,6 +99,9 @@ binary_sensor.ha_eod_contention:
 binary_sensor.hvac_ac_running:
   group: SPC — AC (packages/spc.yaml)
   note: ''
+binary_sensor.hvac_filter_blower_running:
+  group: FILTER
+  note: sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM
 binary_sensor.hvac_filter_change_alert:
   group: FILTER
   note: fires at >= 1000 hrs
@@ -363,7 +366,7 @@ input_number.hdd_cumulative_year_auto:
   note: ''
 input_number.hvac_filter_runtime_hours:
   group: FILTER
-  note: ''
+  note: 23:58 adds max(blower any-speed today, heat union + AC today); was 1F+2F summed + AC until 2026-12-06
 input_number.hwh_recirc_power_threshold:
   group: SPC — HWH RECIRC (packages/spc.yaml)
   note: default 70W
@@ -866,6 +869,9 @@ sensor.hvac_daily_gas_cost_estimate:
 sensor.hvac_daily_total_cost_estimate:
   group: DAILY COST
   note: ''
+sensor.hvac_filter_blower_runtime_today:
+  group: FILTER
+  note: history_stats of hvac_filter_blower_running since midnight; read at 23:58 by accumulate_filter_runtime
 sensor.hvac_filter_hours_remaining:
   group: FILTER
   note: ''

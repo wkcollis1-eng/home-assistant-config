@@ -1206,6 +1206,19 @@ template:
           {{ is_state('binary_sensor.hvac_1f_call_for_cool', 'on') or
              is_state('binary_sensor.hvac_2f_call_for_cool', 'on') }}
 
+      # Filter Blower Running - ON while the blower moves air at ANY speed, so fan-only
+      # time (Ecobee Fan Min On Time, fan "on") reaches the filter counter, not calls only.
+      # 100 W is the measured valley: low-speed dwell 381.14 h at 110-139 W, 0.92 h at
+      # 90-109 W, 2.29 h at 80-89 W, standby ~13 W [M: sem_furnace_power, 07-13..11-21,
+      # n=132 d]. Not furnace_blower_running (packages/spc.yaml): its 300 W floor hides low
+      # speed, and its threshold is a helper that sat at 0 W for a week. 100 is a constant.
+      # sem_furnace_power has expire_after: 60, so an SEM outage reads unavailable here.
+      - name: "HVAC Filter Blower Running"
+        unique_id: hvac_filter_blower_running
+        device_class: running
+        availability: "{{ states('sensor.sem_furnace_power') not in ['unknown','unavailable','none',''] }}"
+        state: "{{ states('sensor.sem_furnace_power') | float(0) > 100 }}"
+
       - name: "HVAC UA Degradation Alert"
         unique_id: hvac_ua_degradation_alert
         device_class: problem
@@ -3399,6 +3412,15 @@ sensor:
     type: time
     start: "{{ now().replace(hour=0, minute=0, second=0, microsecond=0) }}"
     end: "{{ now() }}"
+  # Blower at any speed today; read by accumulate_filter_runtime at 23:58
+  - platform: history_stats
+    name: "HVAC Filter Blower Runtime Today"
+    unique_id: hvac_filter_blower_runtime_today
+    entity_id: binary_sensor.hvac_filter_blower_running
+    state: "on"
+    type: time
+    start: "{{ now().replace(hour=0, minute=0, second=0, microsecond=0) }}"
+    end: "{{ now() }}"
   - platform: history_stats
     name: "HVAC 1F Cool Runtime Week"
     unique_id: hvac_1f_cool_runtime_week
@@ -4453,33 +4475,46 @@ automation:
   # ===============================================================
   - id: accumulate_filter_runtime
     alias: "Accumulate Filter Runtime"
-    description: "Add daily runtime to filter hours at end of day"
+    description: "Add the day's air-through-filter hours (blower at any speed, or the heat + AC calls if larger) to filter hours at end of day"
     mode: single
     trigger:
       - platform: time
         at: "23:58:00"
     action:
+      # 2026-12-06: read hvac_total_heat_runtime_today (1F + 2F summed) until today,
+      # which counts every minute both zones call twice while the blower runs once:
+      # 23.96 h over 04-03..12-05 [D: 475.27 summed + AC - 451.32 union + AC, LTS hourly,
+      # n=247 d]. Calls alone also miss fan-only air: the main-floor Ecobee Fan Min On
+      # Time (15 min/hr) ran the blower at low speed 384.17 h over 07-13..11-21
+      # [M: sem_furnace_power 100-300 W, n=132 d] until it was set to 0 on 09-21 08:45.
+      # So a day adds the larger of the blower's any-speed hours
+      # (hvac_filter_blower_runtime_today) and the calls (heat union + AC). With the SEM
+      # offline the calls are the floor; fan-only time in the outage is then missed.
       - choose:
           - conditions:
               - condition: template
                 value_template: >
-                  {{ (is_number(states('sensor.hvac_total_heat_runtime_today')) and
-                      states('sensor.hvac_total_heat_runtime_today')| float(0) >= 0) or
+                  {{ (is_number(states('sensor.hvac_furnace_runtime_today')) and
+                      states('sensor.hvac_furnace_runtime_today')| float(0) >= 0) or
                      (is_number(states('sensor.hvac_ac_runtime_today')) and
-                      states('sensor.hvac_ac_runtime_today')| float(0) >= 0) }}
+                      states('sensor.hvac_ac_runtime_today')| float(0) >= 0) or
+                     (is_number(states('sensor.hvac_filter_blower_runtime_today')) and
+                      states('sensor.hvac_filter_blower_runtime_today')| float(0) >= 0) }}
             sequence:
               - service: input_number.set_value
                 target:
                   entity_id: input_number.hvac_filter_runtime_hours
                 data:
                   value: >
+                    {% set calls = states('sensor.hvac_furnace_runtime_today')|float(0) +
+                                   states('sensor.hvac_ac_runtime_today')|float(0) %}
+                    {% set blower = states('sensor.hvac_filter_blower_runtime_today')|float(0) %}
                     {{ (states('input_number.hvac_filter_runtime_hours')|float(0) +
-                        states('sensor.hvac_total_heat_runtime_today')|float(0) +
-                        states('sensor.hvac_ac_runtime_today')|float(0))|round(2) }}
+                        [calls, blower]|max)|round(2) }}
         default:
           - service: system_log.write
             data:
-              message: "Filter runtime capture skipped - sensor unavailable: {{ states('sensor.hvac_total_heat_runtime_today') }}"
+              message: "Filter runtime capture skipped - sensor unavailable: {{ states('sensor.hvac_furnace_runtime_today') }}"
               level: warning
   - id: reset_filter_runtime_button
     alias: "Reset Filter Runtime"

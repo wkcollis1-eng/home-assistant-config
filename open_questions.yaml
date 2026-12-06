@@ -4180,3 +4180,44 @@
     unclamped [I: no document read; falsified if the splitter or an inline
     device is itself a listed coax SPD]. Eaton's CHSPCABLE clamps it: 10 kA
     per line, 145 V DC breakdown [S: CA08100002E p.V1-T2-7].
+
+- asked: 2026-12-06
+  question: >-
+    Between the filter change on 2026-04-03 and 2026-06-27, did the furnace
+    blower run with no heat or cool call? (a) Was the Honeywell T6 Pro's fan
+    on "Circ" or "On" before the Ecobees went in? (b) Which day in June were
+    the Ecobees installed? (c) Was the main-floor Ecobee's Fan Min On Time
+    set to 15 min/hr from installation, or later?
+  blocks: >-
+    The value to write into input_number.hvac_filter_runtime_hours (448.46 h
+    at 2026-12-05 23:58 [M]). Measured floor through 2026-12-05 is about
+    842 h [D: 454.05 high-speed/call + 384.17 + 2.18 + 2.00 low-speed blower
+    hours]. 2026-06-27..07-12 has no power data between its ends, which both
+    show recirc on: about 77 h [I: 15 d at the late-July 5.13 h/d; falsified
+    if Bill says recirc was set after 06-27]. 2026-04-03..06-26 has no power
+    instrument: 0 h if no circulation ran, up to 513 h [D: 85 d x 6.03 h/d].
+    The counter fix deployed 2026-12-06 counts fan-only time from now on and
+    does not depend on it.
+  answered: >-
+    2026-12-06, Bill: "for the T6, no the fan was not oc circ or "on".  HA
+    should have the date the ecobees were installed. the inital setup did
+    have a 15min/hr recirc that was eventually turned off." (a) No fan-only
+    time from 04-03 until the Ecobees. (b) HA paired both Ecobees on
+    2026-05-23 at 19:17-19:20 EDT [M: core.device_registry and both
+    homekit_controller config entries, created_at], so they were installed
+    on or before that day; Bill's 2026-10-02 answer was "june 2026". (c)
+    Recirc ran from 05-23 to 09-21 08:45. For the days with no power series,
+    low-speed hours = 6.022 - 0.260 x call hours per day [D: fitted on n=68
+    measured days 07-13..09-20, residual sd 0.096 h/d; out-of-sample total
+    error +0.02 h and -0.68 h on n=34 d each]: 187.11 h for 05-23
+    19:20..06-26 and 75.50 h for 06-27..07-12. The second agrees with an
+    energy-based estimate [D: LTS sem_furnace_energy, 77.00 h for 06-27
+    12:00..07-12]. Counter through 2026-12-05 about 1,103 h [D: 454.05 +
+    187.11 + 75.50 + 384.17 + 2.00]. The May-June part is applied outside
+    the months the fit came from (R11). Not written: the value is Bill's
+    call (R12).
+    Superseded 2026-12-06 (R13): at Bill's request the counter was set to
+    1,105.15 h at 10:01 EST [D: 454.05 + 187.11 + 75.50 + 388.49, the last
+    term the deployed max(calls, blower) rule over 07-13..12-05]. The
+    384.17 and 2.00 terms above were mislabelled; CHANGELOG [2026.12.06]
+    has the correction.

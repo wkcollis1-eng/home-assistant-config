@@ -118,6 +118,138 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.06] - 2026-12-06
+
+### Filter counter set to 1,105.15 h: blower hours at any speed, unweighted (Bill) (`input_number.hvac_filter_runtime_hours`, `open_questions.yaml`, `docs/house.md`)
+
+Bill, 2026-12-06: "lets correct the counter and calcuation to reflect actual furnace on runtime
+and leave it at that. i will keep the 1000hr filter change. maybe just using the sem meter going
+forward is the best measurement."
+
+- **Written 2026-12-06 10:01:52 EST: 1,105.15 h** [D: 454.05 call hours 04-03..12-05 + 187.11 +
+  75.50 modelled recirc 05-23..07-12 + 388.49 blower hours outside calls 07-13..12-05]. The last
+  term is 624.77 - 236.28 [D: the deployed rule, per day the larger of call hours and blower
+  above 100 W, summed over 07-13..12-05, minus that span's call hours; `sem_furnace_power`
+  forward-filled, n=146 d]. Prior value 448.46 h, last changed 2026-12-06 04:58Z: the value to put
+  back. Tonight's 23:58 run adds 12-06 on top.
+- Low-speed hours count in full. Recirc ran at about 134 W against about 772 W at high speed [D:
+  band powers fitted in the entry below]; Bill declined an airflow weighting, and none was
+  applied. 262.61 h of the total is the model [D: 187.11 + 75.50], used outside its fitted
+  months (R11).
+- `binary_sensor.hvac_filter_change_alert` went on and `notify_filter_change_due` posted "Filter
+  has 1105 runtime hours. Time to replace!" at 15:01:52Z, bell only [M: /api/states and
+  persistent_notification/get]. The 1,000 h limit stays (Bill). After the change,
+  `input_button.reset_filter_runtime` zeroes the counter and stamps
+  `input_datetime.hvac_filter_last_changed`.
+- **Calculation: no code change.** The rule deployed today already counts the SEM. Over
+  07-13..12-05 it sums 624.77 h against 624.23 h of blower time above 100 W [D: same n=146 d];
+  the 0.54 h difference is days whose call hours ran above the measured blower. Call hours carry
+  the count alone only when the SEM is unavailable, where an SEM-only count would add 0.
+- **R13, the figures Bill read as overstated.** The 1,103 h sum below added low-speed hours to
+  call hours, and two of its labels were wrong:
+  - "384.17 h recirc 07-13..11-21" was the 100-300 W band, not all recirc. 382.15 h is recirc up
+    to 09-21 08:45 [M: 379.99 + 2.16, n=71 d], and 2.01 h is low speed beside heat calls
+    09-22..11-21 [M: 0.02 + 1.99, n=61 d].
+  - "2.00 h fan-only 11-22..12-05" was the 60 W band. At 100 W it is 0.91 h [M: n=14 d], beside
+    heat calls, with no day above 0.2 h. It is not fan-only.
+  - The rule takes the per-day larger value, not the sum. It drops low-speed time already inside
+    a call and keeps blower time above the calls: 6.33 h in 09-22..12-05 [D: 86.19 - 79.86]. Net
+    +2.32 h on the 1,102.83 h sum [D: 1,105.15 - 1,102.83]. The hours were not overstated; the
+    labels were.
+
+Script: `overlap.py` in the session scratchpad (not kept).
+
+### Filter counter: Bill's answers, and the recirc hours before 07-13 (`open_questions.yaml`, `docs/house.md`)
+
+Bill answered the 2026-12-06 question: the T6 Pro's fan was never on Circ or On, HA has the
+Ecobee install date, and the initial setup ran 15 min/hr recirc until it was turned off.
+
+- **Install date:** HA paired both Ecobees on 2026-05-23 at 19:17-19:20 EDT [M: device registry
+  and both homekit_controller config entries, `created_at`]. That is not June, Bill's
+  2026-10-02 answer. A thermostat has to be powered to pair, so it was installed that day or
+  earlier.
+- **06-27..07-12 was not unmeasured.** Only the InfluxDB power series is missing there; the
+  hourly `sem_furnace_energy` statistic runs through it (one 6 h hole). The entry below
+  says that span has "no instrument", and the question said "no power data". Both were wrong (R13).
+- **Recirc hours with no power series**, from low-speed hours = 6.022 − 0.260 × call hours per
+  day [D: least squares on n=68 measured days 07-13..09-20, residual sd 0.096 h/d]. Tested out of
+  sample by fitting on one half and scoring the other: total error +0.02 h on 190.72 h and
+  −0.68 h on 179.13 h measured [M, n=34 d each]. An energy-based estimator (day Wh against fitted
+  10.9 / 133.9 / 771.7 W band powers) did worse, +5.59 h and −4.15 h, so it is the cross-check,
+  not the figure.
+  - 05-23 19:20..06-26: 187.11 h [D]. No SEM existed, and these months are outside the fit (R11).
+    The 6.0 h/d ceiling would give 205.17 h [D].
+  - 06-27..07-12: 75.50 h [D]; the energy estimator gives 77.00 h for 06-27 12:00..07-12 [D].
+    07-02 and 07-03 had 8.93 and 9.76 call hours, above the fit's 7.77 h maximum (R11).
+- **Counter through 2026-12-05: about 1,103 h** [D: 454.05 calls + 187.11 + 75.50 + 384.17 +
+  2.00 low speed]. Not written (R12): it is past the unsourced 1,000 h limit, so writing it
+  turns on `binary_sensor.hvac_filter_change_alert`, and `notify_filter_change_due` posts a
+  persistent notification. Bill decides the value, or changes the filter and resets it.
+  - Superseded the same day: 1,105.15 h written at Bill's request (entry above), which also
+    corrects the 384.17 and 2.00 labels (R13).
+
+Scripts: `gap_est.py`, `ecobee_dates.py` in the session scratchpad (not kept).
+
+### Filter runtime counter counts the blower at any speed and no longer double-counts two-zone heat; counter value left for Bill (`packages/hvac_performance.yaml`, `entity_notes.yaml`, `docs/house.md`, `open_questions.yaml`)
+
+Bill: "MAC 2000, fix the counter and set the live counter to 454.05", then "should you also
+include any fan only runtime outside of a thermostat ac/haet call?" Yes, and it was the larger
+error.
+
+**Two defects in `accumulate_filter_runtime`, both measured:**
+- It added `hvac_total_heat_runtime_today`, which sums the 1F and 2F zone calls. With both zones
+  calling, the blower runs once and was counted twice: 23.96 h over 04-03..12-05 [D: 475.27 −
+  451.32 h, summed zones + AC against heat union + AC, long-term statistics, n=247 d].
+- It counted calls only. The main-floor Ecobee's Fan Min On Time (15 min/hr) ran the blower at
+  low speed for 384.17 h over 07-13..11-21 with no call [M: `sem_furnace_power` 100-300 W,
+  forward-filled InfluxDB, n=132 d], and none of it reached the counter.
+
+**Fix.** New `binary_sensor.hvac_filter_blower_running` (`sem_furnace_power` above 100 W) and
+`sensor.hvac_filter_blower_runtime_today` (history_stats since midnight). At 23:58 the counter
+adds the larger of (heat union + AC) and (blower at any speed). 100 W sits in the measured valley:
+low-speed dwell 381.14 h at 110-139 W, 0.92 h at 90-109 W, 2.29 h at 80-89 W, standby ~13 W [M,
+same window]. When the SEM is out the binary sensor reads unavailable, history_stats counts
+nothing, and the calls are the floor. `furnace_blower_running` (`packages/spc.yaml`) was not
+reused: its 300 W threshold hides low speed, and it reads a helper that sat at 0 W for a week.
+
+**Counter NOT written.** 454.05 h was the call-only estimate for 04-03..12-05 [D], and it omits
+the measured recirc. The measured floor through 12-05 is about 842 h [D: 454.05 + 384.17 + 2.18
++ 2.00]. Two spans have no instrument: 06-27..07-12, about 77 h [I: 15 d at 5.13 h/d; falsified
+if recirc was set after 06-27], and 04-03..06-26, 0 to 513 h [D: 85 d × 6.03 h/d]. The value
+waits on Bill's answer (`open_questions.yaml`, 2026-12-06). The live counter still reads 448.46 h.
+
+**Change interval, sources read:**
+- GeneralAire: "Replace Every 6-12 Months" for the 6FM2025 in a MAC 2000 [S: "MAC Air Cleaners"
+  brochure, GFI LIT# MAC, Last Updated 11-23, back page]. Identity checked (R16): Bill's part
+  number and cabinet are the ones on that page.
+- Walker, Faulkner, Dickerhoff, Turner, LBNL, ASHRAE Transactions 2013 (OSTI 1167440): loading
+  follows the air that has passed through the filter, "it is insufficient to look at time since
+  installation", and loading "varied more from house to house than by MERV rating" [S].
+- PNNL/DOE BASC "High-MERV Filters": every three months or sooner [S], for filters generally.
+- The 1,000 h limit in `binary_sensor.hvac_filter_change_alert` has no source (present since the
+  initial commit, 2026-01-23). Left unchanged.
+
+**R13:** the 2026-09-23 ~19:45 recirc-off time in the furnace-cycles entry is wrong; it was
+2026-09-21 08:45 [M]. Corrected beside the old text.
+
+**Gate** (config, deployed 2026-12-06), verdicts as printed:
+- Sandbox `C:\sandbox\filter_1206`: 1. SYNTAX PASS (parse-clean); 2. SEMANTIC 0 FAIL, 1 WARN,
+  2 INFO across 18 pipelines (entity-note-orphan `sensor.hvac_filter_blower_runtime_today`, not
+  in the registry until loaded); 2c 0 WARN.
+- Render test of old and new templates on live `/api/template`: 18/18 ok, FAILS: 0.
+- 3. check_config: `{'result': 'valid', 'errors': None, 'warnings': None}`.
+- 4. template, history_stats and automation reloads. 5. `binary_sensor.hvac_filter_blower_running`
+  off at 13.0 W, `sensor.hvac_filter_blower_runtime_today` 0.0, counter 448.46 h before and after.
+- H: ha_audit after the deploy: 0 FAIL, 0 WARN, 2 INFO. This entry's `open_questions.yaml`
+  entry adds one `open-question` WARN by design.
+- R3: 5,823 of 5,830 lines untouched; 47 of 48 automations, 26 of 26 sensors, 27 of 27 template
+  binary sensors and 100 of 100 template sensors structurally identical. R4: 9 occurrences of
+  `sensor.hvac_total_heat_runtime_today`, 4 in scope; the 5 others are untouched.
+
+**Open:** the counter value (above). Low-speed hours count the same as high-speed hours, which
+overstates loading per hour [I: airflow at low speed was not measured]. The blower's CFM, and so
+the filter's clean pressure drop in this system, are not known.
+
 ## [2026.12.05] - 2026-12-05
 
 ### R17: the other 39 provenance WARNs closed - 33 tagged in the text, 6 were the checker's own noise (docs, packages, root YAML + `scripts/check_provenance.py`)
@@ -8640,6 +8772,10 @@ prints text, with no HA entity and no CSV (R10: a derived view).
   The 449 'other' runs were ~7.5 min each, starting near :24 and :54 past the
   hour: Ecobee fan circulation. Bill turned it off on 2026-09-23 at ~19:45
   (ledger row above).
+  - **R13, 2026-12-06: the off time above is wrong.** Recirc stopped on **2026-09-21 at 08:45**
+    [M: `number.main_floor_fan_minimum_on_time` 15 -> 0 at that time; the `sem_furnace_power`
+    110-139 W band read 0.00 h on 09-22 and 09-23 with no data gaps]. Where 09-23 ~19:45 came
+    from was not traced. The ledger row's HIT is unaffected: its window opens 09-24.
 - **The heating CT signature has never been measured.** HomeKit has no heat call
   in 150 days of history, and the CT record only starts on 2026-06-27 [M].
 - **A figure is corrected (R13).** The gas step count quoted earlier this session

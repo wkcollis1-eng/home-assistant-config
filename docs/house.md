@@ -15,6 +15,24 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
 - Dehumidifier and computer on Kasa plugs
 - 16-CT SEM (Fusion Energy/Sense) whole-home monitor installed June 2026
 - Ecobee thermostats (replaced Honeywell T6 Pro, June 2026)
+  - HA paired both Ecobees on 2026-05-23 at 19:17-19:20 EDT [M: device registry, homekit_controller
+    config entries]; Bill (2026-12-06) takes HA's date. His 2026-10-02 answer was "june 2026".
+  - Main-floor Fan Min On Time was 15 min/hr from the initial setup (Bill, 2026-12-06) until
+    2026-09-21 08:45, then 0 [M: `number.main_floor_fan_minimum_on_time` 15 -> 0; `sem_furnace_power`
+    low-speed band 0.00 h on 09-22/23 with no gaps]. That recirc ran the blower at low speed (110-139 W)
+    about 6 h/day on no-call days [M, 07-13..09-21]. Upstairs was 0. The T6 Pro's fan was never on
+    Circ or On (Bill, 2026-12-06).
+- Air cleaner: GeneralAire MAC 2000 media cabinet (Bill, 2026-12-06), 20x25 media, rated 2000 CFM
+  [S: GeneralAire "MAC Air Cleaners" brochure, GFI LIT# MAC, Last Updated 11-23]
+  - Filter: GeneralAire RESERVEPro 6FM2025 (GFI #4551), 20x25x5 pleated, MERV 11 (Bill, 2026-12-06).
+    Maker's interval "Replace Every 6-12 Months" [S: same brochure, back page, Replacement Filter].
+    Clean-media pressure drop 0.11 / 0.14 / 0.17 in. w.c. at 1200 / 1400 / 1600 CFM [S: same
+    brochure, MAC 2000 table]; this blower's CFM has not been measured.
+  - Last changed 2026-04-03 [M: `input_datetime.hvac_filter_last_changed`]. Runtime is
+    counted by `accumulate_filter_runtime` (`packages/hvac_performance.yaml`), blower at any speed
+    since 2026-12-06.
+  - Counter set 2026-12-06 to 1,105.15 h, blower hours at any speed since 04-03, unweighted, part
+    modelled [D: CHANGELOG 2026.12.06]. Change limit stays 1,000 h (Bill, 2026-12-06).
 - Water: Connecticut Water, Baker Hill System (PWSID CT0429011), groundwater wells, chlorinated
   [S: 2025 Annual Water Quality Report pp.3,5,7]. All main-meter water passes through a 10" Big
   Blue filter, Pentek NCP-BB, just ahead of the softener, for chlorine and softener resin
