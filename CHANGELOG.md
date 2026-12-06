@@ -206,6 +206,32 @@ writer is `reset_monthly_hdd`'s closing month, which next writes June on 2027-07
 
 **Left open:** nothing in this entry.
 
+### Top-off charger view source brought UP to live (Rev 0.3; source only, live untouched)
+
+`dashboards/views/view-top-off-charger.yaml` had stayed at Rev 0.2 (2026-10-30)
+while the live view was edited in the UI after firmware V0.7/V0.8 (2026-11-23/24).
+On live:
+- the Session tiles, the Last 24 hours graphs and two Last session rows use the
+  `sensor.basement_top_off_charger_*_net` twins;
+- a Block Current net graph and a BMS cuts row were added;
+- the graphs show 0.5 h, and the idle-offset graph shows 1 h;
+- there is a Node Health section, and the header text cites V0.8.
+
+The audit's `dashboard-not-pasted` read that as the repo being ahead, once the
+refreshed mirror showed what is live. Bill asked to "update the top off charger
+dashboard". The live view was already the current one, so the source was brought up
+to it and nothing was pasted.
+
+**Verified:** the file parses equal to the live view, fetched fresh. All 75 original
+comment lines are kept in order, and 19 were added (a Rev 0.3 header note, the R13
+note, and per-section notes on what "raw" and "24 h" now mean). 284 of 317 original
+lines are byte-identical, and the diff touches only the intended spans [M, against
+the Rev 0.2 copy in the `C:\repos` clone]. R5: 52 entity ids, all live, 0 missing.
+
+**Left open:** nothing. Bill answered the same day: "The live toc dashboard should be
+kept." The raw (non-net) figures stay off the view; their history continues (V0.7
+kept the raw sensors).
+
 ### Battery bank monitor V1.34: the OLED image shifts by up to 2 px against burn-in (firmware only; Bill installs)
 
 - **Asked** (Bill): "If burn in is a concern , shift pixels ?", then "Yes build the shift".

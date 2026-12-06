@@ -7,6 +7,18 @@
 # time at voltage, tail, etc. make a comprehensive dashboard"): all 41 of the
 # charger's entities in /api/states [M, 2026-10-30] are on the view. The rev
 # 0.1 graphs are unchanged, in the Last 24 hours section.
+# Rev 0.3 (2026-12-05): brought UP TO the live view; nothing pasted. After
+# firmware V0.7/V0.8 (2026-11-23/24) added the *_net sensors, the live view
+# was edited in the UI and this file stayed at Rev 0.2. Changes, all from live:
+# the Session tiles, the Last 24 hours graphs and two Last session rows use
+# the *_net twins; a Block Current net graph and a BMS cuts row were added;
+# the Last 24 hours graphs (not State) and the idle-offset graph show 0.5 h
+# and 1 h; a Node Health section was added; the header text cites V0.8.
+# Where a comment below says "raw" or "24 h", it describes Rev 0.2. The net
+# figures are computed in the FIRMWARE tick (V0.7/V0.8), so point 3's
+# "nothing in HA computes" still holds. R13: on 2026-12-05 I first reported
+# this file as AHEAD of live, from ha_audit's dashboard-not-pasted wording;
+# it was behind.
 # -----------------------------------------------------------------------------
 # THE UNATTENDED MOMENT: Bill reads this view after a session he did not
 # watch to the end. Three things must be true then:
@@ -41,6 +53,9 @@ max_columns: 3
 icon: mdi:battery-charging
 path: top-off-charger
 title: Top-Off Charger
+# The UI stores this empty list on a sections view; kept so the file parses
+# equal to live.
+cards: []
 header:
   card:
     type: markdown
@@ -50,7 +65,7 @@ header:
     # is an ESP_LOGW in the firmware and reaches no entity.
     content: |
       # Top-Off Charger
-      **Start** only asks: a session starts only while *Start permitted* is on. If it does nothing, the reason is in the device log. DONE and FAULT stay latched until **Acknowledge**. The firmware's limits are placeholders until T11 (firmware header, V0.4): supervise every session.
+      **Start** only asks: a session starts only while *Start permitted* is on. If it does nothing, the reason is in the device log. DONE and FAULT stay latched until **Acknowledge**. Limits are set from sessions S1–S22 (firmware header, V0.8), except FW-13's switch-conducting floor, unproven until T15; T17 (an open with no reconnect pulse) has not run: supervise every session.
 
 sections:
   # ---------------------------------------------------------------------------
@@ -108,23 +123,32 @@ sections:
       - type: tile
         entity: sensor.top_off_charger_session_elapsed
         name: Elapsed
+      # Rev 0.3: the Charge and Tail tiles are the *_net twins (live).
       - type: tile
-        entity: sensor.top_off_charger_session_charge
-        name: Charge
+        entity: sensor.basement_top_off_charger_session_charge_net
+        name: Charge net
+        vertical: false
+        features_position: bottom
       # FW-14, report-only: nothing in the tick's decisions reads these.
       # Raw: the idle offset is NOT subtracted (header, point 3).
       - type: tile
-        entity: sensor.top_off_charger_charge_after_settle
-        name: Charge after settle
+        entity: sensor.basement_top_off_charger_charge_after_settle_net
+        name: Charge after settle net
+        vertical: false
+        features_position: bottom
       - type: tile
         entity: sensor.top_off_charger_session_idle_offset
         name: Idle offset (at Start)
       - type: tile
-        entity: sensor.top_off_charger_tail_window_mean
-        name: Tail window mean
+        entity: sensor.basement_top_off_charger_tail_window_mean_net
+        name: Tail window mean net
+        vertical: false
+        features_position: bottom
       - type: tile
-        entity: sensor.top_off_charger_tail_floor
-        name: Tail floor
+        entity: sensor.basement_top_off_charger_tail_floor_net
+        name: Tail floor net
+        vertical: false
+        features_position: bottom
   # ---------------------------------------------------------------------------
   - type: grid
     cards:
@@ -146,14 +170,17 @@ sections:
             name: Charge after settle
           - entity: sensor.top_off_charger_last_session_final_window_mean
             name: Final window mean
+          - entity: sensor.basement_top_off_charger_last_session_final_window_mean_net
           - entity: sensor.top_off_charger_last_session_tail_floor
             name: Tail floor
+          - entity: sensor.basement_top_off_charger_last_session_tail_floor_net
           - entity: sensor.top_off_charger_last_session_idle_offset
             name: Idle offset
       # FW-5: unknown unless the last session ended in a BMS trip.
       - type: entities
         title: BMS trip, the sample before the step
         entities:
+          - entity: sensor.basement_top_off_charger_bms_cuts
           - entity: sensor.top_off_charger_bms_trip_pre_step_vbus
             name: VBUS
           - entity: sensor.top_off_charger_bms_trip_pre_step_current
@@ -162,6 +189,8 @@ sections:
   # Full width, one above the other, all the same 24 h, so a session's state,
   # current, VBUS and tail line up in time. A session is capped at 8 h
   # [S: esphome/top-off-charger.yaml t_max_s 28800], so one fits with room.
+  # Rev 0.3: live shows the last 0.5 h on every graph here except State; the
+  # heading still reads 24 hours. A UI edit after Rev 0.2, kept as found.
   - type: grid
     column_span: 3
     cards:
@@ -178,24 +207,31 @@ sections:
         grid_options:
           columns: full
       - type: history-graph
-        title: Charge current (A)
-        hours_to_show: 24
+        title: Charge current net (A)
+        hours_to_show: 0.5
         entities:
-          - entity: sensor.top_off_charger_charge_current
-            name: Charge current
+          - entity: sensor.basement_top_off_charger_charge_current_net
+            name: Charge current net
         grid_options:
           columns: full
       - type: history-graph
-        title: Charge power (W)
-        hours_to_show: 24
+        title: Block Current net (A)
+        hours_to_show: 0.5
         entities:
-          - entity: sensor.top_off_charger_charge_power
-            name: Charge power
+          - entity: sensor.basement_top_off_charger_block_current_net
+        grid_options:
+          columns: full
+      - type: history-graph
+        title: Charge power net (W)
+        hours_to_show: 0.5
+        entities:
+          - entity: sensor.basement_top_off_charger_charge_power_net
+            name: Charge power net
         grid_options:
           columns: full
       - type: history-graph
         title: VBUS (V)
-        hours_to_show: 24
+        hours_to_show: 0.5
         entities:
           - entity: sensor.top_off_charger_vbus
             name: VBUS
@@ -203,7 +239,7 @@ sections:
           columns: full
       - type: history-graph
         title: Time at voltage (s)
-        hours_to_show: 24
+        hours_to_show: 0.5
         entities:
           - entity: sensor.top_off_charger_time_at_voltage
             name: Time at voltage
@@ -212,26 +248,26 @@ sections:
         grid_options:
           columns: full
       - type: history-graph
-        title: Session charge (Ah)
-        hours_to_show: 24
+        title: Session charge net(Ah)
+        hours_to_show: 0.5
         entities:
-          - entity: sensor.top_off_charger_session_charge
-            name: Charge
-          - entity: sensor.top_off_charger_charge_after_settle
-            name: Charge after settle
+          - entity: sensor.basement_top_off_charger_session_charge_net
+            name: Charge net
+          - entity: sensor.basement_top_off_charger_charge_after_settle_net
+            name: Charge after settle net
         grid_options:
           columns: full
       # One value per 10-minute window of time at voltage [S: firmware
       # tail_window_s 600]: 67 numbers among 104 recorder rows in the 40 h
       # from 2026-10-28 19:54 UTC [M, /api/history, 2026-10-30].
       - type: history-graph
-        title: Tail current, raw (A)
-        hours_to_show: 24
+        title: Tail current, net (A)
+        hours_to_show: 0.5
         entities:
-          - entity: sensor.top_off_charger_tail_window_mean
-            name: Tail window mean
-          - entity: sensor.top_off_charger_tail_floor
-            name: Tail floor
+          - entity: sensor.basement_top_off_charger_tail_window_mean_net
+            name: Tail window mean net
+          - entity: sensor.basement_top_off_charger_tail_floor_net
+            name: Tail floor net
         grid_options:
           columns: full
   # ---------------------------------------------------------------------------
@@ -291,8 +327,8 @@ sections:
           - entity: sensor.top_off_charger_ina228_die_temperature
             name: Die temperature
       - type: history-graph
-        title: Idle current offset, 24 h
-        hours_to_show: 24
+        title: Idle current offset, 1 h
+        hours_to_show: 1
         entities:
           - entity: sensor.top_off_charger_idle_current_offset
             name: Idle offset
@@ -315,3 +351,21 @@ sections:
             - button.top_off_charger_start
             - button.top_off_charger_stop
             - button.top_off_charger_acknowledge
+  # ---------------------------------------------------------------------------
+  # Rev 0.3, from live: the node's own ESPHome diagnostics.
+  - type: grid
+    cards:
+      - type: heading
+        heading: Node Health
+        heading_style: title
+      - type: entities
+        entities:
+          - entity: sensor.basement_top_off_charger_cpu_temperature
+          - entity: sensor.basement_top_off_charger_ip_address
+          - entity: sensor.top_off_charger_reset_reason
+          - entity: binary_sensor.basement_top_off_charger_status
+          - entity: sensor.basement_top_off_charger_wifi_signal
+          - entity: sensor.basement_top_off_charger_esphome_version
+          - entity: sensor.basement_top_off_charger_free_heap
+          - entity: sensor.basement_top_off_charger_loop_time
+          - entity: sensor.top_off_charger_uptime

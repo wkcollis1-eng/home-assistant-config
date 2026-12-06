@@ -7316,7 +7316,7 @@ views:
         text_only: true
         content: |
           # Top-Off Charger
-          **Start** only asks: a session starts only while *Start permitted* is on. If it does nothing, the reason is in the device log. DONE and FAULT stay latched until **Acknowledge**. The firmware's limits are placeholders until T11 (firmware header, V0.4): supervise every session.
+          **Start** only asks: a session starts only while *Start permitted* is on. If it does nothing, the reason is in the device log. DONE and FAULT stay latched until **Acknowledge**. Limits are set from sessions S1–S22 (firmware header, V0.8), except FW-13's switch-conducting floor, unproven until T15; T17 (an open with no reconnect pulse) has not run: supervise every session.
     sections:
       - type: grid
         cards:
@@ -7366,20 +7366,28 @@ views:
             entity: sensor.top_off_charger_session_elapsed
             name: Elapsed
           - type: tile
-            entity: sensor.top_off_charger_session_charge
-            name: Charge
+            entity: sensor.basement_top_off_charger_session_charge_net
+            name: Charge net
+            vertical: false
+            features_position: bottom
           - type: tile
-            entity: sensor.top_off_charger_charge_after_settle
-            name: Charge after settle
+            entity: sensor.basement_top_off_charger_charge_after_settle_net
+            name: Charge after settle net
+            vertical: false
+            features_position: bottom
           - type: tile
             entity: sensor.top_off_charger_session_idle_offset
             name: Idle offset (at Start)
           - type: tile
-            entity: sensor.top_off_charger_tail_window_mean
-            name: Tail window mean
+            entity: sensor.basement_top_off_charger_tail_window_mean_net
+            name: Tail window mean net
+            vertical: false
+            features_position: bottom
           - type: tile
-            entity: sensor.top_off_charger_tail_floor
-            name: Tail floor
+            entity: sensor.basement_top_off_charger_tail_floor_net
+            name: Tail floor net
+            vertical: false
+            features_position: bottom
       - type: grid
         cards:
           - type: heading
@@ -7398,13 +7406,16 @@ views:
                 name: Charge after settle
               - entity: sensor.top_off_charger_last_session_final_window_mean
                 name: Final window mean
+              - entity: sensor.basement_top_off_charger_last_session_final_window_mean_net
               - entity: sensor.top_off_charger_last_session_tail_floor
                 name: Tail floor
+              - entity: sensor.basement_top_off_charger_last_session_tail_floor_net
               - entity: sensor.top_off_charger_last_session_idle_offset
                 name: Idle offset
           - type: entities
             title: BMS trip, the sample before the step
             entities:
+              - entity: sensor.basement_top_off_charger_bms_cuts
               - entity: sensor.top_off_charger_bms_trip_pre_step_vbus
                 name: VBUS
               - entity: sensor.top_off_charger_bms_trip_pre_step_current
@@ -7428,17 +7439,24 @@ views:
             grid_options:
               columns: full
             entities:
-              - entity: sensor.top_off_charger_charge_current
-                name: Charge current
-            title: Charge current (A)
+              - entity: sensor.basement_top_off_charger_charge_current_net
+                name: Charge current net
+            title: Charge current net (A)
             hours_to_show: 0.5
           - type: history-graph
             grid_options:
               columns: full
             entities:
-              - entity: sensor.top_off_charger_charge_power
-                name: Charge power
-            title: Charge power (W)
+              - entity: sensor.basement_top_off_charger_block_current_net
+            title: Block Current net (A)
+            hours_to_show: 0.5
+          - type: history-graph
+            grid_options:
+              columns: full
+            entities:
+              - entity: sensor.basement_top_off_charger_charge_power_net
+                name: Charge power net
+            title: Charge power net (W)
             hours_to_show: 0.5
           - type: history-graph
             grid_options:
@@ -7462,21 +7480,21 @@ views:
             grid_options:
               columns: full
             entities:
-              - entity: sensor.top_off_charger_session_charge
-                name: Charge
-              - entity: sensor.top_off_charger_charge_after_settle
-                name: Charge after settle
-            title: Session charge (Ah)
+              - entity: sensor.basement_top_off_charger_session_charge_net
+                name: Charge net
+              - entity: sensor.basement_top_off_charger_charge_after_settle_net
+                name: Charge after settle net
+            title: Session charge net(Ah)
             hours_to_show: 0.5
           - type: history-graph
             grid_options:
               columns: full
             entities:
-              - entity: sensor.top_off_charger_tail_window_mean
-                name: Tail window mean
-              - entity: sensor.top_off_charger_tail_floor
-                name: Tail floor
-            title: Tail current, raw (A)
+              - entity: sensor.basement_top_off_charger_tail_window_mean_net
+                name: Tail window mean net
+              - entity: sensor.basement_top_off_charger_tail_floor_net
+                name: Tail floor net
+            title: Tail current, net (A)
             hours_to_show: 0.5
       - type: grid
         cards:
@@ -7527,8 +7545,8 @@ views:
               - entity: sensor.top_off_charger_ina228_die_temperature
                 name: Die temperature
           - type: history-graph
-            title: Idle current offset, 24 h
-            hours_to_show: 24
+            title: Idle current offset, 1 h
+            hours_to_show: 1
             entities:
               - entity: sensor.top_off_charger_idle_current_offset
                 name: Idle offset
