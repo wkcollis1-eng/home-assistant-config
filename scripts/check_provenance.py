@@ -12,28 +12,40 @@ those are [M] values, and a gate that fires on them trains you to skim.
 
 Exit 0 clean, 1 if anything fired.
 """
-import re, subprocess, sys, pathlib
+
+import re
+import subprocess
+import sys
+import pathlib
+
 NL = chr(10)
 
-try: sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-except Exception: pass
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
 
-MULT = re.compile(r'(?<![\w.])(\d{1,2}(?:\.\d+)?)\s*[x×](?![\w\d])')
-CMP  = re.compile(r'\b(up|down|vs\.?|versus|better|worse|improv\w*|gain\w*|lost|loss|'
-                  r'rose|fell|rise|fall\w*|higher|lower|beat\w*|against)\b', re.I)
-PCT  = re.compile(r'(?<![\w.])\d+\.?\d*\s*%')
+MULT = re.compile(r"(?<![\w.])(\d{1,2}(?:\.\d+)?)\s*[x×](?![\w\d])")
+CMP = re.compile(
+    r"\b(up|down|vs\.?|versus|better|worse|improv\w*|gain\w*|lost|loss|"
+    r"rose|fell|rise|fall\w*|higher|lower|beat\w*|against)\b",
+    re.I,
+)
+PCT = re.compile(r"(?<![\w.])\d+\.?\d*\s*%")
 EVIDENCE = re.compile(
-    r'\bn\s*=|\bN\s*=|\bz\s*=|\bP\s*[=<(]|\bp\s*[=<]|\bchi|\bsd\b|\bCI\b'
-    r'|\d+\s*/\s*\d+|\bof\s+[\d,]|\bin\s+[\d,]|\bover\s+[\d,]'
-    r'|\bframes\b|\bslots\b|\bsamples\b|\bgaps\b|\bmin\b|\bhours?\b'
+    r"\bn\s*=|\bN\s*=|\bz\s*=|\bP\s*[=<(]|\bp\s*[=<]|\bchi|\bsd\b|\bCI\b"
+    r"|\d+\s*/\s*\d+|\bof\s+[\d,]|\bin\s+[\d,]|\bover\s+[\d,]"
+    r"|\bframes\b|\bslots\b|\bsamples\b|\bgaps\b|\bmin\b|\bhours?\b"
     # R15 tag, bare or long form: [D], [D: formula], [M, source], [S; doc],
     # [D from M]. Was bare-only until 2026-10-11, which false-WARNed a line whose
     # only evidence was a long-form tag (hit on a new CHANGELOG line). Long form is
     # 557 of 967 tags in CHANGELOG.md + docs/baselines.md, but 0 of the 37 WARNs
     # then standing in the corpus were of that kind [M] - other evidence or none.
-    r'|\[[MSDI](?:[\]:,;]| [^\]\n]*\])')
-SKIP = re.compile(r'^\s*[-=!#*_]{3,}\s*$|^\s*$')
-WATCH = ('.md', '.yaml', '.yml')
+    r"|\[[MSDI](?:[\]:,;]| [^\]\n]*\])"
+)
+SKIP = re.compile(r"^\s*[-=!#*_]{3,}\s*$|^\s*$")
+WATCH = (".md", ".yaml", ".yml")
+
 
 def added_lines():
     # GIT ON H: IS PATHOLOGICAL. Measured 2026-08-25 over the Samba share: a
@@ -44,45 +56,71 @@ def added_lines():
     # mechanised rules) with a gate that never ran in the environment it was
     # written for. Fail fast and name the mode that does work, rather than
     # hanging until somebody kills it.
-    GITFREE = 'python scripts/check_provenance.py --all <edited files>'
+    GITFREE = "python scripts/check_provenance.py --all <edited files>"
     try:
-        out = subprocess.run(['git', '-c', 'safe.directory=*', 'diff', '-U0', 'HEAD', '--'],
-                             capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', timeout=30).stdout
+        out = subprocess.run(
+            ["git", "-c", "safe.directory=*", "diff", "-U0", "HEAD", "--"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        ).stdout
     except (subprocess.TimeoutExpired, OSError) as exc:
         sys.stderr.write(
-            'check_provenance: git diff did not complete (%s).%s'
-            '  Expected on H: over Samba. Use the git-free mode:%s'
-            '      %s%s' % (type(exc).__name__, NL, NL, GITFREE, NL))
+            "check_provenance: git diff did not complete (%s).%s"
+            "  Expected on H: over Samba. Use the git-free mode:%s"
+            "      %s%s" % (type(exc).__name__, NL, NL, GITFREE, NL)
+        )
         sys.exit(2)
     path, ln, rows = None, 0, []
     for line in out.splitlines():
-        if line.startswith('+++ b/'): path = line[6:]; continue
-        m = re.match(r'@@ -\d+(?:,\d+)? \+(\d+)', line)
-        if m: ln = int(m.group(1)); continue
-        if line.startswith('+') and not line.startswith('+++'):
-            if path and path.endswith(WATCH): rows.append((path, ln, line[1:]))
+        if line.startswith("+++ b/"):
+            path = line[6:]
+            continue
+        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)", line)
+        if m:
+            ln = int(m.group(1))
+            continue
+        if line.startswith("+") and not line.startswith("+++"):
+            if path and path.endswith(WATCH):
+                rows.append((path, ln, line[1:]))
             ln += 1
     return rows
+
 
 def check(rows):
     hits = []
     for path, ln, text in rows:
-        if SKIP.match(text) or EVIDENCE.search(text): continue
+        if SKIP.match(text) or EVIDENCE.search(text):
+            continue
         why = None
-        if MULT.search(text): why = "multiplier with no n / test / tag"
-        elif PCT.search(text) and CMP.search(text): why = "comparative % with no n / test / tag"
-        if why: hits.append((path, ln, why, text.strip()[:90]))
+        if MULT.search(text):
+            why = "multiplier with no n / test / tag"
+        elif PCT.search(text) and CMP.search(text):
+            why = "comparative % with no n / test / tag"
+        if why:
+            hits.append((path, ln, why, text.strip()[:90]))
     return hits
 
-if __name__ == '__main__':
-    if '--all' in sys.argv:
-        fs = [a for a in sys.argv[1:] if a != '--all']
-        rows = [(f, i, t) for f in fs for i, t in enumerate(
-            pathlib.Path(f).read_text(encoding='utf-8', errors='replace').splitlines(), 1)]
+
+if __name__ == "__main__":
+    if "--all" in sys.argv:
+        fs = [a for a in sys.argv[1:] if a != "--all"]
+        rows = [
+            (f, i, t)
+            for f in fs
+            for i, t in enumerate(
+                pathlib.Path(f)
+                .read_text(encoding="utf-8", errors="replace")
+                .splitlines(),
+                1,
+            )
+        ]
     else:
         rows = added_lines()
     hits = check(rows)
-    for p, i, why, t in hits: print(f"WARN provenance {p}:{i}  {why}:  {t}")
+    for p, i, why, t in hits:
+        print(f"WARN provenance {p}:{i}  {why}:  {t}")
     print(f"{len(hits)} WARN   [R17 - no naked ratios; an R15 tag satisfies it]")
     sys.exit(1 if hits else 0)
