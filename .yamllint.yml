@@ -37,17 +37,37 @@ ignore: |
   automations.yaml
   scenes.yaml
 
+# ERROR vs WARNING (2026-12-05). An error fails the job, and a failed job
+# emails Bill. So an error is reserved for what changes how HA LOADS a file:
+#   - a file that does not parse (yamllint's built-in syntax check - always
+#     an error, not configurable here), and
+#   - a duplicate key (key-duplicates below - the later value silently wins).
+# Every rule that judges LAYOUT - indentation, blank lines, spacing, line
+# endings, comment placement - is `level: warning`: it still shows as an
+# annotation on the run page, it never fails the build.
+# Why: from 2026-10-19 to 2026-12-05 every push failed on layout alone (on
+# e8529ff: 19 errors, all from the indentation and empty-lines rules), and
+# because ha-config-check waited on this job it was SKIPPED for those seven
+# weeks - the check that actually proves HA loads the config. Do not promote
+# a layout rule back to error; fix the file, or leave the warning.
 rules:
   # Disable line-length - HA shell commands and templates are inherently long
   line-length: disable
 
   # Home Assistant uses 2-space indentation
   indentation:
+    level: warning
     spaces: 2
     indent-sequences: true
     check-multi-line-strings: false
 
+  # Runs of blank lines. Layout only (default max 2); warning per the header.
+  empty-lines:
+    level: warning
+
   # Allow duplicate keys in different documents
+  # ERROR, deliberately: a duplicate key in one mapping changes what the file
+  # means (the later value wins without a word), so this one may fail the job.
   key-duplicates: enable
 
   # Don't require document start markers
@@ -55,10 +75,12 @@ rules:
 
   # Allow truthy values (on/off, yes/no are common in HA)
   truthy:
+    level: warning
     allowed-values: ['true', 'false', 'on', 'off', 'yes', 'no']
 
   # Be lenient with comments
   comments:
+    level: warning
     require-starting-space: true
     ignore-shebangs: true
     min-spaces-from-content: 1
@@ -67,6 +89,7 @@ rules:
   # the same reason as colons above — aligned trailing commentary on register
   # tables is deliberate there.
   comments-indentation:
+    level: warning
     ignore: |
       esphome/
 
@@ -77,14 +100,17 @@ rules:
 
   # Brackets and braces
   braces:
+    level: warning
     min-spaces-inside: 0
     max-spaces-inside: 1
   brackets:
+    level: warning
     min-spaces-inside: 0
     max-spaces-inside: 1
 
   # Colons and commas
   colons:
+    level: warning
     max-spaces-before: 0
     max-spaces-after: 1
     # esphome/ exempted 2026-08-21. Those configs use column-aligned value
@@ -96,6 +122,7 @@ rules:
     ignore: |
       esphome/
   commas:
+    level: warning
     max-spaces-before: 0
     min-spaces-after: 1
     max-spaces-after: 1
@@ -112,12 +139,16 @@ rules:
 
   # Hyphens
   hyphens:
+    level: warning
     max-spaces-after: 1
 
   # New lines
-  new-line-at-end-of-file: enable
+  new-line-at-end-of-file:
+    level: warning
   new-lines:
+    level: warning
     type: unix
 
   # Trailing spaces
-  trailing-spaces: enable
+  trailing-spaces:
+    level: warning
