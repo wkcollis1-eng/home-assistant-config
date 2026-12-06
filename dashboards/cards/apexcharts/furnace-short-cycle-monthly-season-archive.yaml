@@ -7,23 +7,33 @@
 # "No data") instead of a fabricated bar. Before the fix, a hardcoded 10.0/1.5
 # fallback upstream made empty months look like a real, healthy reading - see
 # CHANGELOG.md 2026-09-14.
+# 2026-12-05 (R13): the gap above never rendered - nor did anything else. This
+# card used a category x-axis with x = 0..11, but apexcharts-card 2.2.3 overwrites
+# xaxis min/max with the graph span (default 24h) on every update, so all 12
+# points sat in 1970 and every copy drew an empty chart with epoch ticks [M,
+# headless render]. Now a calendar-year axis (span.start year, offset -15d),
+# each slot on the 1st of its month, series type column. See CHANGELOG 2026-12-05.
 type: custom:apexcharts-card
 header:
   title: Short-cycle % — monthly season archive
   show: true
   show_states: false
+graph_span: 1y
+span:
+  start: year
+  offset: -15d
 yaxis:
-  - id: main
-    min: 0
-    max: 100
-    decimals: 1
-    apex_config:
-      tickAmount: 4
-      labels:
-        formatter: |
-          EVAL:function(val) { return val + '%'; }
-      title:
-        text: '% days below 8 min'
+- id: main
+  min: 0
+  max: 100
+  decimals: 1
+  apex_config:
+    tickAmount: 4
+    labels:
+      formatter: |
+        EVAL:function(val) { return val + '%'; }
+    title:
+      text: '% days below 8 min'
 apex_config:
   chart:
     type: bar
@@ -33,32 +43,20 @@ apex_config:
       columnWidth: 55%
       borderRadius: 3
   xaxis:
-    type: category
-    categories:
-      - Jan
-      - Feb
-      - Mar
-      - Apr
-      - May
-      - Jun
-      - Jul
-      - Aug
-      - Sep
-      - Oct
-      - Nov
-      - Dec
+    labels:
+      format: MMM
   annotations:
     yaxis:
-      - 'y': 50
-        borderColor: '#BA7517'
-        strokeDashArray: 3
-        label:
-          text: 50%
-          position: right
-          style:
-            color: '#BA7517'
-            background: transparent
-            fontSize: 11px
+    - 'y': 50
+      borderColor: '#BA7517'
+      strokeDashArray: 3
+      label:
+        text: 50%
+        position: right
+        style:
+          color: '#BA7517'
+          background: transparent
+          fontSize: 11px
   legend:
     show: false
   tooltip:
@@ -67,17 +65,24 @@ apex_config:
         EVAL:function(val) {
           return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data';
         }
+    x:
+      format: MMM
 series:
-  - name: Short-cycle %
-    entity: input_number.furnace_short_cycle_archive_jan
-    color: '#E24B4A'
-    yaxis_id: main
-    data_generator: |
-      const months = ['jan','feb','mar','apr','may','jun',
-                      'jul','aug','sep','oct','nov','dec'];
-      return months.map((m, i) => {
-        const raw = parseFloat(
-          hass.states[`input_number.furnace_short_cycle_archive_${m}`]?.state
-        );
-        return [i, (raw > 0) ? raw : null];
-      });
+- name: Short-cycle %
+  entity: input_number.furnace_short_cycle_archive_jan
+  color: '#E24B4A'
+  yaxis_id: main
+  data_generator: |
+    const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
+    const months = ['jan','feb','mar','apr','may','jun',
+                    'jul','aug','sep','oct','nov','dec'];
+    return months.map((m, i) => {
+      const raw = parseFloat(
+        hass.states[`input_number.furnace_short_cycle_archive_${m}`]?.state
+      );
+      return [at(i), (raw > 0) ? raw : null];
+    });
+  type: column
+  extend_to: false
+  show:
+    legend_value: false

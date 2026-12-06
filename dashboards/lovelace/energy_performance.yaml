@@ -1326,20 +1326,8 @@ views:
                 formatter: |
                   EVAL:function(val) { return (val !== null && val > 0) ? val.toFixed(1) : '—'; }
               xaxis:
-                type: category
-                categories:
-                  - Jan
-                  - Feb
-                  - Mar
-                  - Apr
-                  - May
-                  - Jun
-                  - Jul
-                  - Aug
-                  - Sep
-                  - Oct
-                  - Nov
-                  - Dec
+                labels:
+                  format: MMM
               yaxis:
                 min: 0
                 max: 20
@@ -1353,7 +1341,7 @@ views:
                     strokeDashArray: 4
                     label:
                       text: 8 min threshold
-                      position: left
+                      position: right
                       offsetX: 8
                       style:
                         color: '#E24B4A'
@@ -1373,20 +1361,36 @@ views:
                       if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
                       return val.toFixed(1) + ' min/cycle';
                     }
+                x:
+                  format: MMM
             series:
               - name: Mean min/cycle
                 entity: input_number.furnace_mpc_archive_jan
                 data_generator: |
+                  const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
                   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-                  return months.map((m, i) => [i, parseFloat(hass.states[`input_number.furnace_mpc_archive_${m}`]?.state) || null]);
+                  return months.map((m, i) => [at(i), parseFloat(hass.states[`input_number.furnace_mpc_archive_${m}`]?.state) || null]);
+                type: column
+                extend_to: false
+                show:
+                  legend_value: false
+                  datalabels: true
               - name: σ
                 entity: input_number.furnace_mpc_sigma_archive_jan
                 type: line
                 curve: smooth
                 stroke_width: 2
                 data_generator: |
+                  const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
                   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-                  return months.map((m, i) => [i, parseFloat(hass.states[`input_number.furnace_mpc_sigma_archive_${m}`]?.state) || null]);
+                  return months.map((m, i) => [at(i), parseFloat(hass.states[`input_number.furnace_mpc_sigma_archive_${m}`]?.state) || null]);
+                extend_to: false
+                show:
+                  legend_value: false
+            graph_span: 1y
+            span:
+              start: year
+              offset: -15d
           - type: custom:apexcharts-card
             header:
               title: Short-Cycle % — Monthly Archive
@@ -1401,20 +1405,8 @@ views:
                   columnWidth: 55%
                   borderRadius: 3
               xaxis:
-                type: category
-                categories:
-                  - Jan
-                  - Feb
-                  - Mar
-                  - Apr
-                  - May
-                  - Jun
-                  - Jul
-                  - Aug
-                  - Sep
-                  - Oct
-                  - Nov
-                  - Dec
+                labels:
+                  format: MMM
               yaxis:
                 min: 0
                 max: 100
@@ -1443,12 +1435,23 @@ views:
                 'y':
                   formatter: |
                     EVAL:function(val) { return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data'; }
+                x:
+                  format: MMM
             series:
               - name: Short-cycle %
                 entity: input_number.furnace_short_cycle_archive_jan
                 data_generator: |
+                  const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
                   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-                  return months.map((m, i) => [i, parseFloat(hass.states[`input_number.furnace_short_cycle_archive_${m}`]?.state) || null]);
+                  return months.map((m, i) => [at(i), parseFloat(hass.states[`input_number.furnace_short_cycle_archive_${m}`]?.state) || null]);
+                type: column
+                extend_to: false
+                show:
+                  legend_value: false
+            graph_span: 1y
+            span:
+              start: year
+              offset: -15d
       - type: grid
         column_span: 2
         cards:

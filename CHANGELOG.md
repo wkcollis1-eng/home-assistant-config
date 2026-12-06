@@ -120,6 +120,92 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### Furnace monthly season archive charts never drew anything: x-axis rebuilt (applied live)
+
+Bill: "the furnace monthly seasonal archive graph is not correct." All six live
+copies (min/cycle and short-cycle %, on HVAC Diagnostics, Heating HVAC
+Diagnostics and Energy Performance > Monthly) rendered an EMPTY chart with
+epoch-millisecond x ticks [M, headless render of the live views, apexcharts-card
+2.2.3]. Cause [S: deployed `www/community/apexcharts-card/apexcharts-card.js`
+2.2.3]: on every update the card sets `xaxis = {min: spanStart, max: spanEnd}`
+unless a brush is configured. These cards used `xaxis.type: category` with
+`data_generator` points at x = 0..11 and the default 24 h span, so every point
+sat in January 1970, outside the axis. The series also defaulted to `line`;
+`apex_config.chart.type: bar` had no effect. R13: the 2026-09-14 entry below
+(and the snippet's header) said empty months "render as a gap"; nothing had
+ever rendered, and none of those gates could see a dashboard.
+
+**Fix (all 4 distinct configs, same edit):** `graph_span: 1y`, `span: {start:
+year, offset: -15d}`, `xaxis.labels.format: MMM` instead of the category axis,
+each slot on the 1st of its month (year taken from `end`, since the offset puts
+`start` in the previous December), first series `type: column`, `extend_to:
+false`, `show.legend_value: false` (the legend read "N/A"), `show.datalabels`
+on the min/cycle bar (the card gates labels per series, so `dataLabels.enabled`
+never showed them), and the Energy Performance threshold label moved left ->
+right (it sat on the y-axis title). Accepted: a trailing "Jan" tick past Dec.
+Blanking it with `labels.formatter` made ApexCharts drop the month timescale
+for 4 numeric ticks [M].
+
+**Verified (R2/R7, both directions):** the original and fixed configs were mounted
+in the live frontend (`createCardElement`, real `hass`). Original: 0 bars, epoch
+ticks. Fixed: 12 bars, Jan..Dec ticks, and every plotted value equal to its
+helper (mean Jun/Jul/Aug 10.0, Oct 14.9, Nov 14.4; sigma 1.5/1.5/1.5, 5.7, 2.1;
+0 -> gap) [M]. R3: `energy-performance-monthly.yaml` has 2 cards replaced,
+292 of 438 original lines byte-identical outside them, and the parsed document
+equal after the reverse edit. The snippet's 9 header comment lines are
+byte-identical. New snippet `furnace-mpc-monthly-season-archive.yaml` carries
+the Diagnostics-view min/cycle card.
+
+**Found, NOT changed (R12, asked):** `input_number.furnace_mpc_archive_{jun,jul,aug}`
+= 10.0 and `furnace_mpc_sigma_archive_{jun,jul,aug}` = 1.5 are the pre-09-14
+fallback literals. The 09-14 fix stopped new ones but left these. The furnace ran
+0 cycles and 0 h on every day of Jun-Sep 2026 [M, recorder hourly stats for
+`sensor.hvac_furnace_cycles_today` / `_runtime_today`, n = 3,667 rows each,
+2026-05-01..09-30, local 00:00 bucket dropped]. Now that the chart draws, those
+months show as fabricated 10.0 bars until they are zeroed.
+
+**Limits (R11):** each archived bar is the 7-day mean/sigma/short-cycle % at
+month close (`*_7d` sensors), not the month's mean. Short-cycle % uses 0 for both
+"no data" and a real 0 %, so Oct/Nov (furnace ran, 0 short-cycle days) render
+as gaps, the same as empty months. That convention lives in the data (R9) and
+was not special-cased in the card.
+
+**Applied live** on Bill's written go-ahead ("I authorize you to update the
+dashboard"): websocket `lovelace/config/save`, which is the UI Save button's own
+path, with no `.storage` file edit. The default dashboard got 4 cards swapped and
+`energy-performance` got 2. The script swaps only a dict exactly equal to a tested
+original, and aborts if the counts differ. It checked that reversing the swap
+restores the snapshot. The read-back after the save equals the intended config.
+Rollback: `C:\sandbox\archive_chart_1205\snap\{lovelace,energy-performance}_20261205-202602.json`.
+A post-save render of all 3 views showed the fixed charts [M].
+`export_dashboards.py` re-run. Both changed mirrors parse equal to
+snapshot + swap, and 17 of 20 views are unchanged (the 3 that differ hold the cards).
+
+**Unmasked by the re-export, not caused by it:** `dashboard-not-pasted` WARN (audit 0 -> 1).
+`dashboards/views/view-top-off-charger.yaml` shows 6 sensors that the live "Top-Off
+Charger" view does not: `charge_after_settle`, `charge_current`, `charge_power`,
+`session_charge`, `tail_floor`, `tail_window_mean`. All 6 are live entities with
+current states [M, `/api/states`]. The pre-save snapshot also lacks them, and this
+save left that view byte-identical. So the mirror on disk before this run held 6
+sensors that live did not. When that happened is unknown, because git over Samba
+timed out. Not fixed and not re-baselined: the view is Bill's to paste.
+
+**Correction, same day (R13): the paragraph above has it backwards.** A structural
+diff showed the LIVE view is the newer one. After firmware V0.7/V0.8 it uses the
+`*_net` twins, and its header cites V0.8 where the repo copy cites V0.4. The old
+mirror predated that UI edit. Pasting the repo copy would have rolled the view back.
+See the top-off entry below.
+
+**Summer months zeroed** (Bill: "Yes correct the summer months"). At 20:43:47,
+`input_number.set_value` set `furnace_mpc_archive_{jun,jul,aug}` from 10.0 to 0 and
+`furnace_mpc_sigma_archive_{jun,jul,aug}` from 1.5 to 0. The script refused to write
+unless each helper held its expected placeholder value. Read-back: all 0 [M].
+Rollback: `C:\sandbox\archive_chart_1205\snap\helpers_20261205-204347.json`. These
+helpers have no `initial:` and `min: 0`, so the zeros survive a restart. Their only
+writer is `reset_monthly_hdd`'s closing month, which next writes June on 2027-07-01.
+
+**Left open:** nothing in this entry.
+
 ### Battery bank monitor V1.34: the OLED image shifts by up to 2 px against burn-in (firmware only; Bill installs)
 
 - **Asked** (Bill): "If burn in is a concern , shift pixels ?", then "Yes build the shift".

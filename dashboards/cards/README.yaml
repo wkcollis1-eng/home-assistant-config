@@ -47,6 +47,10 @@
 #                                   sensor.hvac_furnace_short_cycle_pct_7d,
 #                                   archived at month-end; empty months render
 #                                   as a gap, not a bar (2026-09-14 fix)
+# furnace-mpc-monthly-season-archive.yaml - 12-month bar of furnace min/cycle
+#                                   mean (7d at month close) + sigma line. Both
+#                                   archive charts drew nothing until the
+#                                   2026-12-05 calendar-year axis fix
 # gas-heating-cost-season.yaml    - Cumulative gas heating $, this season vs
 #                                   last, on a fixed Jul-Jun axis (2026-09-23
 #                                   fix: window was "13 months to now")

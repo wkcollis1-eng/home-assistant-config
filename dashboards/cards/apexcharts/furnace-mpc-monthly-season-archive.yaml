@@ -1,0 +1,113 @@
+# Furnace min/cycle — Monthly Season Archive (mean bar + sigma line)
+# Dashboards: HVAC Diagnostics, Heating HVAC Diagnostics (identical copies).
+# Archived by packages/hvac_performance.yaml reset_monthly_hdd at 00:01 on the 1st
+# from sensor.hvac_furnace_cycle_mean_7d / _sigma_7d: each bar is the LAST 7 DAYS
+# of the closing month, not the month mean. 0 = no data -> gap.
+# 2026-12-05: x-axis rebuilt; the category-axis version never drew (see
+# furnace-short-cycle-monthly-season-archive.yaml and CHANGELOG 2026-12-05).
+type: custom:apexcharts-card
+header:
+  title: Furnace min/cycle — monthly season archive
+  show: true
+  show_states: false
+graph_span: 1y
+span:
+  start: year
+  offset: -15d
+yaxis:
+- id: main
+  min: 0
+  max: 20
+  decimals: 1
+  apex_config:
+    tickAmount: 4
+    title:
+      text: min/cycle
+apex_config:
+  chart:
+    type: bar
+    height: 240
+  plotOptions:
+    bar:
+      columnWidth: 55%
+      borderRadius: 3
+      dataLabels:
+        position: top
+  dataLabels:
+    enabled: true
+    offsetY: -18
+    style:
+      fontSize: 11px
+    formatter: |
+      EVAL:function(val) {
+        return (val !== null && val > 0) ? val.toFixed(1) : '—';
+      }
+  xaxis:
+    labels:
+      format: MMM
+  annotations:
+    yaxis:
+    - 'y': 8
+      borderColor: '#E24B4A'
+      strokeDashArray: 4
+      label:
+        text: 8 min threshold
+        position: right
+        offsetX: 8
+        style:
+          color: '#E24B4A'
+          background: transparent
+          fontSize: 11px
+  legend:
+    show: true
+    position: top
+  tooltip:
+    'y':
+      formatter: |
+        EVAL:function(val, opts) {
+          if (val === null || val === 0) return 'No data';
+          if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
+          return val.toFixed(1) + ' min/cycle';
+        }
+    x:
+      format: MMM
+series:
+- name: Mean min/cycle
+  entity: input_number.furnace_mpc_archive_jan
+  color: '#FF8C00'
+  yaxis_id: main
+  data_generator: |
+    const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
+    const months = ['jan','feb','mar','apr','may','jun',
+                    'jul','aug','sep','oct','nov','dec'];
+    return months.map((m, i) => {
+      const raw = parseFloat(
+        hass.states[`input_number.furnace_mpc_archive_${m}`]?.state
+      );
+      return [at(i), (raw > 0) ? raw : null];
+    });
+  type: column
+  extend_to: false
+  show:
+    legend_value: false
+    datalabels: true
+- name: σ
+  entity: input_number.furnace_mpc_sigma_archive_jan
+  type: line
+  curve: smooth
+  stroke_width: 2
+  color: '#B4B2A9'
+  yaxis_id: main
+  data_generator: |
+    const at = (i) => new Date(new Date(end).getFullYear(), i, 1).getTime();
+    const months = ['jan','feb','mar','apr','may','jun',
+                    'jul','aug','sep','oct','nov','dec'];
+    return months.map((m, i) => {
+      const raw = parseFloat(
+        hass.states[`input_number.furnace_mpc_sigma_archive_${m}`]?.state
+      );
+      return [at(i), (raw > 0) ? raw : null];
+    });
+  extend_to: false
+  show:
+    legend_value: false
