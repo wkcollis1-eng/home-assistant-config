@@ -191,8 +191,16 @@ scene: !include scenes.yaml
 # to C:/Users/wkcol/ha-data-repairs/retired_2026-09-26_mmwave_bench/ on the
 # Windows box. The URL changes with it: /mmwave-bench no longer exists, the node
 # is at /mmwave-office. Adding or removing an entry here needs a RESTART.
+#
+# REMOVED 2026-12-05: the `mode: storage` line the first paragraph describes.
+# HA has dropped the top-level `mode` key: at 2026.12.0, lovelace/__init__.py
+# line 89 strips it with cv.removed(CONF_MODE, raise_if_present=False) and logs
+# "The 'mode' option near configuration.yaml:195 has been removed" at startup,
+# then carries on. So the line already did nothing. Dashboards are storage-mode
+# unless listed below, and resources follow `resource_mode`, default storage
+# (line 93). Behaviour is unchanged, and the startup log is now clean. The
+# per-dashboard `mode: yaml` lines below are a different key and still required.
 lovelace:
-  mode: storage
   dashboards:
     mmwave-office:
       mode: yaml

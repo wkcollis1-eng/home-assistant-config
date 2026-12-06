@@ -8,7 +8,7 @@ comment, where the code is - not in a summary that has to be kept in
 step with it.
 
 ```
-configuration.yaml                      399 lines   command_line:3, counter:1, frontend:1, input_boolean:1, input_text:1 +6 more
+configuration.yaml                      407 lines   command_line:3, counter:1, frontend:1, input_boolean:1, input_text:1 +6 more
 packages/audit.yaml                     820 lines   automation:1, input_datetime:1, input_number:3, script:8 +2 more
 packages/backup_sizing.yaml             577 lines   input_button:1, sensor:3, template:13
 packages/billing_overview.yaml          680 lines   automation:1, input_datetime:2, input_number:50, input_text:4 +1 more

@@ -120,6 +120,31 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.05] - 2026-12-05
 
+### `lovelace: mode: storage` removed from configuration.yaml (takes effect at the next restart; behaviour unchanged)
+
+Bill: "Fix deprecated line." This closes the "Found, not fixed" note in the CI entry below.
+
+HA 2026.12.0 has dropped the top-level `lovelace: mode` key. `lovelace/__init__.py` line 89
+strips it with `cv.removed(CONF_MODE, raise_if_present=False)`, logs "The 'mode' option near
+configuration.yaml:195 has been removed" at every start, and carries on. Resources follow
+`resource_mode`, default storage (line 93) [M, source fetched by `scripts/ha_source.py` at
+the deployed version]. So the line already did nothing, and removing it changes nothing but
+the log. The per-dashboard `mode: yaml` under `dashboards:` is a different key and stays.
+The removal is recorded in a comment at the site; the old comment block is kept.
+
+Verified:
+- `check_config --fail-on-warnings` on the host in throwaway containers [M, image
+  generic-x86-64-homeassistant:2026.12.0, tree e8529ff, n=1 each]: before, the "'mode'
+  option ... removed" line, exit 0; after, silent, exit 0.
+- R3: exactly one parsed path differs (`/lovelace/mode`); 15 of 16 top-level keys equal
+  after parse; every old comment line kept [M: 155 of 155]; one code line removed.
+- `PACKAGES.md` regenerated: its configuration.yaml line count 399 -> 407 is the only
+  change; `ENTITIES.md` and `AUTOMATIONS.md` byte-identical [M, cmp].
+- Live `POST /api/config/core/check_config`: `valid`, errors null, warnings null.
+
+Not done: HA was not restarted (R12), so the running instance still holds the config it
+loaded at start. The log line goes away at the next restart.
+
 ### CI: layout no longer fails the build; the HA config check runs on every push and fails on config HA rejects (CI only)
 
 Bill: "Keep getting these errors sent to me. If they are cosmetic should not create an error."
