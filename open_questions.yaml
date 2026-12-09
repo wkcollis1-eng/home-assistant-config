@@ -4181,6 +4181,55 @@
     device is itself a listed coax SPD]. Eaton's CHSPCABLE clamps it: 10 kA
     per line, 145 V DC breakdown [S: CA08100002E p.V1-T2-7].
 
+- asked: 2026-12-05
+  question: >-
+    Is the basement's insulation on the foundation walls, or between the
+    1st-floor joists overhead (in the basement ceiling)?
+  blocks: >-
+    Which basement row of the private envelope takeoff (House Model
+    envelope_takeoff.md) the code-minimum UA comparison with the measured 593
+    uses: residual 164.0 to 202.5 BTU/hr-F with insulated walls (A), 192.6 to
+    231.1 with an insulated floor (B) [D: 593 less code-minimum conduction].
+  answered: >-
+    2026-12-05, Bill: "between the 1st-floor joists." Scenario B: the
+    basement is outside the insulation. Code-minimum conduction 361.9 to
+    400.4 BTU/hr-F, residual 192.6 to 231.1 of the 593 [D: takeoff script,
+    B rows]; at the code's 3 ACH50, 101.8 to 167.5 stays unexplained [D on
+    I: N 14 to 20]. The furnace, plenum and basement trunks then sit outside
+    the envelope too, beside the 2F attic trunk [I: falsified by the
+    duct-leakage report in the town permit file].
+
+- asked: 2026-12-05
+  question: >-
+    Which way does the back of the house (the 8 ft slider side) face?
+  blocks: >-
+    Orientation in the SH3D house model. Its compass [M: Home.xml] and a
+    wall label in the model disagreed about which way the basement-window
+    side faces. Solar-gain and sun-path use of the model waits on it; the
+    conduction UA does not.
+  answered: >-
+    2026-12-05, Bill gave a compass bearing for the slider. It is 3 deg from
+    opposite the model's compass, which came from Bill's earlier reading of
+    the front [M: build/dump_part.py] [D: slider bearing - (front bearing +
+    180)], so the compass is left unchanged. The wall-label conflict is not
+    settled by it. Split to the entry below. [Redacted 2026-12-08 (Bill): the
+    bearings are private.]
+
+- asked: 2026-12-05
+  question: >-
+    Which end of the house is the garage at?
+  blocks: >-
+    Handedness of the SH3D house model: built as drawn on the A101 plan, or
+    mirrored, in which case the model must be flipped. Solar use of the model
+    and its end-wall fenestration split (47.0 and 75.9 SF [D: takeoff
+    script]) wait on it; the conduction UA does not.
+  answered: >-
+    2026-12-05, Bill: the model is right, and the direction words in its
+    labels refer to the drawing, not the compass. The model is not mirrored.
+    No garage temperature series exists, so the garage boundary stays
+    bracketed at 0 to 38.5 BTU/hr-F [D: takeoff script]. [Redacted 2026-12-08
+    (Bill): the garage end and the garage's construction are private.]
+
 - asked: 2026-12-06
   question: >-
     Between the filter change on 2026-04-03 and 2026-06-27, did the furnace
