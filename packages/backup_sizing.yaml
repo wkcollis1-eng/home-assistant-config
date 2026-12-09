@@ -34,6 +34,12 @@
 # blower at a different speed. The furnace is the #1 essential load for winter
 # backup and its heat-mode draw is UNMEASURED until the first heat call. Press
 # the reset button then, and re-read these peaks after a week of real heating.
+#
+# DONE 2026-09-21 (Bill, 2026-12-08): his press that day was the heat-season
+# reset, so every peak here dates from 09-21. The furnace and essentials
+# peaks both latched during heat calls (climate.upstairs heating, furnace
+# running) [M, InfluxDB]. Do not press it again to "refresh" them. The text
+# above is kept as the history. CHANGELOG [2026.12.08].
 # =====================================================================
 
 input_button:

@@ -8,6 +8,10 @@ in `CHANGELOG.md` under `[2026.08.24]`; PENDING items are in `CLAUDE.md`.
 
 ## 1. NEEDS BILL — furnace, at the first heat call
 
+**DONE 2026-09-21 (Bill, 2026-12-08): his press that day was the heat-season
+reset; P16 is closed, CHANGELOG [2026.12.08].** The three captures in the table
+below were NOT made by it, and no pending item tracks them.
+
 **Press `input_button.reset_load_peaks` at the first real heat call**, then
 re-read the peaks after a week. `sensor.furnace_peak_watts` = 839 W is the AC
 air handler; heat-mode draw is UNMEASURED and the furnace is the #1 winter

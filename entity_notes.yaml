@@ -224,7 +224,7 @@ input_boolean.watchdog_auto_reload_ups:
   note: ''
 input_button.reset_load_peaks:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
-  note: press after the first real heat call
+  note: pressed 2026-09-21 as the heat-season reset (Bill, 2026-12-08); clears ALL peaks at once
 input_button.softener_added_1_bag:
   group: WATER SOFTENER (packages/water_softener.yaml)
   note: press after adding a bag; softener_salt_added adds to what is left
@@ -495,13 +495,13 @@ sensor.backup_essentials_energy_sampled:
   note: 1/min sample of a CUMULATIVE total - lossless
 sensor.backup_essentials_load:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
-  note: fridge+furnace+counter2+hwh recirc; attr amps_at_12v
+  note: fridge+furnace+Family Room (SEM)+hwh recirc+monitoring_load; attr amps_at_bank_v
 sensor.backup_essentials_mean_24h:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
   note: SUPERSEDED by backup_essentials_avg_24h; point-samples power
 sensor.backup_essentials_peak_watts:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
-  note: THE inverter-sizing number; attr amps_at_12v
+  note: THE inverter-sizing number; attr amps_at_bank_v (bank's present voltage, not at the peak)
 sensor.backup_essentials_sampled:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
   note: 1/min sample so the 24h buffer is 1440 not 43200
@@ -781,7 +781,7 @@ sensor.fridge_runtime_today:
   note: ''
 sensor.furnace_peak_watts:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
-  note: AUGUST VALUE IS COOLING BLOWER, not heat
+  note: heat-season peak since the 2026-09-21 reset; the August value was the cooling blower
 sensor.furnace_running_watts_24h:
   group: SPC — FURNACE (packages/spc.yaml)
   note: statistics; unavailable while blower is off

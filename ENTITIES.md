@@ -29,19 +29,19 @@ script.ha_audit                       "Run HA Audit" — the one to call
 ## BACKUP SIZING (packages/backup_sizing.yaml)
 
 ```
-input_button.reset_load_peaks            press after the first real heat call
+input_button.reset_load_peaks            pressed 2026-09-21 as the heat-season reset (Bill, 2026-12-08); clears ALL peaks at once
 sensor.backup_essentials_avg_24h         THE runtime number; time-weighted, from the integral
 sensor.backup_essentials_energy          integration of essentials; power*dt, every ~2 s
 sensor.backup_essentials_energy_rate     change_second, kWh/s; precision 12 or it reads 0
 sensor.backup_essentials_energy_sampled  1/min sample of a CUMULATIVE total - lossless
-sensor.backup_essentials_load            fridge+furnace+counter2+hwh recirc; attr amps_at_12v
+sensor.backup_essentials_load            fridge+furnace+Family Room (SEM)+hwh recirc+monitoring_load; attr amps_at_bank_v
 sensor.backup_essentials_mean_24h        SUPERSEDED by backup_essentials_avg_24h; point-samples power
-sensor.backup_essentials_peak_watts      THE inverter-sizing number; attr amps_at_12v
+sensor.backup_essentials_peak_watts      THE inverter-sizing number; attr amps_at_bank_v (bank's present voltage, not at the peak)
 sensor.backup_essentials_sampled         1/min sample so the 24h buffer is 1440 not 43200
 sensor.basement_router_peak_watts        latching peak; counted via monitoring_load since P16
 sensor.family_room_peak_watts            replaced Counter 2 (coffee maker) 2026-09-11; source is the SEM Family Room CT channel, per Bill (corrected from a single Kasa plug same day)
 sensor.fridge_peak_watts                 inrush 18-21x running [D, 2277.4/111.9 = 20.4 on the one start recorded; the 18 is not traced], caught by luck
-sensor.furnace_peak_watts                AUGUST VALUE IS COOLING BLOWER, not heat
+sensor.furnace_peak_watts                heat-season peak since the 2026-09-21 reset; the August value was the cooling blower
 sensor.hwh_recirc_peak_watts             smart plug on the RECIRC PUMP, not a tank
 sensor.kasa_fast_poll_interval           Constant 2. Its trigger refreshes the UPS outlet + HWH plugs every 2 s to catch peaks; if it stops, the 5 s tplink poll resumes by itself (2026-09-23)
 sensor.monitoring_load                   HA host + UPS outlet + router; runs the WHOLE outage

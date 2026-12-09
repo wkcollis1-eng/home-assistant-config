@@ -118,6 +118,41 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.08] - 2026-12-08
+
+### P16 closed: the 2026-09-21 peak reset was the heat-season reset (`docs/pending.md`, `entity_notes.yaml`, `ENTITIES.md` + `PACKAGES.md` generated, `packages/backup_sizing.yaml` header comment only, `HANDOVER.md`; no behaviour change)
+
+- **Why:** validating `sensor.backup_essentials_peak_watts` (Bill, 12-08) found P16 stale. It said the latch held
+  3395 W from before the coffee-maker swap and that the reset would wait for the first heat call. In fact
+  `input_button.reset_load_peaks` was pressed three times after that note, 2026-09-12 11:47:24Z, 09-15 23:31:31Z and
+  09-21 20:45:45Z [M, InfluxDB `input_button.reset_load_peaks`], and nothing recorded the presses. Bill, 12-08: he
+  pressed it, and 09-21 is the heat-season reset.
+- **The latch is correct** [M, InfluxDB `W`, 2026-09-21 20:45:45Z to 2026-12-09 02:51Z, n=3,784,711
+  `backup_essentials_load` points]: 3023 W is the series max, no point exceeds it, and it fell in the same second as
+  the `occurred` attribute (2026-10-23 10:59:12Z). Sum at that second: fridge 2337.1 + furnace 597.9 + Family Room
+  32.9 + HWH 15.6 + monitoring 39.0 = 3022.5 W [D]. The fridge read 111.7 W 4 s later [M], so the peak is one caught
+  compressor start and a lower bound, as the package header says. Over 2,587 latch points from 2026-08-23 to 12-07 the
+  latch fell only at the three presses, all four peaks in the same second, and no restart lowered it [M].
+- **Heat mode is in the window** [M, InfluxDB]: `sensor.furnace_peak_watts` 743 W at 11-18 02:26:02Z and the
+  essentials peak both latched while `climate.upstairs` read `heating` and `binary_sensor.hvac_furnace_running` was
+  on. The pre-reset 3395 W (2026-08-24 10:43:08Z) now survives only in InfluxDB.
+- **Not done by this:** HANDOVER.md section 1's three captures (steady blower watts in heat, the ignition phase, the
+  igniter wattage) were never made, and no pending item tracks them. The dashboard card labels still read "Furnace —
+  COOLING until first heat call" and "Reset peaks — press at first heat call"
+  (`dashboards/cards/backup/essentials-overview.yaml`, `dashboards/views/battery-bank-dashboard.yaml`); changing
+  them needs a paste, so they were left.
+- **Notes fixed:** `amps_at_12v` -> `amps_at_bank_v` on both essentials sensors; the load's members (counter2 ->
+  Family Room + `monitoring_load`); the reset-button and furnace-peak notes.
+- **Caveat, config unchanged:** the peak's `amps_at_bank_v` is recomputed at every update from the bank's present
+  voltage, not the voltage at the peak: 267 A at 13.30 V [M, live 12-09 02:50Z] would read 278 A at 12.8 V and 296 A
+  at 12.0 V [D: 3023 / (V x 0.85)]. The peak uses 0.85 inverter efficiency and the load 0.88; neither has a source.
+- **Gate:** `gate.py` 1 PASS (parse-clean); 2 "0 FAIL, 1 WARN, 2 INFO across 18 pipelines", NOT READY on one NEW
+  WARN, `empty-buffer capture_daily_dehumidifier_duty_kwh`, which the untouched tree reports identically before any
+  edit (inherited; not re-baselined). 2c 0 WARN. 3 `check_config` valid, errors null, warnings null. No reload:
+  comments and docs only. Structure [M, `C:/sandbox/p16_1208`]: all five files reverse to byte-identical originals,
+  439 of 443 entity notes untouched, `backup_sizing.yaml` parses identically, and the checker fails on a one-byte
+  out-of-scope mutant. `ENTITIES.md` and `PACKAGES.md` on H: are byte-identical to the sandbox's.
+
 ## [2026.12.06] - 2026-12-06
 
 ### Filter counter set to 1,105.15 h: blower hours at any speed, unweighted (Bill) (`input_number.hvac_filter_runtime_hours`, `open_questions.yaml`, `docs/house.md`)
