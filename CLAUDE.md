@@ -310,7 +310,8 @@ Run every step that applies to what you touched. Record the result inline.
               blocks (--hass on the host adds Layer 4). py_compile every .py.
 1b. ENTITIES  added/renamed/removed an entity -> gen_reference.py, commit
               ENTITIES.md (ha_audit FAILs on a stale one).
-2.  SEMANTIC  HA_CONFIG=<config> ha_audit.py -> 0 FAIL; WARN count must not rise.
+2.  SEMANTIC  HA_CONFIG=<config> ha_audit.py -> 0 FAIL; WARN count must not rise,
+              except an open-question the session filed (R14; --baseline: ASKED).
 2b. RULES     changed ha_audit.py or gen_reference.py -> test_ha_audit.py ->
               "SUITE PASSED". Not optional: a rule that cannot fire looks exactly
               like one with nothing to report. UI: script.ha_audit_tests

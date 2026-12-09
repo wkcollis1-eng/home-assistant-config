@@ -1343,11 +1343,120 @@ def f_fetch_health(tree):
     return out
 
 
+def f_baseline_asked(tree):
+    """[(case, ok, message)] - _baseline_report: a NEW open-question is ASKED, not NEW.
+
+    ADDED 2026-12-07 with _BASELINE_EXEMPT in ha_audit.py. The Stop gate and
+    gate.py step 2 both read this function's exit code and NEW lines, so it is
+    pinned in both directions: the session's own question must NOT block, and
+    the lookalikes - open-questions-malformed, any other NEW WARN, a FAIL beside
+    the question - MUST. A wider exemption (every WARN) passes the first case
+    and fails the rest; a missing one fails the first. In-process, no audit run.
+    """
+    import contextlib
+    import json
+
+    audit = _audit_module(tree)
+    old = (
+        "WARN",
+        "open-question",
+        "UNANSWERED since 2026-11-01 - 36 days outstanding: old (blocks: a)",
+        "",
+    )
+    mine = (
+        "WARN",
+        "open-question",
+        "UNANSWERED since 2026-12-07 - 0 days outstanding: mine (blocks: b)",
+        "",
+    )
+    fail = ("FAIL", "dead-constraint", "automation x: dead", "")
+    cases = [
+        # (name, baseline findings, current findings, exit, must contain, must not contain)
+        (
+            "own question only -> ASKED, exit 0",
+            [old],
+            [old, mine],
+            0,
+            ["ASKED  WARN  open-question", "0 NEW, 0 FIXED", "1 ASKED:"],
+            ["NEW    WARN"],
+        ),
+        (
+            "own question + another NEW WARN -> exit 1",
+            [old],
+            [old, mine, ("WARN", "dashboard-not-pasted", "view x", "")],
+            1,
+            [
+                "NEW    WARN  dashboard-not-pasted",
+                "ASKED  WARN  open-question",
+                "1 NEW, 0 FIXED",
+            ],
+            [],
+        ),
+        (
+            "open-questions-malformed is NEW, exit 1",
+            [old],
+            [old, ("WARN", "open-questions-malformed", "not a list", "")],
+            1,
+            ["NEW    WARN  open-questions-malformed", "1 NEW, 0 FIXED"],
+            ["ASKED"],
+        ),
+        (
+            "own question + a pre-existing FAIL -> exit 1",
+            [old, fail],
+            [old, fail, mine],
+            1,
+            ["ASKED  WARN  open-question", "0 NEW, 0 FIXED"],
+            [],
+        ),
+        (
+            "nothing new -> exit 0, nothing ASKED",
+            [old],
+            [old],
+            0,
+            ["0 NEW, 0 FIXED, 1 UNCHANGED"],
+            ["ASKED", "NEW    "],
+        ),
+    ]
+    out = []
+    d = tempfile.mkdtemp(prefix="baseline_asked_")
+    try:
+        for i, (name, prev, cur, want_rc, need, forbid) in enumerate(cases):
+            path = os.path.join(d, "b%d.json" % i)
+            keys = sorted(
+                "%s|%s|%s" % (s, r, audit._BASELINE_VOLATILE.sub("", m))
+                for s, r, m, _f in prev
+                if s != "INFO"
+            )
+            with io.open(path, "w", encoding="utf-8") as fh:
+                json.dump({"findings": keys}, fh)
+            del audit.findings[:]
+            audit.findings.extend(cur)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = audit._baseline_report(path, "SUMMARY")
+            text = buf.getvalue()
+            missing = [s for s in need if s not in text]
+            present = [s for s in forbid if s in text]
+            ok = rc == want_rc and not missing and not present
+            out.append(
+                (
+                    name,
+                    ok,
+                    "exit %s (want %s), missing %s, unwanted %s: %s"
+                    % (rc, want_rc, missing, present, text.replace("\n", " / ")[:200]),
+                )
+            )
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    return out
+
+
 ENV_FAULTS = [
     ("live-check-skipped", f_live_check_skipped),
     ("state-for-unsupported", f_state_for_branches),
     ("automation-unavailable", f_automation_unavailable),
     ("fetch-health", f_fetch_health),
+    ("open-question", f_baseline_asked),
 ]
 
 

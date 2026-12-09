@@ -100,6 +100,18 @@ baseline either: the matcher was `startup|resume`, now `startup|resume|clear`.)
 Tests: `python .claude/hooks/test_audit_baseline.py` (16 cases, a fake
 audit that follows the CLI contract) and `mutate_audit_baseline.py` (9 mutants).
 
+*Narrowed again 2026-12-07 (Bill):* 40 of 42 Stop blocks in the 30 d to 12-06
+named only an `open-question` the same session had just filed under R14 [M,
+transcripts, `stop_blocks.py`]. `ha_audit.py --baseline` now prints a NEW
+`WARN|open-question|` key as `ASKED` and leaves it out of the NEW count and the
+exit code (`_BASELINE_EXEMPT`), so the Stop gate and `gate.py` step 2 both stop
+blocking on it; the hook file is unchanged. `open-questions-malformed`, every
+other NEW WARN and any FAIL still block. Proof: `test_ha_audit.py` ENV case
+`f_baseline_asked` (5 cases; the pre-change audit and 3 mutants each fail it),
+and the deployed hook end to end on a sandbox tree (own question: no block;
+pre-change audit on the same tree: block; plus dashboard-not-pasted: block)
+[M, n=1 each, `C:/sandbox/oq_exempt_1207/`].
+
 **`deploy_drift()` checks every deployed hook** (corrected 2026-09-16). It
 compared only `ha_audit_gate.py` with its own tracked copy, so the other hooks
 could drift, or run with no tracked copy at all, with nothing said. The

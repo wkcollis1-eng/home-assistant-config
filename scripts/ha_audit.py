@@ -2423,6 +2423,17 @@ def rule_volatile_citations():
 # only the comparison key drops it.
 _BASELINE_VOLATILE = re.compile(r" - \d+ days outstanding")
 
+# ADDED 2026-12-07 (Bill). A NEW open-question WARN is reported as ASKED and does
+# not count as NEW. R14 makes a session FILE every physical fact it cannot
+# answer, so the WARN count rises by design, and only Bill can clear it: 40 of
+# the 42 Stop-gate blocks in the 30 d to 2026-12-06 named only a question the
+# same session had just filed [M, transcripts, stop_blocks.py, memory
+# hook-review-2026-12-06]. The 10-11 narrowing removed the INHERITED
+# open-question WARN from blocking; this removes the session's own. It still
+# WARNs at every session start until answered. Exact rule id only:
+# open-questions-malformed, every other NEW WARN and any FAIL still block.
+_BASELINE_EXEMPT = "WARN|open-question|"
+
 
 def _baseline_report(path, summary):
     """NEW / FIXED / UNCHANGED against a stored finding set.
@@ -2470,14 +2481,24 @@ def _baseline_report(path, summary):
         return 1
     pset, cset = set(prev), set(cur)
     new, fixed = sorted(cset - pset), sorted(pset - cset)
+    asked = [k for k in new if k.startswith(_BASELINE_EXEMPT)]
+    new = [k for k in new if not k.startswith(_BASELINE_EXEMPT)]
     for k in new:
         print("NEW    %s" % k.replace("|", "  ", 2))
+    for k in asked:
+        print("ASKED  %s" % k.replace("|", "  ", 2))
     for k in fixed:
         print("FIXED  %s" % k.replace("|", "  ", 2))
     print(
         "\n%d NEW, %d FIXED, %d UNCHANGED   (baseline %s)"
         % (len(new), len(fixed), len(cset & pset), path)
     )
+    if asked:
+        print(
+            "%d ASKED: open question(s) filed since the baseline. Not NEW - R14 "
+            "files them by design and only Bill can answer - but put each at "
+            "the TOP of the reply, in one line." % len(asked)
+        )
     print(summary)
     if new:
         print(

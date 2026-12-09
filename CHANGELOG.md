@@ -153,6 +153,22 @@ question" —** the answer was one line away and settled it in one sentence.
   439 of 443 entity notes untouched, `backup_sizing.yaml` parses identically, and the checker fails on a one-byte
   out-of-scope mutant. `ENTITIES.md` and `PACKAGES.md` on H: are byte-identical to the sandbox's.
 
+## [2026.12.07] - 2026-12-07
+
+### Stop gate and DoD step 2: an open question the session filed no longer blocks (`scripts/ha_audit.py`, `scripts/test_ha_audit.py`, `CLAUDE.md`, `docs/claude-code-enforcement.md`, `.claude/hooks/ha_audit_gate.py` docstring only)
+
+- **Why** (Bill, 12-07, from the 12-06 hook review): 40 of the 42 Stop-gate blocks in the 30 d to 12-06 named only an
+  `open-question` WARN the same session had just filed under R14 [M, transcripts, `stop_blocks.py`]. R14 makes that
+  WARN rise by design, and only Bill can clear it. The 10-11 narrowing exempted the inherited one; this, the session's own.
+- **What:** `ha_audit.py --baseline` prints a NEW `WARN|open-question|` key as `ASKED`, outside the NEW count and the
+  exit code (`_BASELINE_EXEMPT`). One definition (R10), so `gate.py` step 2 and the Stop hook change together; the
+  hook's logic is untouched. `open-questions-malformed`, every other NEW WARN and any FAIL still block, and the
+  question still WARNs at every session start until answered.
+- **Proof** [M, n=1 each, `C:/sandbox/oq_exempt_1207/`]: new ENV case `f_baseline_asked` (5 cases) passes on the edit
+  and fails on the pre-change audit and on 3 mutants (every WARN exempt; prefix without its pipe, which exempts
+  `open-questions-malformed`; ASKED lines not printed). The DEPLOYED hook end to end on a sandbox tree: own question,
+  no block; the pre-change audit on the same tree, block; plus a dashboard-not-pasted fault, block naming only that.
+
 ## [2026.12.06] - 2026-12-06
 
 ### Filter counter set to 1,105.15 h: blower hours at any speed, unweighted (Bill) (`input_number.hvac_filter_runtime_hours`, `open_questions.yaml`, `docs/house.md`)

@@ -10,7 +10,9 @@ matter of the model remembering. This makes it the harness's job.
                 this session's finding baseline (ha_audit.py --baseline).
   stop          runs ONLY if something under H: changed since the last run,
                 and BLOCKS on any FAIL, or on a WARN that was not there at
-                session start. With no baseline, on any WARN (fails closed).
+                session start - except an open-question the session filed,
+                which ha_audit.py --baseline prints as ASKED, not NEW
+                (2026-12-07). With no baseline, on any WARN (fails closed).
 
 WHAT CHANGED 2026-08-25, and why it mattered
 --------------------------------------------
