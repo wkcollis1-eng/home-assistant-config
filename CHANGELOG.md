@@ -120,6 +120,34 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.09] - 2026-12-09
 
+### Bedroom CO2 node watchdog: offline and SCD30-fault bell notices (`packages/watchdog.yaml` +2 automations)
+
+- **Asked** (Bill, 2026-12-09): "yes build the watchdog". Closes the gap named in the CO2 review entry below.
+- **`automation.bedroom_co2_node_offline`**: `binary_sensor.bedroom_co2_node_node_status` off or unavailable for
+  10 min gives bell `bedroom_co2_node_offline`, "unreachable since HH:MM". Same triggers as
+  `basement_th_node_offline`, which fired at the router outage (last_triggered 2026-11-25 04:36 UTC [M]).
+- **`automation.bedroom_co2_node_sensor_fault`**: `binary_sensor.bedroom_co2_node_co2_sensor_fault` on for 30 min
+  unbroken gives bell `bedroom_co2_node_fault`. The node heals itself first [S: `esphome/co2-node-common.yaml`
+  interval[0]]: fault at 240 s without a reading, a reboot at 900 s, at most 3, the count kept in flash. A reboot
+  drops the API, so every node entity goes unavailable [S: HA 2026.12.1 `esphome/entity.py:659-664`] and `for:`
+  starts over. The longest unbroken 'on' while reboots remain is about 15 min [D: firmware constants; never
+  observed, the fault has never been on]. So 30 min unbroken means the reboots failed: notify on failure only,
+  no push, no recovery notice.
+- **Not copied from the twin:** the Basement TH offline notice prints the node's last WiFi signal and reset reason.
+  Those read `unavailable` once the node is offline (same source lines), so this one reports when it dropped. The
+  twin's text is left as it is; Bill's call.
+- **Gate:**
+  - Sandbox `C:\sandbox\co2_watchdog_1209`: two bad ids injected gave 2 WARN `entity-ref-unresolved`; restored,
+    0, and the file hash returned to the clean one.
+  - R3: removing the insert gives the live files byte for byte; 9 of 9 automations and 443 of 443 notes unchanged.
+  - `gate.py` on H:: 1 PASS (parse-clean); 2 "0 FAIL, 1 WARN, 2 INFO across 18 pipelines", the session-start count.
+    "NOT READY" only because the baseline marks the pre-existing `empty-buffer` WARN as NEW. 1b: `gen_reference.py`
+    ran after the reload. 3: `check_config` "valid", errors null, warnings null. 4: `automation.reload` HTTP 200,
+    both automations `on`. 5: both messages render against live states ("since 16:20", "0 of 3 used") [M].
+  - **Not proven: that it fires.** A fake 'on' through the states API would write a false fault row into the
+    recorder and InfluxDB, which the CO2 record relies on. The proof is the first real event, or unplugging the
+    node for 11 min or more (Bill's call).
+
 ### Bedroom CO2 review: node healthy, no HA-side watchdog, the furnace blower goes with lower night CO2, whole-house ventilation asked (analysis; `open_questions.yaml` +1 entry, no HA config change)
 
 - **Asked** (Bill): review the CO2 data, any issues to fix, what it says about air quality, and whether it calls

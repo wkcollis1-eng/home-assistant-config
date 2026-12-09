@@ -672,6 +672,77 @@ automation:
             Shelly validation channel reads
             {{ states('sensor.shelly_temperature_humidity_humidity') }} %RH.
 
+  # ===============================================================
+  # BEDROOM CO2 NODE — OFFLINE AND FAULT SURFACING (added 2026-12-09)
+  # ===============================================================
+  # Same shape as the Basement TH pair above. Until this date nothing in HA
+  # watched the CO2 node: offline, or an SCD30 that stopped reading, showed
+  # only on the node's LED in the bedroom (CHANGELOG 2026.12.09, CO2 review).
+  #
+  # The node heals itself first (esphome/co2-node-common.yaml, interval[0]):
+  # no reading for 240 s raises the fault; 900 s reboots the node, at most 3
+  # times (count kept in flash, so a power cycle does not reset it), and the
+  # fault is carried across each boot. A reboot drops the API, every entity
+  # on the node goes unavailable [HA 2026.12.1 esphome/entity.py:659-664],
+  # and a state trigger's `for:` starts over. The longest unbroken 'on' while
+  # reboots remain is about 15 min, boot to the next 900 s [D: firmware
+  # constants, not observed - the fault has never been on]. So 30 min unbroken
+  # means the reboots are spent or did not help: the auto-fix failed, the only
+  # case worth a bell. Nothing controls on this node, so the wait costs nothing.
+  #
+  # The offline notice reports when the node dropped, not its last WiFi or
+  # reset reason: those entities read 'unavailable' by the time it fires
+  # (same source lines). No recovery notice, no push (bell only).
+  # ===============================================================
+  - id: bedroom_co2_node_offline
+    alias: "Bedroom CO2 Node Offline"
+    description: "Notify when the bedroom CO2 node drops off the ESPHome API for 10 min. 10 min tolerates an OTA or recovery reboot (~30 s) and a WiFi reassociation."
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.bedroom_co2_node_node_status
+        to: "off"
+        for:
+          minutes: 10
+      - platform: state
+        entity_id: binary_sensor.bedroom_co2_node_node_status
+        to: "unavailable"
+        for:
+          minutes: 10
+    action:
+      - service: persistent_notification.create
+        data:
+          notification_id: bedroom_co2_node_offline
+          title: "⚠️ Bedroom CO2 Node offline"
+          message: >
+            The bedroom CO2 node has been unreachable since
+            {{ as_timestamp(trigger.to_state.last_changed) | timestamp_custom('%H:%M') }}.
+            No CO2 is being recorded until it returns. Nothing controls on this
+            node, so nothing else has stopped.
+
+  - id: bedroom_co2_node_sensor_fault
+    alias: "Bedroom CO2 Node Sensor Fault"
+    description: "Notify when the node's CO2 fault stays on for 30 min unbroken: its own recovery reboots (up to 3, 900 s apart) are spent or did not help."
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.bedroom_co2_node_co2_sensor_fault
+        to: "on"
+        for:
+          minutes: 30
+    action:
+      - service: persistent_notification.create
+        data:
+          notification_id: bedroom_co2_node_fault
+          title: "⚠️ Bedroom CO2 Node: SCD30 not reading"
+          message: >
+            The node has had no SCD30 reading for 30+ min and its own recovery
+            reboots have not fixed it
+            ({{ states('sensor.bedroom_co2_node_co2_stale_reboots') | int(0) }} of 3 used;
+            the count is kept in flash, so a power cycle does not reset it).
+            CO2, temperature and RH from the node stay blank until it reads again.
+            The LED on the node strobes while the fault is on.
+
   # --- Reset Failed (2026-09-10; replaces watchdog_recovery_notification) ---
   # Notify ONLY when the watchdog's fix did not work. Until this date every
   # reload posted a "Reloaded" notice and every on->off a "Recovered" one - two

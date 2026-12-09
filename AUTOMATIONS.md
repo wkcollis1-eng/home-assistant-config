@@ -12,6 +12,8 @@ archive_monthly_gas_heat_cost          state:input_button.save_gas_bill +1 more 
 basement_router_keep_on                state:switch.basement_router, homeassistant                           single     watchdog.yaml
 basement_th_node_offline               state:binary_sensor.basement_th_node_node_status +1 more              single     watchdog.yaml
 basement_th_node_sensor_fault          state:binary_sensor.basement_th_node_basement_sensor_fault +1 more    single     watchdog.yaml
+bedroom_co2_node_offline               state:binary_sensor.bedroom_co2_node_node_status +1 more              single     watchdog.yaml
+bedroom_co2_node_sensor_fault          state:binary_sensor.bedroom_co2_node_co2_sensor_fault                 single     watchdog.yaml
 billing_period_start_lookup            state:input_datetime.electricity_meter_read_date +3 more              queued     billing_overview.yaml
 capture_daily_ac_cost                  23:59:45                                                              single     hvac_performance.yaml  [pipeline]
 capture_daily_ac_min_per_cycle         23:55:30                                                              single     hvac_performance.yaml  [pipeline]
@@ -158,4 +160,4 @@ watchdog_reset_failed                  state:binary_sensor.watchdog_battery_bank
 water_filter_changed                   state:input_button.water_filter_changed                               single     water_softener.yaml
 ```
 
-149 automations.
+151 automations.

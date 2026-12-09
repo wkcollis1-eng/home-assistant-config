@@ -3,6 +3,12 @@
 # no longer exists is simply dropped from ENTITIES.md and
 # reported. Seeded 2026-08-23 from CLAUDE.md's old ENTITIES block.
 
+automation.bedroom_co2_node_offline:
+  group: WATCHDOG (packages/watchdog.yaml)
+  note: bell id bedroom_co2_node_offline; node status off/unavailable 10 min (2026-12-09)
+automation.bedroom_co2_node_sensor_fault:
+  group: WATCHDOG (packages/watchdog.yaml)
+  note: bell id bedroom_co2_node_fault; fault on 30 min unbroken = the node's 3 reboots failed (2026-12-09)
 automation.billing_period_start_meter_lookup:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: read-date change or Save Bill; zeroes the start first; failure-only notice

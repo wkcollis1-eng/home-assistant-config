@@ -584,6 +584,8 @@ sensor.top_off_charger_vbus                                         INA228 VBUS 
 ## WATCHDOG (packages/watchdog.yaml)
 
 ```
+automation.bedroom_co2_node_offline               bell id bedroom_co2_node_offline; node status off/unavailable 10 min (2026-12-09)
+automation.bedroom_co2_node_sensor_fault          bell id bedroom_co2_node_fault; fault on 30 min unbroken = the node's 3 reboots failed (2026-12-09)
 automation.watchdog_basement_router_plug_back_on  turns switch.basement_router on after 1 min off or at an HA start; bell id watchdog_basement_router only if still off after 3 tries (2026-11-25)
 automation.watchdog_reset_failed                  failure-only notice; still stale 10 min after onset
 binary_sensor.watchdog_battery_bank_stale         Battery Bank monitor stale detection
