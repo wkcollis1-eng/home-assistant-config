@@ -179,6 +179,23 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.06] - 2026-12-06
 
+### Context hygiene review, week of 2026-11-30 (no config change; scripts in `C:/sandbox/token_replay/`)
+
+- Per call, steady for five weeks: median context 104-111K, p90 152-155K, 0 % of calls over 200K (autocompact caps
+  at ~167K), $/call 0.097 (11-02 week) to 0.076 (11-30 week) [M, main thread, `hygiene_1129.py 2026-10-26`].
+- This week's spend is volume: 55 sessions, 6,767 calls, $514.08 list, against 16 sessions, 2,449 calls, $204.38 the
+  week of 11-23 [M, same script; this session excluded]. Top session 776b1230 (477 calls, 14 compactions, $47.07)
+  [M, `sessions_1206.py`].
+- Post-compaction floor: first call after a compaction median 58,941 (IQR 56,891-62,169, n=125) vs first call of a
+  session median 40,189 (IQR 40,119-40,371, n=55) [M, `postcompact_1206.py 2026-11-30`]. Difference 18,752 tokens per
+  call [D: 58,941 - 40,189]. Saved only at a TASK boundary; mid-task a fresh session re-reads what the summary carried.
+- Cap meter: weekly 91 % (90.8), 5-hour 52 %, fetched 2026-12-06 ~14:35Z, resets 12-07 06:00Z [M,
+  `~/.claude.json` `cachedUsageUtilization`]; plan still `claude_pro` [M, `oauthAccount.organizationType`].
+  List $ per cap point this week $5.66 [D: 514.08 / 90.8] vs the 11-23 week $2.69 [D: 204.38 / 76, Bill's 11-29
+  reading]. n=2 weeks, calendar weeks start 00:00Z and cap weeks 06:00Z; unexplained, not inferred.
+- R20: 43 of 44 sessions that compacted this week have a checkpoint, 1 older than its last compaction, 1 missing
+  (a10ac8e5) [M].
+
 ### Filter counter set to 1,105.15 h: blower hours at any speed, unweighted (Bill) (`input_number.hvac_filter_runtime_hours`, `open_questions.yaml`, `docs/house.md`)
 
 Bill, 2026-12-06: "lets correct the counter and calcuation to reflect actual furnace on runtime
