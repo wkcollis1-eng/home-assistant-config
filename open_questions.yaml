@@ -4270,3 +4270,28 @@
     term the deployed max(calls, blower) rule over 07-13..12-05]. The
     384.17 and 2.00 terms above were mislabelled; CHANGELOG [2026.12.06]
     has the correction.
+
+- asked: 2026-12-09
+  question: >-
+    Besides the manual bath fan and the range hood, does the house have any
+    whole-house ventilation: an outdoor-air duct into the furnace return (often
+    with a damper), a fan-cycler control at the furnace, or an exhaust fan on a
+    timer or running all the time?
+  blocks: >-
+    Reading the Bedroom CO2 data, and any ventilation recommendation. The
+    empty-house decay gives about 0.10 ACH [I: well mixed, one weekend], about
+    39 cfm [D: 0.10 x 23,556 ft3 above grade / 60]. When the house tests at 5
+    ACH50 or less, R303.4 requires whole-house mechanical ventilation, at 60 cfm
+    continuous for 2-3 bedrooms or 75 cfm for 4-5 at 2,440 sq ft [S: 2015 IRC
+    portion of the 2018 CT State Building Code, R303.4 and Table
+    M1507.3.3(1)]. An outdoor-air duct into the return would make the
+    furnace-blower CO2 effect (2026-12-09 CHANGELOG) real ventilation, not just
+    mixing, and the fan-circulation setting a ventilation control.
+  answered: >-
+    2026-12-09, Bill: "we have no other ventation other than bath fans and
+    range exhaust hood/fan." So the house has no whole-house mechanical
+    ventilation. The about 0.10 ACH [I] is infiltration plus any manual fan
+    running at the time. The furnace-blower CO2 effect is mixing, or leakage
+    through the basement ducts, not outdoor air by design, and the fan
+    setting is not a ventilation control. Whether R303.4 applied turns on the
+    blower-door result filed with the town, which is not in hand.

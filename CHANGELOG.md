@@ -118,6 +118,60 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.09] - 2026-12-09
+
+### Bedroom CO2 review: node healthy, no HA-side watchdog, the furnace blower goes with lower night CO2, whole-house ventilation asked (analysis; `open_questions.yaml` +1 entry, no HA config change)
+
+- **Asked** (Bill): review the CO2 data, any issues to fix, what it says about air quality, and whether it calls
+  for more monitoring. Scripts and data: `C:\sandbox\co2_review_1209\` (the 12-02 close-out scripts, refetched).
+- **Node** [M: InfluxDB, 1,024.61 h, 10-27 18:14 EDT to 12-09 09:50 EST]: 1 reset, the 11-02 OTA reflash.
+  `binary_sensor.bedroom_co2_node_co2_sensor_fault` never on (24 rows, all off), stale reboots 0. 3 uptime gaps
+  over 180 s, the longest the 511.5 min router outage of 11-24. `CO2 (2 s)`: 1,807,326 of 1,844,292 expected
+  rows [M], 98.0 % [D]. None of 60,967 one-minute means is below 426 ppm [M], so no low drift shows. High drift
+  cannot show this way.
+- **Room** [M: 1-min means forward-filled on a 60 s grid, hold 300 s, n 60,971]: mean 925.6, median 942,
+  p95 1,191, max 1,493 ppm. Above 1,000 ppm: 33.2 % of all minutes [M], 51.7 % of night minutes [M: 23:00-06:00,
+  n 17,729]. Never above 2,000. Outside the empty-house weekend the lowest daily minimum is 478.3 ppm [M].
+  Since 11-26 the daily minima run 570-900 ppm [M], so the room never gets near outdoor air.
+- **Furnace blower and the night level** (exploratory, chosen after the 12-02 one-sleeper result; Spearman,
+  permutation 20,000):
+  - Two-sleeper nights through 12-01 [D: n 29]: night-mean CO2 falls with furnace minutes, rho -0.497,
+    p 0.0066.
+  - Holding furnace minutes, outdoor temperature adds nothing: partial r -0.037, p 0.85 [D].
+  - Holding outdoor temperature, furnace minutes keep partial r -0.409, p 0.030 [D].
+  - Nights under 20 furnace min averaged 1,100.7 ppm [D: n 7]; nights of 40 min or more, 957.1 [D: n 7].
+  - Across the 9 tests run, p 0.0066 does not survive Bonferroni [D: 0.0066 x 9 = 0.059]. It is a hypothesis
+    to register, not a finding.
+  - It revises 12-02's "does not set the night's level" (rho -0.27, p 0.11, n 35), still in the public README
+    (`C:\repos\CO2 Monitor\README.md` 232-238). That set included the four one-sleeper nights, which were warm
+    and furnace-free. Bill's call, as the README is public; he said edit it, and it was corrected the same day.
+  - Mechanism [I]: mixing, or real exchange through ducts in the unconditioned basement. "Mixing only" is
+    falsified if a second node elsewhere in the house also falls during the same cycles.
+- **Two infiltration figures disagree:** the 12-02 CO2 decay gives about 0.10 ACH [I: well mixed, one weekend].
+  The private envelope takeoff's "residual all infiltration" case gives 0.50-0.59 natural ACH [I]. If the decay
+  holds, infiltration cannot carry the heat-loss residual. Weak bedroom-to-house coupling would make the decay
+  read low, and that is the decay figure's own falsifier.
+- **Code** [S: 2015 IRC portion of the 2018 CT State Building Code, up.codes viewer, read 2026-12-09]: R303.4,
+  verbatim: "Where the air infiltration rate of a dwelling unit is 5 air changes per hour or less where tested with
+  a blower door at a pressure of 0.2 inch w.c (50 Pa) in accordance with Section N1102.4.1.2, the dwelling unit
+  shall be provided with whole-house mechanical ventilation in accordance with Section M1507.3." Table
+  M1507.3.3(1), 1,501-3,000 sq ft: 60 cfm continuous for 2-3 bedrooms, 75 for 4-5. The decay is about 39 cfm
+  [D on I: 0.10 x 23,556 ft3 / 60]. The house has no HRV/ERV and a manual bath fan (Bill, 2026-10-18). Whether
+  anything else ventilates was asked (`open_questions.yaml`, 2026-12-09) and answered the same day, Bill: "we have
+  no other ventation other than bath fans and range exhaust hood/fan." So nothing provides the R303.4 system.
+  Whether R303.4 applied depends on the blower-door result filed with the town (not in hand; requesting it is
+  Bill's call). The CO2 decay says the house is tight [I].
+- **Gap, not fixed:** nothing in HA watches the CO2 node. The Basement TH node has an offline notice and a
+  sensor-fault notice (`packages/watchdog.yaml` 610-674). If the node goes offline, or the fault survives its 3
+  reboots, only the LED in the bedroom shows it. Left for Bill.
+- **Not asked:** the head count on the nights after 12-01 (two of them read about 780 ppm). It touches only the
+  n 36 variant of the test above.
+- **Gate** (`open_questions.yaml`, the only YAML edited): `gate.py`: 1 PASS (parse-clean); 2 "0 FAIL, 1 WARN, 2 INFO
+  across 18 pipelines" after the answer (2 WARN while the question was open). "NOT READY" because the baseline marks
+  the pre-existing `empty-buffer` WARN as NEW (in the session-start audit before any edit; not re-baselined). 2c:
+  `check_provenance.py --all` gave 0 WARN on the YAML and on this entry, and 1 WARN on a known-bad line. 3: not run,
+  because HA does not load `open_questions.yaml` (only comments name it).
+
 ## [2026.12.08] - 2026-12-08
 
 ### P16 closed: the 2026-09-21 peak reset was the heat-season reset (`docs/pending.md`, `entity_notes.yaml`, `ENTITIES.md` + `PACKAGES.md` generated, `packages/backup_sizing.yaml` header comment only, `HANDOVER.md`; no behaviour change)
