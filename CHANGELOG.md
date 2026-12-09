@@ -169,6 +169,14 @@ question" —** the answer was one line away and settled it in one sentence.
   `open-questions-malformed`; ASKED lines not printed). The DEPLOYED hook end to end on a sandbox tree: own question,
   no block; the pre-change audit on the same tree, block; plus a dashboard-not-pasted fault, block naming only that.
 
+### `bash_guard.py` premise re-tested: the Bash tool still collapses doubled backslashes, guard kept (`docs/claude-code-enforcement.md`; no code change)
+
+- Guard moved aside for one Bash call (Bill's OK), then restored, cmp identical to the H: copy. VS Code extension
+  2.1.337: all four forms (single quotes, double quotes, quoted heredoc, `python -c` argument) lost one backslash;
+  the same forms run from a file were intact [M, n=1 per form]. So the 86 denies of 11-23..12-06 [M, 12-06 review]
+  against the 100-per-14-d tripwire of the 2026-10-18 ledger row are a habit to fix (code needing a doubled
+  backslash goes in a file), not a guard to remove.
+
 ## [2026.12.06] - 2026-12-06
 
 ### Filter counter set to 1,105.15 h: blower hours at any speed, unweighted (Bill) (`input_number.hvac_filter_runtime_hours`, `open_questions.yaml`, `docs/house.md`)

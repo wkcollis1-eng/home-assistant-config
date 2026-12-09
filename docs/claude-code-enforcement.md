@@ -332,6 +332,16 @@ script -> exit 0).
 - **Live, 2026-10-11 [M, n=1 each]:** a command with a doubled backslash was
   denied with the guard's message and logged; the same command with one
   backslash ran.
+- **Premise re-tested 2026-12-07 (Bill's OK), VS Code extension 2.1.337 [M,
+  n=1 per form]:** guard moved aside for one Bash call, then restored (cmp
+  identical to the H: copy; its next deny logged at 09:09:47). Through the
+  Bash tool, `a`+two backslashes+`b` arrived 3 chars long in single quotes,
+  in a quoted heredoc (4 with its newline) and as a `python -c` argument, and
+  four backslashes in double quotes arrived as 3 chars; the same four forms run
+  from a file (`C:/sandbox/bash_guard/probe_1207.sh`) gave the intact 4/5/4/4.
+  The collapse is still in the tool, not bash or MSYS, so the guard stays; the
+  remedy for the deny rate is the habit (code needing a doubled backslash goes
+  in a file), as the 2026-10-18 ledger row says.
 - **Scoring:** against the CHANGELOG prediction-ledger row for `bash_guard.py`,
   dated 2026-10-11. That row was withdrawn on 2026-10-18 and re-registered the
   same day: the guard is kept for safety and scored on its deny count, due 2026-11-02.
