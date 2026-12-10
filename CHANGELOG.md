@@ -238,6 +238,29 @@ question" —** the answer was one line away and settled it in one sentence.
   other eight plugs are within 3 dB of before. A shift says the plug rejoined a different unit [I]; no
   entity reports a BSSID, so which unit is unverified until the router client lists are read.
 
+### Which Wi-Fi unit each device is on, from the router client lists; Wi-Fi signal view written (`dashboards/views/view-wifi-signal.yaml`, new; not live until pasted)
+
+- **Read** [M: R6400 and RS100 Attached Devices pages, 19:25 UTC, Bill logged in. First written here as
+  "about 19:40"; corrected 2026-12-09 from the capture files' times]: a client is on
+  a Netgear only where that unit lists it as 2.4/5 GHz wireless. All 22 HA Wi-Fi devices matched a
+  registry MAC exactly. R6400: the three Family Room plugs, Family mmWave, TV Room, Office Lamp, Office
+  mmWave, Computer Outlet, Dehumidifier, HWH, Basement Router, Battery Bank Monitor, Basement TH Node.
+  RS100: UPS Monitor, Bedroom CO2 Node, Hallway Lamp. XB7, by elimination (reporting, on neither
+  Netgear's wireless list; the XB7's own list was not read): Coffee Maker, Living Room TV/Sonos plug,
+  UPS Outlet, HA N100 PC, Hallway mmWave. Top-Off Charger: offline since 2026-12-07, on no unit.
+- **Against Bill's nearest-unit rule:** seven are on the wrong unit. Office Lamp, Office mmWave and TV
+  Room are on the R6400 (want XB7). The three Family Room plugs and Family mmWave are on the R6400 (want
+  XB7 or RS100). Hallway Lamp is on the RS100 (want XB7). TV Room, Office Lamp and the Family Room plugs
+  are the ones whose signal shifted today. Office mmWave, Family mmWave and Hallway Lamp moved 3 dB or
+  less, so they were probably on the same unit before the outage [I: from RSSI alone; falsified by any
+  record, router or app, that shows one on another unit before 18:27 UTC].
+- **Limit** [M]: the SEM meter (10.0.0.252) is listed as wireless on both Netgears, so a list can hold a
+  stale row. No HA device appears on both.
+- **No BSSID column.** The plugs cannot report one [S: python-kasa fixtures `smart/KP125M(US)_1.0_1.4.1.json`
+  get_device_info and `iot/HS103(US)_2.1_1.1.4.json` sysinfo carry rssi, no connected BSSID]. The view lists
+  every dBm signal sensor, weakest first, with device-dropped rows kept; it renders on live HA
+  (`/api/template`, 22 devices, Top-Off Charger shown unavailable).
+
 ### Bedroom CO2 node watchdog: offline and SCD30-fault bell notices (`packages/watchdog.yaml` +2 automations)
 
 - **Asked** (Bill, 2026-12-09): "yes build the watchdog". Closes the gap named in the CO2 review entry below.

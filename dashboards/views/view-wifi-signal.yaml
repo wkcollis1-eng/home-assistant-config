@@ -1,0 +1,67 @@
+# =============================================================================
+# DASHBOARD VIEW - Wi-Fi signal
+# Rev 0.1 (2026-12-09). A new view on the Overview dashboard (lovelace), pasted
+# by Bill. Asked for after the SPD install outage moved six Kasa plugs to other
+# Wi-Fi units (CHANGELOG [2026.12.09]).
+# -----------------------------------------------------------------------------
+# THE UNATTENDED MOMENT: Bill opens this view days after an outage or a unit
+# change he did not watch. Then:
+#   1. Every Wi-Fi device is listed with no YAML edit, including one added later:
+#      the card loops over every sensor with device_class signal_strength in
+#      dBm, so it names no entity id.
+#   2. A device that dropped off still shows, as a row that says so and for how
+#      long, below the live rows. It does not vanish from the table.
+# LIMIT, stated: because the card names no entity id, ha_audit's
+# dashboard-not-pasted rule cannot see whether this view was pasted. Check the
+# export for `path: wifi-signal` after export_dashboards.py instead.
+# -----------------------------------------------------------------------------
+# NO UNIT / BSSID COLUMN, on purpose:
+#   - Kasa plugs do not report the access point they are on. python-kasa's
+#     KP125M get_device_info and HS103 sysinfo carry rssi but no connected
+#     BSSID [S: python-kasa tests/fixtures smart/KP125M(US)_1.0_1.4.1.json,
+#     iot/HS103(US)_2.1_1.1.4.json]. Only the routers' client lists know.
+#   - The repo is public and a BSSID is geolocatable, so raw BSSIDs do not go
+#     on this view; a unit NAME column needs a data source first (CHANGELOG).
+# The signal words are a rule of thumb, not a measured failure line for these
+# devices: strong >= -50, good >= -60, fair >= -70, weak below -70 dBm.
+# =============================================================================
+type: sections
+max_columns: 1
+icon: mdi:wifi
+path: wifi-signal
+title: Wi-Fi
+sections:
+  - type: grid
+    cards:
+      - type: markdown
+        title: Wi-Fi signal, weakest first
+        grid_options:
+          columns: full
+        content: |
+          {%- set ns = namespace(ok=[], bad=[]) -%}
+          {%- for s in states.sensor
+               | selectattr('attributes.device_class', 'defined')
+               | selectattr('attributes.device_class', 'eq', 'signal_strength')
+               if s.attributes.unit_of_measurement == 'dBm' -%}
+            {%- set name = device_attr(s.entity_id, 'name_by_user')
+                           or device_attr(s.entity_id, 'name') or s.name -%}
+            {%- set sfx = s.entity_id.split('_')[-1] -%}
+            {%- if sfx in ['2', '3', '4', '5'] -%}{%- set name = name ~ ' ' ~ sfx -%}{%- endif -%}
+            {%- set model = device_attr(s.entity_id, 'model') or '' -%}
+            {%- if is_number(s.state) -%}
+              {%- set ns.ok = ns.ok + [{'n': name, 'v': s.state | float(0), 'm': model}] -%}
+            {%- else -%}
+              {%- set ns.bad = ns.bad + [{'n': name, 's': s.state, 'm': model,
+                                          't': s.last_changed}] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.ok | count + ns.bad | count }} Wi-Fi devices, weakest first.
+
+          | Device | dBm | Signal | Model |
+          |:--|--:|:--|:--|
+          {% for r in ns.ok | sort(attribute='v') -%}
+          | {{ r.n }} | {{ r.v | round(0) | int(0) }} | {{ 'strong' if r.v >= -50 else 'good' if r.v >= -60 else 'fair' if r.v >= -70 else '**weak**' }} | {{ r.m }} |
+          {% endfor -%}
+          {% for r in ns.bad | sort(attribute='n') -%}
+          | {{ r.n }} | – | **{{ r.s }}** for {{ time_since(r.t) }} | {{ r.m }} |
+          {% endfor %}
