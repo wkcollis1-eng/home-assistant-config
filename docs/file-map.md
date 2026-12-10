@@ -57,6 +57,11 @@ scripts/
 ├── climate_norms_today.py      Climate norms lookup
 ├── setback_csv.py              Setback recovery CSV logging
 ├── daily_energy_export.py      Energy CSV export to www/energy/
+├── esphome_builder.py          ESPHome Device Builder MCP (/api/mcp) over ssh ha-host:
+│                               read, validate_config, compile (--wait) ONLY. An
+│                               allowlist; install, set_secret, YAML writes and
+│                               secrets.yaml are refused before any network call.
+│                               --self-test proves it (both directions).
 ├── gate.py                     THE DEFINITION OF DONE GATE, as one command.
 │                               Runs steps 1/2/2b in order - all of them, even
 │                               past a failure - and GENERATES the verdict block,
