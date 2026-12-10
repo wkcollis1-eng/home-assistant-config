@@ -287,6 +287,32 @@ question" —** the answer was one line away and settled it in one sentence.
   `check_provenance.py --all` gave 0 WARN on the YAML and on this entry, and 1 WARN on a known-bad line. 3: not run,
   because HA does not load `open_questions.yaml` (only comments name it).
 
+### SEM-Meter (10.0.0.252) cadence measured: a new record every 2.5 s, not 2 s; HA loses nothing (no HA config change)
+
+- **Asked** (Bill): get into the SEM and see what can be optimized, to sample faster for spikes.
+- **No local interface** [M, 2026-12-09]: TCP 1-10000 all closed; ping answers (126 and 196 ms, n=2). MAC
+  90:70:69:0b:54:38; the MQTT device id 9070690B543A is that MAC + 2. Configuration is app/cloud (and BLE) only.
+- **Publish vs measurement** [M, HA websocket `mqtt/subscribe` on `SEMMETER/9070690B543A/#`, 120 s, n=60 messages,
+  one topic]: inter-arrival median 2.014 s, mean 2.002 s, range 1.857-2.104 s. 12 of the 60 messages were
+  byte-identical to the one before, every 5th message, so a NEW record arrives every 2.469 s [M: n=48 new records
+  over 116.0 s]. InfluxDB agrees over 7 days [M, `W` / `sem_whole_home_power`, 168 h to 2026-12-09]: 241,045 points,
+  one per 2.509 s [D: 604,800 s / 241,045]; 60,284 of 241,044 intervals exceed 3 s, 25.0 % [D], the ~4 s steps
+  where HA dropped the repeat. **The sample period is ~2.5 s.** The header's "Cadence: ~2 s"
+  (`packages/sem_meter.yaml`) and 2026-12-04's "publishes about every 2 s" are the publish rate, not the
+  measurement rate (R18). Inrush figures that assumed 2 s should use 2.5 s.
+- **Where the 2.5 s comes from** [I]: community reverse-engineering (HA forum topic 1015431; github.com/tinic/semmeter-nem,
+  github.com/quky/sem-meter-esphome) describes this meter as an ESP32-S3 for Wi-Fi/MQTT fed over a 115200 UART by an
+  Artery AT32F421 metering MCU emitting "2.5 s cycles". So the ESPHome conversion (ESP32 side) cannot sample faster;
+  only rewriting the AT32 firmware could, and nobody has. Falsified if this unit's board is not ESP32-S3 + AT32F421
+  (case not opened; R16), or if the AT32 cycle is shown to be configurable.
+- **HA side is not the bottleneck** [M]: InfluxDB has no include/exclude filter (`docs/influx-grafana.md`), and the
+  peak latches in `packages/backup_sizing.yaml` trigger on every state change, so every new record is stored and
+  latched. Real losses: 964 gaps > 5 s totalling 6,037 s in 7 days [M, same series], about 1.0 % of the time
+  [D: 6,037 / 604,800]; 11 gaps > 10 s, longest 61.3 s. Cause not established.
+- **Not done:** the `packages/sem_meter.yaml` header still says "Cadence: ~2 s"; correcting it needs the full gate and
+  was left for Bill's decision. No faster spike source exists on this meter.
+- **Gate:** no config file changed, so `gate.py` and step 3 were not run. 2c on this entry below.
+
 ## [2026.12.08] - 2026-12-08
 
 ### P16 closed: the 2026-09-21 peak reset was the heat-season reset (`docs/pending.md`, `entity_notes.yaml`, `ENTITIES.md` + `PACKAGES.md` generated, `packages/backup_sizing.yaml` header comment only, `HANDOVER.md`; no behaviour change)
