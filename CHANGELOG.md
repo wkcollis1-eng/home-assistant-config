@@ -261,6 +261,34 @@ question" —** the answer was one line away and settled it in one sentence.
   every dBm signal sensor, weakest first, with device-dropped rows kept; it renders on live HA
   (`/api/template`, 22 devices, Top-Off Charger shown unavailable).
 
+### Five Kasa plugs restarted to rejoin a nearer unit; TV Room plug held (entity registry: one button's `disabled_by`; no YAML change)
+
+- **Done** (Bill's OK): Office Lamp, Hallway Lamp, Family Room, Family Room 2 and Family Room 3 restarted one
+  at a time from their HA restart buttons, 19:39-19:42 UTC, as on 2026-12-06. Enabling the buttons reloaded
+  the TP-Link entry (every plug unavailable for under 1 s at 19:35:39). Every switch came back off, as before.
+- **Registry, not put back:** `button.family_room_restart` was `disabled_by: integration` and is `user` now;
+  the API cannot set `integration`. Both mean disabled. The other four were already `user`.
+- **Where they went** [M: both Netgear lists re-read 19:45 UTC; dBm = median of recorded changes,
+  pre-outage 12:00-18:27, after-outage from 18:43, after-restart 19:43-19:47 UTC]:
+  - Office Lamp -57 / -72 / -58 (n=34): R6400 to XB7 (by elimination), as the rule wants.
+  - Family Room 2 -43 / -54 / -43 (n=29) and Family Room 3 -42 / -54 / -41 (n=32): R6400 to XB7.
+  - Family Room -43 / -36 / -37 (n=29): still R6400, not back to its pre-outage level.
+  - Hallway Lamp -53 (pre, n=2295) / -54 (n=24): still RS100 (rule: XB7); it never left.
+- **Office mmWave** moved R6400 to RS100 (hourly medians -61/-62 dBm 2026-12-07 to 18:00 today, -70
+  since 19:44 [M]), with dropouts at 19:37:28 and 19:43:12: Bill was handling the node (Bill,
+  2026-12-09). Not a fault.
+- **TV Room held** (R14): on, drawing 7.0 W, and nothing on record says what it powers; a restart could
+  cut that load. Asked Bill. Answer (Bill, 2026-12-09): a Roku Ultra, an Alexa and an old 50-inch
+  Panasonic plasma TV, now in `entity_notes.yaml`. Restarted 19:58:17 UTC, skipped if drawing over 20 W
+  (it was at 6.8 W). The switch stayed on. The signal went from -55 to -34/-35 dBm [M], matching its
+  pre-outage -34. It drew 16.8-18.3 W for about 15 s, then 6.0-6.3 W: the loads restarting [I: falsified
+  by a Roku uptime that predates 19:58 UTC]. Its unit is not confirmed: the router tabs had been closed
+  before the re-read. `button.tv_room_restart` went from `disabled_by: integration` to `user`, as above.
+  Still on the R6400 against the rule: Family Room, Family mmWave.
+- **Own error:** the re-read's tab switch failed silently, so its reload and two clicks went to an HA
+  tab. They only navigated it (Map, then Energy). The logbook since 20:00:50 holds no service call
+  from a user. The capture helper did not check that the tab switch had worked before clicking.
+
 ### Bedroom CO2 node watchdog: offline and SCD30-fault bell notices (`packages/watchdog.yaml` +2 automations)
 
 - **Asked** (Bill, 2026-12-09): "yes build the watchdog". Closes the gap named in the CO2 review entry below.

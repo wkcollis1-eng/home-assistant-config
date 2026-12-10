@@ -254,7 +254,7 @@ sensor.dehumidifier_energy
 sensor.hwh_current_consumption                            Hot Water Heater (Basement); read every 2 s by sensor.kasa_fast_poll_interval since 2026-09-23, 5 s tplink poll is the fallback
 sensor.hwh_today_s_consumption                            Hot Water Heater (Basement)
 sensor.living_room_tv_sonos_homatics_today_s_consumption
-sensor.tv_room_today_s_consumption
+sensor.tv_room_today_s_consumption                        TV Room plug: powers a Roku Ultra, an Alexa and an old 50-inch Panasonic plasma TV (Bill, 2026-12-09); about 7 W in standby [M, 2026-12-09]
 sensor.ups_outlet_current_consumption                     UPS Outlet plug, part of monitoring_load; read every 2 s by sensor.kasa_fast_poll_interval since 2026-09-23, 5 s tplink poll is the fallback
 ```
 
