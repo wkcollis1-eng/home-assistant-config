@@ -120,6 +120,93 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.09] - 2026-12-09
 
+### An idle dehumidifier no longer WARNs as an empty buffer (`pipelines.yaml` `demand:` and `quiet_source:`; `scripts/ha_audit.py`; `scripts/test_ha_audit.py`; no HA config change)
+
+- **Why** (Bill, 2026-12-09): the audit's only WARN was `empty-buffer` on `capture_daily_dehumidifier_duty_kwh`,
+  all 14 slots (7 duty + 7 kWh) at 0. The unit was idle by design [M, `/api/states` about 23:54 UTC]: basement
+  58.49 °F, below `input_number.dehumidifier_min_temp` 60; RH 54.5, at or below the on threshold 55.5;
+  `runtime_week` 0.0. A 0 there is a reading, not "no data", because the capture writes every day.
+- **What:** that pipeline now declares `demand:` in `pipelines.yaml` (R9): `binary_sensor.dehumidifier_should_run`
+  and `switch.dehumidifier`, `days: 8`. When every slot reads the sentinel, `rule_buffer_health` reads their
+  recorder history over the 8 days ending at the last scheduled capture (`/api/history/period` with `end_time`). It downgrades the WARN to INFO only if neither entity was ever `on`,
+  both read `off` at the end, and neither spent a day or more in total as unknown or unavailable. Anything else,
+  including unreadable history or a malformed declaration, keeps the WARN and appends the reason.
+  `entity-missing` now checks the demand entities too, because an entity that excuses a WARN must not be
+  renamed silently.
+- **History, not current state:** reading the state at 00:30 would excuse a dead pipeline after a day of
+  demand (in summer the unit runs by day and the night is dry). `should_run` is HA's own definition
+  (`temp >= min_temp and rh > rh_on`), read, not recomputed (R10). The plug is listed because the force-on
+  backstop (RH above `rh_force_on` or the condensation margin, with no min_temp gate) and local control both run
+  the unit without `should_run`.
+- **Bounds** [D]: window = 7 days of slots + 1 = 8, so a run at any hour covers the oldest slot whole, and the
+  extra day can only add a WARN. Unknown cap = 1 slot = 1 day.
+- **My errors, recorded (R13):**
+  - The first history query omitted `end_time`, and HA then returns start + 1 day. "should_run off 14 days,
+    n=1" was therefore wrong. With `end_time` [M]: 8 days, n=17, no `on`; 14 days, n=31, with 7 `on` flaps
+    on 11-30 between 12:31 and 12:39 UTC.
+  - Patch v1 required every row to be `off`, so it never excused anything on live data. Over 8 days `should_run` had
+    8 `unavailable` stretches [M, n=17]: six under 0.5 s (reloads), and the longest was 11 min 48 s. The
+    note is in the `_demand_idle` docstring.
+  - The window first ended at the audit's own time. A run earlier today is not in the buffer until the
+    23:59:30 capture, so a daytime audit would have refused the excuse for a run the buffer could not show
+    yet: a false WARN. The window now ends at the last scheduled capture (`at:`). HA computes it
+    (`/api/template`, `today_at`), so only HA's time zone is used. The note is in the `_capture_window` docstring.
+- **Verified** in the sandbox `C:\sandbox\empty_buffer_1209` against live HA.
+  - Clean tree: 0 FAIL, 0 WARN, 3 INFO.
+  - Five injected faults each fired, and the manifest was restored byte-identical afterwards:
+    1. no `demand:` key;
+    2. `days: 14` (refused on the 11-30 flaps);
+    3. misspelled `switch.dehumidifer` (plus `entity-missing`);
+    4. an unreachable `HA_URL` (plus `live-check-skipped`);
+    5. `entity:` instead of `entities:`.
+  - `f_empty_buffer_demand` adds 12 in-process cases to `ENV_FAULTS` (in-process because HA kills a
+    shell_command at 60 s).
+  - Two mutations each failed the suite: dropping the `on` check, and lifting the unknown cap.
+  - The structural diff against H: showed only the intended hunks. In `pipelines.yaml`, 17 of 18 pipelines are
+    unchanged and the 18th differs only by `demand:`.
+- **Limit:** while the unit has no demand, the buffer cannot show whether the capture still works. A capture that
+  breaks during an idle spell stays hidden until the first day either entity reads `on` with the buffer still 0.
+  On that day the WARN returns.
+- **Jan 1 fix** (Bill, 2026-12-09, "build the Jan 1 fix"): `capture_daily_dehumidifier_cost` has one slot,
+  `input_number.dehumidifier_cost_year_acc`, and the yearly reset zeroes it at 00:04 on Jan 1. In an idle winter
+  it would read 0, and WARN, for months. A history window cannot reach Jan 1 (recorder `purge_keep_days: 14`
+  [S, `configuration.yaml`]).
+  - So that pipeline declares `quiet_source:`. The excuse reads HA's long-term statistics of
+    `sensor.dehumidifier_daily_cost`, the sensor the capture adds, which are never purged (R10). It reads them
+    over the websocket with `recorder/statistic_during_period` and a `fixed_period` (HA 2026.12.1 source read, R6).
+  - The WARN becomes INFO only if the statistic exists and its change, from Jan 1 00:00 to the last capture
+    floored to the 5-min statistics boundary, is below `tolerance: 0.005` [D: half the 0.01 step the sensor
+    rounds to]. Before the first capture of a year it is excused outright.
+  - Anything else keeps the WARN with the reason: a missing statistic, an unreachable HA, a malformed
+    declaration. `entity-missing` checks the statistic too.
+  - The websocket client is stdlib, on the `HA_TOKEN` route only. On the host's supervisor route it reports
+    "NOT checked" as a WARN, never as clean (R8).
+- **Verified (Jan 1 fix)** in the sandbox `C:\sandbox\cost_ytd_1209` against live HA.
+  - Clean tree: 0 FAIL, 0 WARN, 3 INFO. The duty excuse's window ended 2026-12-08 23:59:30.
+  - The accumulator was injected as 0 into the sandbox's `.storage` copy, then restored byte-identical:
+    1. the real statistic: WARN "moved since the yearly reset" (change since Jan 1 [M] 76.10);
+    2. a misspelled statistic: WARN "no long-term statistics", plus `entity-missing`;
+    3. `since: month`: WARN "NOT checked (... needs statistic: ...)";
+    4. an unreachable `HA_URL`: WARN "NOT checked", plus `live-check-skipped`.
+  - Live, with the window start moved to 2026-12-02: change [M] 0.0, excused.
+  - `f_empty_buffer_quiet` adds 17 in-process cases. Three mutations each failed exactly one case: the window
+    ending at the audit's time, dropping `abs()`, and not flooring to 5 min.
+  - Both scripts are `ruff format` clean (HEAD was; parts 1 and 2 were not). AST identical before and after, every
+    comment kept. Against HEAD, the only removed lines are the old `rule_buffer_health` signature, docstring,
+    WARN call and call site; `test_ha_audit.py` only gains lines.
+- **Limits of the Jan 1 fix:** an idle spell hides a broken capture here too. If a day's cost first reaches
+  0.01 in the 30 s between the 23:59:30 capture and midnight, the statistic holds it but the accumulator does
+  not, so the audit WARNs until the next costed day: loud, not silent.
+- **Open, not investigated:** since Jan 1 the statistic changed by 76.10 [M, `recorder/statistic_during_period`,
+  2026-01-01 00:00 to 2026-12-08 23:55], but the accumulator reads 63.38 [M, `/api/states`]. The zero test does
+  not depend on it, but the two should agree. One candidate [I]: `total_increasing` treats a mid-day drop (a rate
+  change) as a meter reset and counts the new value again. It is falsified if the statistic's hourly sums show
+  no drop followed by a re-count.
+- **Gate** (both parts, on H:): `gate.py` PASS (parse-clean) + audit delta clean (2. SEMANTIC 0 FAIL, 0 WARN,
+  3 INFO across 18 pipelines; 2b. SUITE PASSED - 39 rule(s) proven in both directions). `check_provenance.py
+  --all`: 0 WARN. `check_config`: `{"result":"valid","errors":null,"warnings":null}`. No HA-loaded file
+  changed, so no reload or restart is needed.
+
 ### Bedroom CO2 node watchdog: offline and SCD30-fault bell notices (`packages/watchdog.yaml` +2 automations)
 
 - **Asked** (Bill, 2026-12-09): "yes build the watchdog". Closes the gap named in the CO2 review entry below.

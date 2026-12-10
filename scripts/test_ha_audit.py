@@ -1451,12 +1451,523 @@ def f_baseline_asked(tree):
     return out
 
 
+def f_empty_buffer_demand(tree):
+    """[(case, ok, message)] - the demand: excuse for empty-buffer, every branch.
+
+    Added 2026-12-09. IN-PROCESS for the same 60 s budget as f_live_check_skipped:
+    the rule reads .storage/core.restore_state, so a throwaway one is written
+    and the module pointed at it; the history main() would fetch is passed in
+    directly, shaped as /api/history/period minimal_response returns it (first
+    row full, later rows state + last_changed).
+    """
+    import json
+
+    audit = _audit_module(tree)
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+
+    def ago(h):
+        return (now - timedelta(hours=h)).isoformat()
+
+    def hist(eid, *changes):
+        """changes: (hours ago, state), oldest first; the first is the window start."""
+        rows = [
+            {
+                "entity_id": eid,
+                "state": changes[0][1],
+                "last_changed": ago(changes[0][0]),
+            }
+        ]
+        return rows + [{"state": s, "last_changed": ago(h)} for h, s in changes[1:]]
+
+    def man(demand=True):
+        p = {
+            "season": "none",
+            "buffer": ["input_number.b1", "input_number.b2"],
+        }
+        if demand:
+            p["demand"] = {"entities": ["binary_sensor.d", "switch.s"], "days": 8}
+        return {"pipelines": {"p": p}}
+
+    quiet_d = hist("binary_sensor.d", (192, "off"))
+    quiet_s = hist("switch.s", (192, "off"))
+    zeros = {"input_number.b1": "0.0", "input_number.b2": "0.0"}
+    cases = [
+        # (name, manifest, buffer states, demand arg, expected [(sev, rule)], needle)
+        (
+            "no demand: key -> WARN, as before",
+            man(False),
+            zeros,
+            None,
+            [("WARN", "empty-buffer")],
+            "empty sentinel (0)",
+        ),
+        (
+            "both off all window -> INFO excuse",
+            man(),
+            zeros,
+            {"p": ({"binary_sensor.d": quiet_d, "switch.s": quiet_s}, None)},
+            [("INFO", "empty-buffer")],
+            "excused",
+        ),
+        # the live 2026-12-09 shape: reload blips, longest ~12 min
+        (
+            "unavailable blips, ends off -> INFO excuse",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": hist(
+                            "binary_sensor.d",
+                            (192, "off"),
+                            (50, "unavailable"),
+                            (49.8, "off"),
+                        ),
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [("INFO", "empty-buffer")],
+            "excused",
+        ),
+        (
+            "should_run on once -> WARN",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": hist(
+                            "binary_sensor.d", (192, "off"), (100, "on"), (99, "off")
+                        ),
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [("WARN", "empty-buffer")],
+            "binary_sensor.d was on",
+        ),
+        (
+            "plug on with should_run off (backstop) -> WARN",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": quiet_d,
+                        "switch.s": hist(
+                            "switch.s", (192, "off"), (30, "on"), (29, "off")
+                        ),
+                    },
+                    None,
+                )
+            },
+            [("WARN", "empty-buffer")],
+            "switch.s was on",
+        ),
+        (
+            "ends unavailable -> WARN",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": hist(
+                            "binary_sensor.d", (192, "off"), (2, "unavailable")
+                        ),
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [("WARN", "empty-buffer")],
+            "does not read off",
+        ),
+        (
+            "unknown a day or more -> WARN",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": hist(
+                            "binary_sensor.d",
+                            (192, "off"),
+                            (100, "unavailable"),
+                            (75, "off"),
+                        ),
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [("WARN", "empty-buffer")],
+            "unknown for a day",
+        ),
+        (
+            "no history rows -> WARN",
+            man(),
+            zeros,
+            {"p": ({"binary_sensor.d": [], "switch.s": quiet_s}, None)},
+            [("WARN", "empty-buffer")],
+            "no recorded history",
+        ),
+        (
+            "times do not parse -> WARN",
+            man(),
+            zeros,
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": [
+                            {"state": "off", "last_changed": "garbage"}
+                        ],
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [("WARN", "empty-buffer")],
+            "do not parse",
+        ),
+        (
+            "history not read -> WARN, NOT checked",
+            man(),
+            zeros,
+            {"p": (None, "GET /api/history/period -> refused")},
+            [("WARN", "empty-buffer")],
+            "NOT checked",
+        ),
+        (
+            "main() passed nothing -> WARN, NOT checked",
+            man(),
+            zeros,
+            None,
+            [("WARN", "empty-buffer")],
+            "NOT checked",
+        ),
+        (
+            "a real reading in the buffer -> silent, demand never consulted",
+            man(),
+            {"input_number.b1": "0.0", "input_number.b2": "1.2"},
+            {
+                "p": (
+                    {
+                        "binary_sensor.d": hist("binary_sensor.d", (192, "on")),
+                        "switch.s": quiet_s,
+                    },
+                    None,
+                )
+            },
+            [],
+            None,
+        ),
+    ]
+    out = []
+    d = tempfile.mkdtemp(prefix="empty_buffer_demand_")
+    saved = audit.CONFIG
+    try:
+        os.makedirs(os.path.join(d, ".storage"))
+        audit.CONFIG = d
+        for name, m, buf, demand, want, needle in cases:
+            with io.open(
+                os.path.join(d, ".storage", "core.restore_state"), "w", encoding="utf-8"
+            ) as fh:
+                json.dump(
+                    {
+                        "data": [
+                            {"state": {"entity_id": e, "state": v}}
+                            for e, v in buf.items()
+                        ]
+                    },
+                    fh,
+                )
+            del audit.findings[:]
+            audit.rule_buffer_health(m, demand)
+            got = [(sev, rule) for sev, rule, _m, _fx in audit.findings]
+            msg = " | ".join(m_ for _s, _r, m_, _f in audit.findings)
+            ok = got == want and (needle is None or needle in msg)
+            out.append((name, ok, "expected %s, got %s: %s" % (want, got, msg[:160])))
+    finally:
+        audit.CONFIG = saved
+        shutil.rmtree(d, ignore_errors=True)
+    return out
+
+
+def f_empty_buffer_quiet(tree):
+    """[(case, ok, message)] - the quiet_source: excuse and the capture window.
+
+    Added 2026-12-09 (the Jan 1 fix). IN-PROCESS, as f_empty_buffer_demand.
+    The verdict cases pass the evidence main() would fetch; the fetch cases
+    stub _capture_window, _ws_call and _live_history to prove the WINDOW each
+    excuse asks HA about - the part a live run cannot see.
+    """
+    import json
+
+    audit = _audit_module(tree)
+
+    def man(quiet=True, demand=False):
+        p = {"season": "none", "at": "23:59:30", "buffer": ["input_number.acc"]}
+        if quiet:
+            p["quiet_source"] = {
+                "statistic": "sensor.c",
+                "since": "year",
+                "tolerance": 0.005,
+            }
+        if demand:
+            p["demand"] = {"entities": ["binary_sensor.d"], "days": 8}
+        return {"pipelines": {"p": p}}
+
+    def ev(**kw):
+        e = {
+            "statistic": "sensor.c",
+            "tolerance": 0.005,
+            "start": "2026-01-01T00:00:00-05:00",
+            "end": "2026-12-08T23:55:00-05:00",
+            "empty_window": False,
+            "has_stats": True,
+            "change": 0.0,
+        }
+        e.update(kw)
+        return {"p": (e, None)}
+
+    zero = {"input_number.acc": "0.0"}
+    cases = [
+        # (name, manifest, buffer states, quiet arg, expected [(sev, rule)], needle)
+        (
+            "statistic unchanged -> INFO excuse",
+            man(),
+            zero,
+            ev(),
+            [("INFO", "empty-buffer")],
+            "excused",
+        ),
+        (
+            "moved below tolerance -> INFO excuse",
+            man(),
+            zero,
+            ev(change=0.004),
+            [("INFO", "empty-buffer")],
+            "excused",
+        ),
+        (
+            "moved one cent -> WARN",
+            man(),
+            zero,
+            ev(change=0.01),
+            [("WARN", "empty-buffer")],
+            "moved since the yearly reset",
+        ),
+        (
+            "moved negative a cent -> WARN",
+            man(),
+            zero,
+            ev(change=-0.01),
+            [("WARN", "empty-buffer")],
+            "moved since the yearly reset",
+        ),
+        (
+            "no change returned -> WARN",
+            man(),
+            zero,
+            ev(change=None),
+            [("WARN", "empty-buffer")],
+            "no statistics for the window",
+        ),
+        (
+            "no long-term statistics -> WARN",
+            man(),
+            zero,
+            ev(has_stats=False),
+            [("WARN", "empty-buffer")],
+            "no long-term statistics",
+        ),
+        (
+            "Jan 1 before the first capture -> INFO excuse",
+            man(),
+            zero,
+            ev(empty_window=True, has_stats=None, change=None),
+            [("INFO", "empty-buffer")],
+            "nothing captured since the yearly reset",
+        ),
+        (
+            "evidence not read -> WARN, NOT checked",
+            man(),
+            zero,
+            {"p": (None, "websocket -> refused")},
+            [("WARN", "empty-buffer")],
+            "NOT checked",
+        ),
+        (
+            "main() passed nothing -> WARN, NOT checked",
+            man(),
+            zero,
+            None,
+            [("WARN", "empty-buffer")],
+            "NOT checked",
+        ),
+        (
+            "no quiet_source: key -> plain WARN",
+            man(False),
+            zero,
+            ev(),
+            [("WARN", "empty-buffer")],
+            "empty sentinel (0)",
+        ),
+        (
+            "demand: and quiet_source: -> demand read first",
+            man(True, True),
+            zero,
+            ev(),
+            [("WARN", "empty-buffer")],
+            "demand excuse NOT checked",
+        ),
+        (
+            "a real reading -> silent",
+            man(),
+            {"input_number.acc": "12.5"},
+            ev(change=5.0),
+            [],
+            None,
+        ),
+    ]
+    out = []
+    d = tempfile.mkdtemp(prefix="empty_buffer_quiet_")
+    saved = audit.CONFIG
+    try:
+        os.makedirs(os.path.join(d, ".storage"))
+        audit.CONFIG = d
+        for name, m, buf, quiet, want, needle in cases:
+            with io.open(
+                os.path.join(d, ".storage", "core.restore_state"), "w", encoding="utf-8"
+            ) as fh:
+                json.dump(
+                    {
+                        "data": [
+                            {"state": {"entity_id": e, "state": v}}
+                            for e, v in buf.items()
+                        ]
+                    },
+                    fh,
+                )
+            del audit.findings[:]
+            audit.rule_buffer_health(m, None, quiet)
+            got = [(sev, rule) for sev, rule, _m, _fx in audit.findings]
+            msg = " | ".join(m_ for _s, _r, m_, _f in audit.findings)
+            ok = got == want and (needle is None or needle in msg)
+            out.append((name, ok, "expected %s, got %s: %s" % (want, got, msg[:160])))
+    finally:
+        audit.CONFIG = saved
+        shutil.rmtree(d, ignore_errors=True)
+
+    # The fetch side: what window each excuse asks HA for.
+    win = {
+        "end": "2026-12-08T23:59:30-05:00",
+        "end5": "2026-12-08T23:55:00-05:00",
+        "year_start": "2026-01-01T00:00:00-05:00",
+    }
+    calls = []
+    real = (audit._capture_window, audit._ws_call, audit._live_history)
+    try:
+        audit._capture_window = lambda at: (dict(win), None)
+
+        def ws(msgs, timeout=20):
+            calls.append(msgs)
+            return [[{"statistic_id": "sensor.c"}], {"change": 0.0}], None
+
+        audit._ws_call = ws
+        p = man()["pipelines"]["p"]
+        e, why = audit._quiet_source_change(p, True, None)
+        fp = calls[-1][1].get("fixed_period") if calls else None
+        out.append(
+            (
+                "fixed_period is Jan 1 00:00 to the capture floored to 5 min",
+                fp == {"start_time": win["year_start"], "end_time": win["end5"]}
+                and e is not None
+                and e["change"] == 0.0,
+                "asked %s, got %s %s" % (fp, e, why),
+            )
+        )
+
+        del calls[:]
+        audit._capture_window = lambda at: (
+            {
+                "end": "2025-12-31T23:59:30-05:00",
+                "end5": "2025-12-31T23:55:00-05:00",
+                "year_start": "2026-01-01T00:00:00-05:00",
+            },
+            None,
+        )
+        e, why = audit._quiet_source_change(p, True, None)
+        out.append(
+            (
+                "Jan 1 before the capture: empty window, no websocket call",
+                e is not None and e["empty_window"] and not calls,
+                "got %s %s, %d call(s)" % (e, why, len(calls)),
+            )
+        )
+
+        bad = dict(
+            p,
+            quiet_source={
+                "statistic": "sensor.c",
+                "since": "month",
+                "tolerance": 0.005,
+            },
+        )
+        e, why = audit._quiet_source_change(bad, True, None)
+        out.append(
+            (
+                "malformed quiet_source: -> (None, needs ...)",
+                e is None and "needs statistic:" in (why or ""),
+                "got %s %s" % (e, why),
+            )
+        )
+
+        e, why = audit._quiet_source_change(p, False, "HA_URL unreachable")
+        out.append(
+            (
+                "HA not live -> (None, the live error)",
+                e is None and why == "HA_URL unreachable",
+                "got %s %s" % (e, why),
+            )
+        )
+
+        # demand: window must END at the last scheduled capture (R13, 2026-12-09).
+        asked = []
+        audit._capture_window = lambda at: (dict(win), None)
+
+        def lh(eid, start, end):
+            asked.append((eid, start, end))
+            return [], None
+
+        audit._live_history = lh
+        audit._demand_rows(man(False, True)["pipelines"]["p"], True, None)
+        want = ("binary_sensor.d", "2026-11-30T23:59:30-05:00", win["end"])
+        out.append(
+            (
+                "demand window = 8 days back from the last capture, not from now",
+                asked == [want],
+                "asked %s, wanted %s" % (asked, [want]),
+            )
+        )
+    finally:
+        audit._capture_window, audit._ws_call, audit._live_history = real
+    return out
+
+
 ENV_FAULTS = [
     ("live-check-skipped", f_live_check_skipped),
     ("state-for-unsupported", f_state_for_branches),
     ("automation-unavailable", f_automation_unavailable),
     ("fetch-health", f_fetch_health),
     ("open-question", f_baseline_asked),
+    ("empty-buffer", f_empty_buffer_demand),
+    ("empty-buffer", f_empty_buffer_quiet),
 ]
 
 

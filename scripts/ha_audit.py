@@ -512,6 +512,14 @@ def rule_entities_resolve(man, ents):
                 cand.append(p[k])
         g = p.get("guard") or {}
         cand += [g.get(k) for k in ("source", "live_source", "activity") if g.get(k)]
+        # demand added 2026-12-09: it EXCUSES an empty-buffer WARN, so a renamed
+        # entity must not sit there looking checked (its history would be [],
+        # which keeps the WARN - loud, but blaming the wrong thing).
+        cand += _demand_entities(p)
+        # quiet_source added 2026-12-09 for the same reason: it excuses too.
+        q = _quiet_source_decl(p)
+        if q is not None:
+            cand.append(q[0])
         for e in cand:
             if e and "{{" not in e and e not in ents:
                 warn(
@@ -1785,8 +1793,415 @@ def rule_shell_commands_guarded():
             )
 
 
-def rule_buffer_health(man):
-    """Repeated or empty buffers. The 459 x 3 signature."""
+def _capture_window(at):
+    """({"end", "end5", "year_start"}: ISO strings, None) or (None, why).
+
+    end is the most recent scheduled run of a capture at `at` (HH:MM:SS) - the
+    last moment the buffer can reflect - end5 is end floored to the recorder's
+    5-minute statistics boundary, and year_start is 00:00 on Jan 1 of the
+    current year. HA computes all three, in HA's own time zone, through
+    /api/template: no second copy of the zone or of DST here (R10).
+
+    2026-12-09, R13: the first demand window ended at NOW. A unit that started
+    at 10:00 after an idle week, read by a daytime audit before the 23:59:30
+    capture, refused the excuse - a false WARN about a buffer that could not yet
+    hold that run. The window now ends where the buffer does.
+    """
+    import urllib.request
+
+    if not _LIVE_ROUTE:
+        return None, "/api/states never answered, so there is no route to HA"
+    if not isinstance(at, str) or not re.fullmatch(r"\d{2}:\d{2}:\d{2}", at):
+        return None, "pipelines.yaml at: %r is not HH:MM:SS" % (at,)
+    url, tok = _LIVE_ROUTE
+    tpl = (
+        "{% set a = today_at(at) %}"
+        "{% set e = a if a <= now() else a - timedelta(days=1) %}"
+        "{% set e5 = e.replace(minute=(e.minute // 5) * 5, second=0, microsecond=0) %}"
+        "{% set y = now().replace(month=1, day=1, hour=0, minute=0, second=0, "
+        "microsecond=0) %}"
+        "{{ {'end': e.isoformat(), 'end5': e5.isoformat(), "
+        "'year_start': y.isoformat()} | tojson }}"
+    )
+    try:
+        req = urllib.request.Request(
+            url[: -len("/states")] + "/template",
+            data=json.dumps({"template": tpl, "variables": {"at": at}}).encode(),
+            headers={
+                "Authorization": "Bearer " + tok,
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=10) as fh:
+            win = json.loads(fh.read().decode())
+    except Exception as e:
+        return None, "POST /api/template -> %s" % e
+    if not isinstance(win, dict) or not all(
+        isinstance(win.get(k), str) for k in ("end", "end5", "year_start")
+    ):
+        return None, "POST /api/template returned %r, not the window" % (win,)
+    return win, None
+
+
+def _live_history(eid, start, end):
+    """(rows, None) or (None, why): `eid`'s recorded states from start to end.
+
+    start and end are ISO strings. GET /api/history/period through the route
+    /api/states answered on, so it asks the same HA. end_time is REQUIRED: HA
+    defaults it to start + 1 day (2026-12-09, R13 - the first query here
+    omitted it and read one day as fourteen). With minimal_response the first
+    row is the state AT the window start and later rows are changes, so every
+    state the entity held in the window is in the list. [] when the recorder
+    holds nothing for it.
+    """
+    import urllib.parse
+    import urllib.request
+
+    if not _LIVE_ROUTE:
+        return None, "/api/states never answered, so there is no route to HA"
+    url, tok = _LIVE_ROUTE
+    req = urllib.request.Request(
+        url[: -len("/states")]
+        + "/history/period/"
+        + urllib.parse.quote(start)
+        + "?"
+        + urllib.parse.urlencode({"filter_entity_id": eid, "end_time": end})
+        + "&minimal_response&no_attributes",
+        headers={"Authorization": "Bearer " + tok},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as fh:
+            body = json.load(fh)
+    except Exception as e:
+        return None, "GET /api/history/period -> %s" % e
+    if not isinstance(body, list):
+        return None, "GET /api/history/period returned %r, not a list" % (body,)
+    return (body[0] if body and isinstance(body[0], list) else []), None
+
+
+def _demand_entities(p):
+    """The demand: entity list, or [] when the declaration is malformed."""
+    d = p.get("demand")
+    ents = d.get("entities") if isinstance(d, dict) else None
+    if (
+        not isinstance(ents, list)
+        or not ents
+        or not all(isinstance(e, str) and e for e in ents)
+    ):
+        return []
+    return ents
+
+
+def _demand_rows(p, live_ok, live_err):
+    """({entity: history rows}, None) for a pipeline's demand:, or (None, why)."""
+    d = p.get("demand")
+    ents = _demand_entities(p)
+    if not ents or not isinstance(d.get("days"), int):
+        return None, "pipelines.yaml demand: needs an entities: list and integer days:"
+    if not live_ok:
+        return None, live_err
+    from datetime import datetime, timedelta
+
+    win, why = _capture_window(p.get("at"))
+    if win is None:
+        return None, why
+    end = win["end"]
+    start = (datetime.fromisoformat(end) - timedelta(days=d["days"])).isoformat()
+    out = {}
+    for e in ents:
+        rows, why = _live_history(e, start, end)
+        if rows is None:
+            return None, why
+        out[e] = rows
+    return out, None
+
+
+# Unknown time an excuse tolerates, per entity: under one capture slot (a day),
+# so no slot can have been entirely unobserved [D: the buffer is 1 slot/day].
+_DEMAND_UNKNOWN_MAX_S = 86400
+
+
+def _demand_idle(rows_by_eid, now=None):
+    """(idle, detail). Idle when no entity was ever 'on' in the window, each
+    reads 'off' at its end, and each was unknown for less than a day.
+
+    WHY UNKNOWN IS TOLERATED. The first version demanded every row 'off'. Live,
+    2026-12-09, should_run had 8 unavailable stretches in 8 days - reloads and
+    restarts, six under 0.5 s, the longest 11 min 48 s [M, n=17 rows] - so it
+    would never have excused anything (R13). An unavailable should_run cannot
+    fire auto_on, and the plug cannot start itself while HA is away, so an
+    unknown stretch is not a run. A LONG one is a dead input, though, and an
+    excuse resting mostly on one is the R8 inversion: hence the one-slot cap.
+    No rows at all proves nothing either.
+
+    detail is stable text for a WARN (no times, no counts: --baseline compares
+    messages verbatim) and the measured summary for the excusing INFO.
+    """
+    from datetime import datetime, timezone
+
+    now = now or datetime.now(timezone.utc)
+    if not rows_by_eid:
+        return False, "no demand entity was read"
+    summary = []
+    for eid in sorted(rows_by_eid):
+        rows = [r for r in rows_by_eid[eid] or [] if isinstance(r, dict)]
+        if not rows:
+            return False, "%s has no recorded history in the window" % eid
+        if any(r.get("state") == "on" for r in rows):
+            return (
+                False,
+                "%s was on in the window, so an idle unit does not explain it" % eid,
+            )
+        if rows[-1].get("state") != "off":
+            return False, "%s does not read off at the end of the window" % eid
+        unknown = 0.0
+        try:
+            ts = [datetime.fromisoformat(r["last_changed"]) for r in rows] + [now]
+        except (KeyError, TypeError, ValueError):
+            return False, "%s has history whose times do not parse" % eid
+        for i, r in enumerate(rows):
+            if r.get("state") != "off":
+                unknown += (ts[i + 1] - ts[i]).total_seconds()
+        if unknown >= _DEMAND_UNKNOWN_MAX_S:
+            return False, "%s was unknown for a day or more of the window" % eid
+        summary.append(
+            "%s: %d states, never on, unknown %.0f s" % (eid, len(rows), unknown)
+        )
+    return True, "; ".join(summary)
+
+
+def _ws_call(msgs, timeout=20):
+    """([result, ...] in msgs order, None) or (None, why): HA websocket API.
+
+    Long-term statistics have no REST endpoint, so this is the one websocket
+    client in the audit: stdlib only (the HA host and Windows share no
+    third-party package to lean on), one connection, the commands in order.
+    Only the direct route (HA_URL + HA_TOKEN, which is how the shell_command
+    runs - docs/addons/enable-live-check.md) is implemented; any other route
+    says so, and the caller WARNs (R8).
+    """
+    import base64
+    import socket
+    import struct
+    from urllib.parse import urlsplit
+
+    if not _LIVE_ROUTE:
+        return None, "/api/states never answered, so there is no route to HA"
+    url, tok = _LIVE_ROUTE
+    u = urlsplit(url)
+    if u.scheme != "http" or u.path != "/api/states":
+        return (
+            None,
+            "the websocket call is implemented for http://host/api only, not %s" % url,
+        )
+    host, port = u.hostname, u.port or 80
+
+    def masked(data, opcode):
+        n = len(data)
+        if n < 126:
+            hdr = struct.pack("!BB", 0x80 | opcode, 0x80 | n)
+        elif n < 65536:
+            hdr = struct.pack("!BBH", 0x80 | opcode, 0x80 | 126, n)
+        else:
+            hdr = struct.pack("!BBQ", 0x80 | opcode, 0x80 | 127, n)
+        key = os.urandom(4)
+        return hdr + key + bytes(b ^ key[i % 4] for i, b in enumerate(data))
+
+    try:
+        s = socket.create_connection((host, port), timeout=timeout)
+    except Exception as e:
+        return None, "websocket connect -> %s" % e
+    try:
+        s.settimeout(timeout)
+        s.sendall(
+            (
+                "GET /api/websocket HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\n"
+                "Connection: Upgrade\r\nSec-WebSocket-Key: %s\r\n"
+                "Sec-WebSocket-Version: 13\r\n\r\n"
+                % (host, port, base64.b64encode(os.urandom(16)).decode())
+            ).encode()
+        )
+        buf = [b""]
+
+        def need(n):
+            while len(buf[0]) < n:
+                chunk = s.recv(65536)
+                if not chunk:
+                    raise IOError("HA closed the connection")
+                buf[0] += chunk
+            out, buf[0] = buf[0][:n], buf[0][n:]
+            return out
+
+        while b"\r\n\r\n" not in buf[0]:
+            chunk = s.recv(4096)
+            if not chunk:
+                raise IOError("HA closed the connection during the handshake")
+            buf[0] += chunk
+        head, buf[0] = buf[0].split(b"\r\n\r\n", 1)
+        status = head.split(b"\r\n", 1)[0].decode("latin-1")
+        if status.split(" ")[1:2] != ["101"]:
+            raise IOError("handshake answered %r" % status)
+
+        def recv():
+            parts = []
+            while True:
+                b0, b1 = struct.unpack("!BB", need(2))
+                n = b1 & 0x7F
+                if n == 126:
+                    n = struct.unpack("!H", need(2))[0]
+                elif n == 127:
+                    n = struct.unpack("!Q", need(8))[0]
+                key = need(4) if b1 & 0x80 else None
+                data = need(n)
+                if key:
+                    data = bytes(b ^ key[i % 4] for i, b in enumerate(data))
+                op = b0 & 0x0F
+                if op == 8:
+                    raise IOError("HA closed the websocket")
+                if op == 9:
+                    s.sendall(masked(data, 10))
+                    continue
+                if op == 10:
+                    continue
+                parts.append(data)
+                if b0 & 0x80:
+                    return json.loads(b"".join(parts).decode())
+
+        def send(obj):
+            s.sendall(masked(json.dumps(obj).encode(), 1))
+
+        m = recv()
+        if m.get("type") != "auth_required":
+            raise IOError("expected auth_required, got %r" % m.get("type"))
+        send({"type": "auth", "access_token": tok})
+        m = recv()
+        if m.get("type") != "auth_ok":
+            raise IOError("auth answered %r" % m.get("type"))
+        out = []
+        for i, msg in enumerate(msgs, 1):
+            send(dict(msg, id=i))
+            while True:
+                m = recv()
+                if m.get("id") == i and m.get("type") == "result":
+                    break
+            if not m.get("success"):
+                raise IOError("%s failed: %r" % (msg.get("type"), m.get("error")))
+            out.append(m.get("result"))
+        return out, None
+    except Exception as e:
+        return None, "websocket -> %s" % e
+    finally:
+        s.close()
+
+
+def _quiet_source_decl(p):
+    """(statistic, tolerance) from a valid quiet_source:, else None."""
+    q = p.get("quiet_source")
+    if not isinstance(q, dict):
+        return None
+    stat, tol = q.get("statistic"), q.get("tolerance")
+    if (
+        not isinstance(stat, str)
+        or not stat
+        or q.get("since") != "year"
+        or isinstance(tol, bool)
+        or not isinstance(tol, (int, float))
+        or tol <= 0
+    ):
+        return None
+    return stat, float(tol)
+
+
+def _quiet_source_change(p, live_ok, live_err):
+    """(evidence, None) or (None, why) for a pipeline's quiet_source:.
+
+    evidence: {"statistic", "tolerance", "start", "end", "empty_window",
+    "has_stats", "change"} - the change in HA's long-term statistics of the
+    capture's own source from Jan 1 00:00 to the last scheduled capture,
+    floored to 5 min so an increment after the capture is never counted.
+    """
+    decl = _quiet_source_decl(p)
+    if decl is None:
+        return None, (
+            "pipelines.yaml quiet_source: needs statistic:, since: year and a "
+            "positive tolerance:"
+        )
+    if not live_ok:
+        return None, live_err
+    from datetime import datetime
+
+    stat, tol = decl
+    win, why = _capture_window(p.get("at"))
+    if win is None:
+        return None, why
+    ev = {
+        "statistic": stat,
+        "tolerance": tol,
+        "start": win["year_start"],
+        "end": win["end5"],
+        "empty_window": False,
+        "has_stats": None,
+        "change": None,
+    }
+    # Jan 1 before its first capture: the reset has zeroed the accumulator and
+    # nothing has been added yet, so 0 is the only right reading.
+    if datetime.fromisoformat(win["end"]) < datetime.fromisoformat(win["year_start"]):
+        ev["empty_window"] = True
+        return ev, None
+    res, why = _ws_call(
+        [
+            {"type": "recorder/get_statistics_metadata", "statistic_ids": [stat]},
+            {
+                "type": "recorder/statistic_during_period",
+                "statistic_id": stat,
+                "types": ["change"],
+                "fixed_period": {"start_time": ev["start"], "end_time": ev["end"]},
+            },
+        ]
+    )
+    if res is None:
+        return None, why
+    meta, during = res
+    ev["has_stats"] = bool(meta)
+    ev["change"] = (during or {}).get("change") if isinstance(during, dict) else None
+    return ev, None
+
+
+def _quiet_source_verdict(ev):
+    """(quiet, detail). Quiet when the source moved less than the tolerance.
+
+    detail follows _demand_idle's contract: stable WARN text, measured INFO.
+    A missing statistic or an empty answer proves nothing, so it refuses.
+    """
+    stat = ev.get("statistic")
+    if ev.get("empty_window"):
+        return True, "nothing captured since the yearly reset at %s" % ev.get("start")
+    if not ev.get("has_stats"):
+        return False, "%s has no long-term statistics" % stat
+    ch = ev.get("change")
+    if isinstance(ch, bool) or not isinstance(ch, (int, float)):
+        return False, "%s has no statistics for the window" % stat
+    if abs(ch) >= ev["tolerance"]:
+        return False, (
+            "%s moved since the yearly reset, so the accumulator should not read 0"
+            % stat
+        )
+    return True, "%s changed %g from %s to %s (long-term statistics)" % (
+        stat,
+        ch,
+        ev.get("start"),
+        ev.get("end"),
+    )
+
+
+def rule_buffer_health(man, demand=None, quiet=None):
+    """Repeated or empty buffers. The 459 x 3 signature.
+
+    demand: {pipeline: (history rows, None) or (None, why)} for every pipeline
+    that declares demand:, and quiet: {pipeline: (evidence, None) or (None,
+    why)} for every one that declares quiet_source:, both fetched by main() so
+    this rule stays offline. See the empty-buffer branch.
+    """
     rs = P(".storage", "core.restore_state")
     if not os.path.exists(rs):
         return
@@ -1823,11 +2238,64 @@ def rule_buffer_health(man):
                 % (name, len(live), live[0]),
             )
         elif not live and vals and p.get("season", "none") == "none":
-            warn(
-                "empty-buffer",
-                "%s: all %d slots read the empty sentinel (%g)"
-                % (name, len(vals), sentinel),
+            msg = "%s: all %d slots read the empty sentinel (%g)" % (
+                name,
+                len(vals),
+                sentinel,
             )
+            # 2026-12-09 (Bill): capture_daily_dehumidifier_duty_kwh WARNed
+            # every night the basement sat below the E080's minimum run
+            # temperature - an idle unit reading 0, which is a measurement. A
+            # pipeline that declares demand: is excused ONLY when its demand
+            # entities show no run was asked for over the window
+            # (_demand_idle). Every other outcome keeps the WARN and says why,
+            # so a skipped excuse never reads as a clean buffer (R8).
+            #
+            # 2026-12-09 (Bill, "build the Jan 1 fix"): a YEAR accumulator
+            # (capture_daily_dehumidifier_cost) reads 0 from the Jan 1 reset
+            # until the first day the unit costs anything - all winter here. A
+            # demand window cannot reach back to Jan 1 (recorder keeps 14 days),
+            # so it declares quiet_source: instead - HA's long-term statistics,
+            # never purged, of the very sensor the capture adds. One excuse
+            # kind per pipeline: demand: is read first.
+            if p.get("demand") is None and p.get("quiet_source") is not None:
+                ev, why = (quiet or {}).get(name, (None, "the live check did not run"))
+                if ev is None:
+                    warn(
+                        "empty-buffer",
+                        msg + " - quiet-source excuse NOT checked (%s)" % why,
+                    )
+                    continue
+                ok, detail = _quiet_source_verdict(ev)
+                if ok:
+                    info("empty-buffer", msg + " - excused, %s" % detail)
+                else:
+                    warn(
+                        "empty-buffer",
+                        msg + " - quiet-source excuse refused: %s" % detail,
+                    )
+                continue
+            if p.get("demand") is None:
+                warn("empty-buffer", msg)
+                continue
+            dd = p["demand"] if isinstance(p["demand"], dict) else {}
+            rows, why = (demand or {}).get(name, (None, "the live check did not run"))
+            if rows is None:
+                warn(
+                    "empty-buffer",
+                    msg + " - demand excuse NOT checked (%s)" % why,
+                )
+                continue
+            idle, detail = _demand_idle(rows)
+            if idle:
+                info(
+                    "empty-buffer",
+                    msg
+                    + " - excused, no run asked for in %s days (%s)"
+                    % (dd.get("days"), detail),
+                )
+            else:
+                warn("empty-buffer", msg + " - demand excuse refused: %s" % detail)
 
 
 def rule_backup_coverage(man):
@@ -2569,7 +3037,19 @@ def main():
     rule_latched_guards(man)
     rule_fabricated_constants()
     rule_shell_commands_guarded()
-    rule_buffer_health(man)
+    rule_buffer_health(
+        man,
+        {
+            name: _demand_rows(p, _live is not None, _live_err)
+            for name, p in (man.get("pipelines") or {}).items()
+            if p.get("demand") is not None
+        },
+        {
+            name: _quiet_source_change(p, _live is not None, _live_err)
+            for name, p in (man.get("pipelines") or {}).items()
+            if p.get("demand") is None and p.get("quiet_source") is not None
+        },
+    )
     rule_backup_coverage(man)
     rule_duplicate_ids()
     rule_open_questions()

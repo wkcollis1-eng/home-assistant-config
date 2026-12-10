@@ -153,6 +153,19 @@ pipelines:
     season: "none"
     stale_detector: "binary_sensor.dehumidifier_cost_capture_stale"
     buffer_slots: 1
+    # 2026-12-09 (Bill, "build the Jan 1 fix"): the YEAR accumulator reads 0
+    # from the 00:04 Jan 1 reset until the first day the unit costs anything,
+    # which in an idle winter is months. A demand: window cannot reach Jan 1
+    # (recorder purge_keep_days: 14), so the excuse reads HA's long-term
+    # statistics, which are never purged, of the very sensor the capture adds
+    # (R10). Excused only if that statistic exists and moved by less than
+    # tolerance from Jan 1 00:00 to the last scheduled capture, floored to the
+    # 5-min statistics boundary; anything else keeps the WARN. Before the
+    # first capture of the year it is excused outright.
+    quiet_source:
+      statistic: "sensor.dehumidifier_daily_cost"
+      since: "year"
+      tolerance: 0.005   # [D: half the 0.01 step the sensor rounds to]
     buffer:
       - input_number.dehumidifier_cost_year_acc
   capture_daily_dehumidifier_duty_kwh:
@@ -163,6 +176,26 @@ pipelines:
     season: "none"
     stale_detector: "binary_sensor.dehumidifier_duty_kwh_capture_stale"
     buffer_slots: 14
+    # 2026-12-09: 0 is a READING here, not "no data" - the capture writes every
+    # day, 0-run days included. All 14 slots at 0 is an idle unit when the unit
+    # had no demand (basement below input_number.dehumidifier_min_temp, or RH at
+    # or below the on threshold), and a dead pipeline when it did. ha_audit
+    # reads these entities' recorder history to tell them apart, HA's own
+    # definitions, never a copy (R10). should_run is the control asking; the
+    # plug is there because the force-on backstop (no min_temp gate) and local
+    # control run the unit WITHOUT should_run. Excused only if neither was ever
+    # 'on', both read 'off' at the end, and neither was unknown for a day (one
+    # slot) or more; anything else, or unreadable history, keeps the WARN.
+    # days: the 7 days the buffer holds plus 1, so a run at any hour covers the
+    # oldest slot whole; the extra day can only add a WARN, never hide one.
+    # The window ENDS at the last scheduled capture (at:), not at the audit's
+    # own time: a run today before 23:59:30 is not in the buffer yet, and
+    # counting it gave a false WARN to any daytime audit (R13, 2026-12-09).
+    demand:
+      entities:
+        - "binary_sensor.dehumidifier_should_run"
+        - "switch.dehumidifier"
+      days: 8
     buffer:
       - input_number.dehumidifier_duty_day_1
       - input_number.dehumidifier_duty_day_2
