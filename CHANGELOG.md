@@ -88,6 +88,7 @@ is calibrated against.
 | 2026-11-25 | **Top-off charger V0.9 (option B), first boot and first DONE** (written before the flash). (a) The version sensor reads config hash 0xcce30219. (b) The first V0.9 session to end in DONE publishes Time Remaining at Voltage = 0 s at that moment. [D: host harness test09.py 8a on the 2026.11.1 codegen, DONE at 43,200 s with t_remain 0; V0.8 left 9.752 s on the device [M].] Falsified by another hash, or by any value above 0 s at DONE. Void if that session ends in FAULT or a Stop instead. | yes, before the flash | pending (b), the first V0.9 DONE. (a) as predicted, read 2026-11-26 04:13:31Z [M, /api/states]: "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" |
 | 2026-11-29 | **CLAUDE.md tier C** (-1,292 B, applied 2026-11-29 21:20 EST). From 2026-11-30 to 2026-12-13, on any harness version with at least 5 fresh main-thread sessions on each side of the install, the median first-call context of that version's sessions started after it is **0.25-0.50K tokens** below its sessions in the 11-15..11-29 baseline [D: 1,292 B x 0.235-0.35 tok/B = 0.30-0.45K, widened 0.05K each way; 0.235 is the /usage screen's 6k for 25,527 B, 0.35 the re-cut plus tier B fall, 1.62K / 4,582 B], after subtracting MEMORY.md growth past 6,491 B at 0.35 tok/B. Baseline [M, `C:/sandbox/claude_md_1129/baseline_1129.py`, which reproduces the tier B row's n = 24 median 38,588 from the 11-08 snapshot; the rows are kept in `baseline_1129.json` because the 30-day purge removes the 11-15 transcripts about 12-15]: n = 48, median 40,858, quartiles 40,346 and 41,757; 2.1.330 n = 16 median 41,668, 2.1.332 n = 14 median 40,591. That untested version gap is larger than the predicted effect, hence the same-version rule. Falsified by a fall under 0.1K. VOID if no version qualifies. The effect sits inside the baseline quartiles, so a HIT or MISS is written with its Mann-Whitney z. | yes | pending, due 2026-12-13 |
 | 2026-12-02 | **Bedroom CO2 furnace-cycle effect, out of sample.** Over 2026-11-01T13:52Z to 2026-12-02T12:00Z: a cycle is an off->on edge of `binary_sensor.hvac_furnace_running`; its change is CO2 25 min after the start minus CO2 at the start (1-min means, max hold 180 s); clear windows are non-overlapping 25 min windows with the furnace off through the window and the 25 min before; the statistic is median(cycles) - median(clear), one-sided, shuffled within 2 h local-clock blocks, 20,000. Prediction: p < 0.05 AND a difference of -5 to -25 ppm [I: in-sample 10-27..11-01 gave -13.3, p 0.054 at 2 h, n = 25 cycles]. Falsified by p >= 0.05 (still not shown) or a difference outside the band (the size did not hold) | yes - stated in the session chat and the R20 checkpoint before the November furnace record was compared with CO2; NOT entered here first, but written here with the outcome (R13, see the 2026-12-02 entry) | **HIT** - 217 cycles against 1,246 windows; median -11.81 against +2.76 ppm; difference -14.57 ppm; p < 0.0001, 0 of 20,000 [D: furnace.py, C:\sandbox\co2_closeout_1202] |
+| 2026-12-10 | **Battery bank rest voltage after the 12-09 overshoot.** From 2026-12-10 13:00Z to 2026-12-17 00:00 local, VOID if `sensor.battery_bank_monitor_bank_state` leaves IDLE first: (a) no hourly LTS mean of `sensor.battery_bank_monitor_battery_voltage` reaches 13.3150 V; (b) the rise ends: the 12-16 local day mean is below the 12-14 day mean [I: rise rate 0.69, 0.41, 0.33 mV/h at +10, +14, +17 h after the load, extrapolated with tau 10-14 h to a 13.313-13.314 V top - a short-sample fit, the species that misses; the day mean fell on all 24 day-to-day steps 11-14..12-08 [M]]. Falsified by an hourly mean >= 13.3150 V, or a 12-16 day mean at or above 12-14's | yes - written 12-10 ~13:30Z, before any data after 13:02Z was read | |
 
 **Running score: 36 hits, 7 misses, 9 falsified, 5 withdrawn, 4 void.** (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
@@ -117,6 +118,47 @@ R14 exists for exactly this and the question had already been filed; the
 prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
+
+## [2026.12.10] - 2026-12-10
+
+### Battery bank: voltage recovery after the 12-09 SPD-day discharge (analysis only; no config or firmware change)
+
+- **Event** [M: HA history 2026-12-09T05:00Z..12-10T13:15Z, forward-filled on the firmware's 2 s cadence; firmware
+  `last_outage_*`]: the inverter drew from the bank 18:21:20Z-18:55:20Z (34.0 min), mean -1.095 A (sd 0.179 A),
+  14.3 W, 0.615 Ah, from a rest level of 13.3032 V (60 min mean, sd 0.10 mV; 6 h slope -0.017 mV/h). HA lost the
+  monitor 18:28:50-18:40:40Z (the network outage in the 12-09 SPD entry), so minutes 7.5-19.3 of the load are
+  unseen; the firmware's integrators ran through it.
+- **Ohmic part normal**: the inverter inrush sample (-4.243 A from -0.063 A) dipped 10.9 mV, 2.6 mOhm [D: 0.0109 V /
+  4.180 A], against R0 2.63 mOhm [S: Lifepo4-Battery-Banks `INA228 Monitor/Battery-Bank-Monitor-Commissioning-Report.md`
+  §5.2]; n = 1 sample. The load-off step was about 1.7 mV for 1.06 A [M]; R0 predicts 2.8 mV [D: 2.63 mOhm x 1.06 A],
+  a gap inside the 2 s conversion straddle and the 0.10-0.14 mV noise.
+- **The sag was not resistance**: -24.0 mV against the rest level at the end of the load, still deepening about
+  0.4 mV/min (60 s means: -4.7 mV at 1 min, -8.9 at 7, -17.9 at 20, -23.8 at 33) [M]. The commissioning equivalent
+  circuit (R0 + fast + diffusion = 5.08 mOhm [S: §5.2]) predicts 5.4 mV at 1.06 A [D].
+- **Recovery slow; the commissioning 30-min rest rule did not hold**: 42.1 % of the sag back at 30 min, 43.9 % at
+  34 min, 53.4 % at 1 h, 85.1 % at 4 h; the rest level regained at +6.65 h (first 10-min run above it) [M].
+  Commissioning: 95 % at 34 min after ~80 A loads at 69 °F [S: §5.3]; here 1.1 A, pack 56.5 °F. A double exponential
+  fits 0-3 h as 4.4 mV tau 9.8 min + 15.6 mV tau 147 min (rms 0.124 mV against 0.10 mV noise, n = 5,399) but 0-8 h
+  as tau 19 and 290 min [M]: the time constants move with the window, so they describe this curve, not the cells.
+- **Overshoot**: at +18 h the bank read 13.3097 V, +6.5 mV ABOVE its pre-event rest level, still rising +0.33 mV/h
+  over the last 4 h [M, to 12-10 13:02Z]. Removing 0.615 Ah predicts about -0.9 mV [D: 0.615 Ah / 3.97 Ah per % x
+  6.0 mV/% (§5.3, measured at 76-81 % SOC); any monotone OCV curve gives the same sign]. Not temperature, in the
+  cells or the INA228: pack 56.53 °F and die 65.79 / 65.80 °F at the two comparison points [M].
+- **Context** [M: LTS hourly means 2026-11-10..12-10, 728 h]: since the 11-13 full charge the day mean fell on all
+  24 day-to-day steps, 13.6148 V on 11-14 to 13.3037 V on 12-08, still -0.57 mV/day over 12-01..12-08. Today's level
+  matches 11-28/11-29 (13.3101 / 13.3092 V): the 34-min, 1 A draw undid about 11 days of that decline.
+- **What it means**: (1) near full, this bank's rest voltage depends on history by at least 6.5 mV, with the wrong
+  sign for a 0.15 % SOC loss [D: 0.615 / 3.97]: voltage is not a usable SOC indicator here, which is why SOC is the
+  INA228 CHARGE register against a full-charge anchor. (2) A reading 30 min after a light load in the winter
+  basement is about 14 mV low [M], about 2.3 % SOC-equivalent on the plateau slope [D: 13.9 / 6.0]. (3) Nothing in
+  firmware depends on a rested voltage: `float_voltage` 13.262 is "reference only - not used in any lambda"
+  [M: `esphome/battery-bank-monitor.yaml` line 640]. NO CHANGE.
+- **Mechanism [I]**: the pre-event 13.303 V was not an equilibrium OCV but a slow post-charge state that the
+  discharge released (LFP's path-dependent OCV). Falsified if the next small rest->load event after >= 3 days of
+  rest again leaves the rest voltage above its pre-event level at +24 h: then it is a repeatable response to any
+  discharge, not a one-off release. The coming week is pre-registered in the ledger (2026-12-10 row).
+- **Limits**: n = 1 event; minutes 7.5-19.3 of the load unseen (InfluxDB has the same gap); the recovery had not
+  ended at +18 h, so its end level is unknown; the plateau slope was measured about 15 SOC points lower.
 
 ## [2026.12.09] - 2026-12-09
 
