@@ -14,6 +14,12 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
   2026-10-23; order S3004842 of 2021-04-19, rating plate not read). Burns: `open_questions.yaml`
 - Dehumidifier and computer on Kasa plugs
 - 16-CT SEM (Fusion Energy/Sense) whole-home monitor installed June 2026
+- Whole-house surge protector: ABB THQLSURGE7, Type 1 SPD, plug-in in the electrical panel, installed
+  2026-12-09 (Bill; label "Date Installed" hand-written 12/09). UL 1449 5th Edition, 120/240 VAC
+  50/60 Hz; In 20 kA, Imax 75 kA, SCCR 22 kA; MCOV 150 V L-N / 300 V L-L; VPR 600 V L-N / 1000 V L-L
+  at 6 kV, 3 kA [S: rating label on the device, model THQLSURGE7]. Status is its front LED only: green
+  = protected, no light = replace unit [S: device front label]; green at install [M: Bill's photo,
+  2026-12-09]. No HA entity reads it, so a spent unit shows only as a dark LED at the panel.
 - Ecobee thermostats (replaced Honeywell T6 Pro, June 2026)
   - HA paired both Ecobees on 2026-05-23 at 19:17-19:20 EDT [M: device registry, homekit_controller
     config entries]; Bill (2026-12-06) takes HA's date. His 2026-10-02 answer was "june 2026".
@@ -60,7 +66,9 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
   (2026-09-16). 53.3 Wh; ~128 min [D] at 2.089 A / 26.80 W [M, 2026-08-29].
   Monitor board: UPS-Monitor Rev 3 since 2026-11-04, same XIAO ESP32-C3 and
   INA260 (Bill); INA260 ALERT reaches GPIO3 there (P26).
-  XB7 (Xfinity gateway, normally on the UPS bus): 12 V DC, safe zone +/-10 %,
+  XB7 (Xfinity gateway): NOT on the UPS; a dedicated XB7 UPS is being built, and
+  a mains cut takes the network down (Bill, 2026-12-09; this line said "normally
+  on the UPS bus"). 12 V DC, safe zone +/-10 %,
   so 13.2 V max (Bill, 2026-11-04); the design set calls +/-10 % inferred.
   UPS wiring since the 10-31 to 11-04 swap: DigiKey 16 AWG, solid PSU to ideal
   diode, stranded for the rest, replacing Amazon stranded 16 AWG; the XB7 and

@@ -207,6 +207,37 @@ question" —** the answer was one line away and settled it in one sentence.
   --all`: 0 WARN. `check_config`: `{"result":"valid","errors":null,"warnings":null}`. No HA-loaded file
   changed, so no reload or restart is needed.
 
+### Whole-house SPD installed; post-outage check (`docs/house.md` +1 bullet; no HA config change)
+
+- **Recorded** (Bill, 2026-12-09, two photos): ABB THQLSURGE7 Type 1 SPD in the electrical panel, ratings
+  from its own label. Its only status is the front LED, which no HA entity reads. Which breaker feeds it
+  is not recorded.
+- **The install cut mains for 12 min** [M: `sensor.ups_monitor_last_outage_duration`; 0.181 Ah, 2.36 Wh,
+  min 12.96 V]: Kasa plugs unavailable from 18:27 UTC, ESPHome nodes from 18:28:4x, all back by about 18:47.
+  The HA host, the UPS monitor and the battery bank monitor stayed up (up since 2026-11-04; 31.6 d; 3.8 d).
+- **Came back right** [M, `/api/states` + history 12:00-19:15 UTC]: every Kasa switch returned to its
+  pre-outage on/off state; SEM, rtlamr2mqtt, Pirate Weather and both Ecobees are reporting. Today's
+  offline watchdogs fired on time: `bedroom_co2_node_offline` 18:38:46, 10 min after its node dropped
+  at 18:28:46, then `basement_th_node_offline` 18:38:48 and `watchdog_reset_failed` 18:39:25.
+- **Did not come back right** [M]:
+  - The HA host logged `Network unreachable` 18:29:45-18:40:31 while on UPS, and InfluxDB reported
+    "Resumed, lost 1313 events" at 18:39:40. The recorder kept them; the InfluxDB series have a gap there.
+    Cause (Bill, 2026-12-09): the XB7 is not on the UPS and was down for the install; a dedicated XB7 UPS
+    is being built. `docs/house.md` said "normally on the UPS bus", corrected.
+  - `input_datetime.dehumidifier_last_off_time` went from 2026-11-30 07:57:45 to 2026-12-09 13:41:40 with
+    the unit off throughout: `dehumidifier_stamp_last_off` triggers on any `to: "off"`, including
+    unavailable->off. Effect: one min-off lockout (self-clearing) and a wrong "off since". Restored to
+    2026-11-30 07:57:45 at 19:19:14 UTC on Bill's OK, read back. The trigger is unchanged: filtering out
+    unavailable->off would also drop a real stop when the unit was running before an outage.
+  - `media_player.living_room` (Sonos Beam) unavailable from 18:45:03; it had 3 unavailable episodes in
+    the 3 days before.
+- **Wi-Fi RSSI, median before (12:00-18:27 UTC) vs after (from 18:43)** [M]: six Kasa plugs moved
+  more than 3 dB: `tv_room` -34 to -55 dBm (pre sd 0.5, n=64/101), `office_lamp` -57 to -72 (sd 1.8),
+  `family_room_2` -43 to -54 (sd 1.1), `family_room_3` -42 to -54 (sd 1.5), `coffee_maker` -52 to -59
+  (sd 3.6, the weakest shift), `family_room` -43 to -36 (sd 1.2, better). All seven ESPHome nodes and the
+  other eight plugs are within 3 dB of before. A shift says the plug rejoined a different unit [I]; no
+  entity reports a BSSID, so which unit is unverified until the router client lists are read.
+
 ### Bedroom CO2 node watchdog: offline and SCD30-fault bell notices (`packages/watchdog.yaml` +2 automations)
 
 - **Asked** (Bill, 2026-12-09): "yes build the watchdog". Closes the gap named in the CO2 review entry below.
