@@ -121,6 +121,65 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.11] - 2026-12-11
+
+### December electric bill entered: `electric_archive_dec` 454 -> 408 kWh, $124.09 -> $116.28 (no HA config change)
+
+- **Bill** (2026-12-11): "add the electrical bill to HA", with `Eversource_2026-12-10.pdf`.
+- **Statement** [S, Eversource statement 12/10/26, p.2]: service 11/06/26 - 12/09/26, 33 days, meter 10626149V
+  31984 -> 32392 = 408 kWh, Actual read. Total current charges $116.28.
+- **Validation** (monthly-update skill V1, ±25% of the trailing 3-month mean). No flag:
+  - kWh: +5.9% over the Sep-Nov mean of 385.3 [D: (474 + 362 + 320) / 3; 408 / 385.3 - 1; n = 3 months, no
+    significance test run].
+  - Amount: +18.9% over $97.77 [D: (118.05 + 92.43 + 82.82) / 3; 116.28 / 97.77 - 1; n = 3 months, no test run].
+  - The nov slot (320 kWh, $82.82) matches the November PDF [S, statement 11/06/26, p.2].
+  - The dec slot held 454 kWh / $124.09 stamped 2025. That is Dec 2025, which the save rolls by design, so it is
+    not a HALT-5 conflict.
+- **Entered** at 13:07:36Z, using the normal path:
+  - Five boxes were set by service call: `electricity_bill_kwh` 320 -> 408, `electricity_bill_amount`
+    82.82 -> 116.28, `electricity_bill_days` 29 -> 33, and `electricity_meter_read_date` and
+    `electricity_bill_date` 2026-11-06 -> 2026-12-09.
+  - Each box read back exactly before the press.
+  - Then `input_button.press` on Save Electric Bill.
+  - The prior state of 79 electric helpers and sensors is in the session scratchpad
+    (`elec_snapshot_before.json`); the values here are the record.
+- **Readback** [M, `/api/states`, both automations' traces, `persistent_notification/get`]:
+  - `save_electric_bill_button` finished. It rolled Dec 2025 into `electric_archive_ly_dec_*` (0 -> 454 kWh /
+    $124.09), moved the dec stamp in `electric_archive_years` 2025 -> 2026, then wrote the dec slot.
+    `electric_archive_days` is unchanged because its dec entry already read 33.
+  - `_previous` now holds November (320 kWh, $82.82, 29 days). `_last_year` holds Dec 2025 (454 kWh, $124.09).
+  - The only bell notice was "DEC: $116.28, 408.0 kWh archived". No "roll skipped" or "days not set" notice.
+  - `billing_period_start_lookup` finished on both triggers (the read-date change and the button):
+    `electric_period_start_kwh` 31991.04 -> 32395.44.
+  - `sensor.electricity_usage_change_yoy` reads -10.1% [M], the figure the statement prints [S, p.1].
+  - Usage MoM reads +27.5% [M], but this period is 4 days longer: 12.36 against 11.03 kWh/day [D: 408 / 33,
+    320 / 29].
+  - `sensor.electricity_effective_rate` 0.2588 -> 0.2850 $/kWh [M; D: 116.28 / 408].
+  - `sensor.projected_annual_electricity_kwh` 5694 -> 5648 [M; D: -454 + 408].
+- **SDR cross-check** [D from M]: the SDR meter's noon statistics put the period at 404.40 kWh
+  (32395.44 - 31991.04), 3.6 kWh below the 408 billed [S].
+  - Limit: Eversource's read time of day is unknown and both ends are noon statistics. Each end can be off by up
+    to half a day's use, about 6.2 kWh [D: 408 / 33 / 2].
+  - So the two agree within that bound. This does not measure the SDR meter's accuracy.
+- **Observations, not acted on:**
+  - This is the first bill whose read and statement fell on different days: read 12/09, statement 12/10 [S].
+    On the November bill both were 11/06 [S, statement 11/06/26, p.2].
+    - `packages/billing_overview.yaml:28` ("Eversource's statement date is its read date, so electricity never
+      split") is therefore false as of this bill. Corrected by the entry above, after Bill's ruling.
+  - The rate rise is mostly supply:
+    - This bill: Direct Energy, 14.090 ¢/kWh fixed. November: Major Energy, 10.850 ¢/kWh [S, both PDFs, p.2].
+    - The November statement announced the switch "on or about 11/06/2026" [S].
+    - This statement compares the supply cost: $57.49 against $47.23 at the 11.577 ¢/kWh Standard Service rate
+      [S, p.1], so $10.26 more this period [D].
+- **Date used:** the read (12/09), by analogy with Bill's 2026-12-03 gas ruling. Bill confirmed it the same day
+  (entry above).
+  - Every consumer in `packages/`, `configuration.yaml`, `automations.yaml` and `scripts.yaml` uses only its
+    month and year, or the `(bill - read) < days` availability test [M, grep].
+  - So 12/09 and 12/10 would have given the same values today.
+- **Left open:**
+  - The HVAC repo's monthly row is not touched here. The month-end `appendmonthlycsv` reads
+    `electricity_bill_kwh` (now 408) itself.
+
 ## [2026.12.10] - 2026-12-10
 
 ### `esphome_builder.py` second live test: mmwave-family-node, a device two ESPHome versions behind (no file, YAML or firmware change; no install)
