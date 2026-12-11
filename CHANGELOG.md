@@ -123,6 +123,150 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.11] - 2026-12-11
 
+### Bill named four more changes: computer, Navien recirculation, N100, DIY UPS (no HA config change)
+
+- **Bill** (2026-12-11): the Santa Fe was "set to ~45%+- just a dial not digital"; no second fridge or
+  freezer, window AC, fan or pump, or guest in summer 2025. Changes he named: computer 24/7 in 2025, off
+  23:00-07:00 in 2026; Navien recirculation 24/7 in 2025, about a 6 h/day window in 2026; DIY UPS added in
+  2026; ASRock N100 in place of the HA Green in 2026.
+- **Computer**, 2026 lower by 204-215 kWh [D: 8 h x 70-74 W x 364 d]. The plug reads 0 W from 00:00 to
+  07:00 and 70-74 W in the evening [M: `sensor.computer_outlet_current_consumption`, hourly, 11-20..12-03,
+  n = 336 h]; it ran 0.8-1.0 kWh/day from its first full day, 2025-12-31 [M]. Assumes the 2025 machine
+  drew its evening power overnight; if it slept, the saving is smaller.
+- **Navien recirculation**, 2026 lower by 25-70 kWh [I: the plug's recirculation energy, about 2.0
+  kWh/month Sep-Nov 2026 at about 107 W while running [D: Oct 1.9 kWh / 17.82 h], scaled by a 24 h window
+  against 6 h]. The whole Navien draws only 8-9 kWh/month [M: `sensor.hwh_today_s_consumption`, Jul-Nov
+  2026]. Falsifier: one week on a 24 h window, plug-metered, outside 4-10 kWh of recirculation energy.
+- **N100 and DIY UPS**, 2026 higher by 20-100 kWh [I]. Measured: the N100 drew 8.3 W, later 12.6 W, on its
+  own plug [M: Aug 6-28 2026]; the UPS outlet drew 16.8 W with the XB7 alone, 30.3 W with the XB7 and N100,
+  and 12.4-14.3 W with the N100 alone [M: Aug-Dec 2026]. Not measured: the HA Green's draw, the XB7 off the
+  UPS, and when in 2026 the N100 started.
+- **Revised attribution** of the 1,067 kWh drop [D]: the section below explained 364-621; these add a net
+  129-265. Explained 493-886; **left: 181-574 kWh**. The new loads are flat across the year, so the leftover
+  keeps its shape: 1.9-4.5 kWh/day on the Jul-Sep bills [D]. That is the shape the 2025 Santa Fe would
+  leave if it ran longer on its own dial than HA let it run in 2026 [I]; a follow-up question on the 2026
+  dial setting is filed. Limit: on the same arithmetic the Feb-Apr 2026 bills sit 43-100 kWh above what is
+  explained [D], most likely the colder February on a furnace slope fitted only to mild Oct-Nov days [I].
+
+### Bill's check on the attribution: the dehumidifier explains about half, not the remainder (R13; no HA config change)
+
+- **Bill** (2026-12-11): the metered Santa Fe ran ~130 kWh/month and the Aprilaire ~30, so the dehumidifier
+  is ~500 of the ~1,000. He is right. The section below gave the dehumidifier the whole remainder, 995-1,126
+  kWh. That needs the 2025 Santa Fe at 7.2-7.9 kWh/day [D: 1,331-1,462 kWh / 184 d], against 4.23 kWh/day
+  metered under HA control [M: Kasa plug, Jun-Jul 2026, 257.7 kWh / 61 d]. Nothing measured supports that
+  rate. The error is mine (R13): I credited an unexplained remainder to the one known change.
+- **Dehumidifier on the measured rate:** the 2025 Santa Fe at 4.23 kWh/day from mid-May or May 1 to mid-Oct
+  or Oct 31 (154-184 d) is 651-777 kWh, against 330.1 kWh metered in the 2026 bill windows: 321-447 kWh
+  saved [D].
+- **AC, measured instead of modelled:** cooling runtime 340 h in 2025 and 317.9 h in 2026 [M: Resideo export,
+  baseline repo `data/monthly_hvac_runtime.csv`, May-Sep, both floors]. The AC circuit drew 2.653 kWh per
+  runtime hour [D: `sensor.sem_ac_energy` Jul-Sep 2026, 564.3 kWh / 212.7 h]. So the AC used 59 kWh less in
+  2026 [D, condenser only, blower excluded], although May-Sep CDD65 rose from 800 to 831 [D: BDL daily].
+  This replaces the +29 kWh CDD term below. The HDD term is +14 kWh, not +28 [D: (+440 Jan-Sep - 214 Oct-Nov)
+  x 0.0632, extrapolated]; the section below left out the warm Oct-Nov 2026.
+- **Revised annual attribution**, 2026 lower = positive, of the 1,067 kWh drop [D]: dehumidifier 321-447,
+  absences 98-209, AC 59, Fan Min On Time -80 to -100, heating weather -14. Explained: 364-621 kWh [D].
+  **Not explained: 446-703 kWh [D].**
+- **Where it sits:** per bill window, after all of the above (weather by the CDD and HDD fits), the residual
+  is near zero Feb-Apr and falls in May-Nov, largest in the Jul-Sep bills at 2.6-4.9 kWh/day [D:
+  scratchpad `resid.py`]. The May 2026 bill was an estimated read ("System Derived Usage" [M: Green Button
+  CSV]), so May and June can only be read together.
+- **What could close it:** the dehumidifier, only if the 2025 unit drew 6.6-8.8 kWh/day [D], 1.6-2.1 times
+  its 2026 rate [D]. [I] A 45% setpoint against HA's 49/46 band changes the moisture to remove by a few
+  percent, not that much; falsifier: a plug-metered summer week on the unit's own control drawing over 6.6
+  kWh/day. Continuous run would do it, and the setting is a fact Bill can give: asked (`open_questions.yaml`).
+  Otherwise a load that ran in summer 2025 and not in summer 2026: also asked. In 2026 the plug never showed
+  a fan-only draw: 0 of 593 on-hours stayed under 450 W [M: hourly statistics, 06-03 to 08-04].
+- **Green Button:** Bill's `Green_Button.csv` is one row per bill from January 2024 (usage, days, average
+  temperature, read type), not hourly. Its kWh match the bills; only the read type is new.
+
+### The 2026 electricity drop, attributed: the dehumidifier, net of absences, fan and weather (no HA config change)
+
+- **Bill** (2026-12-11): away about two weeks from mid-March 2026, no other absence March-May. He found no hourly
+  data on his Eversource account. HA's SDR meter series starts in August 2026 [M], so the trip is modelled, not
+  measured.
+- **The April bill is the trip:** it saved 69-113 kWh [I: Q3 section 1.3 empty-house model plus up to 1.34
+  kWh/day furnace setback, 12-16 days]. That leaves 7-51 kWh of the 120.4 kWh per-day gap [D], inside the
+  off-season scatter. The "second component" in the entry below is withdrawn for April. The May bill still keeps
+  8-60 kWh that the dehumidifier cannot supply [D], but against 2022-2025 May is not significant (p = 0.21, n = 4).
+- **Annual attribution**, on equal days: the drop is 1,067 kWh [D: (6,730 / 365 - 5,648 / 364) x 365].
+  - Absences, net: 98-209 lower in 2026 [D: March trip 69-113 [I] + August 2026 197.4 [D] - August 2025 trip
+    101-168 [I]].
+  - Working the other way, raising 2026: Fan Min On Time 80-100 [D]. Weather 57 [D: +22 CDD x 1.315 kWh/CDD
+    = 29; +440 HDD Jan-Sep x 0.0632 kWh/HDD = 28, extrapolated past the fitted range].
+  - Left after those: 995-1,126 kWh [D]. The only identified change of that size is the dehumidifier: the
+    Santa Fe on its own 45% humidistat in 2025, against 336 kWh metered in 2026 (idle until June, HA control
+    Jun-Jul, the E080 from August). For that, the 2025 unit would have used 1,331-1,462 kWh, or 52-57% duty
+    over May-October at 583 W [D]. That fits the Aug-Nov 2026 bills sitting below every year 2022-2025.
+  - Status: [I]. There is no 2025 measurement, and the remainder also absorbs anything unidentified, such as
+    the January computer change and slot noise. Falsifier: the Santa Fe on its own 45% humidistat for a summer
+    week, plug-metered, drawing well under 7 kWh/day.
+
+### Bill's bills: real read windows, a correction, and a second component in the drop (no HA config change)
+
+- **Bill** did not remember the 2025 on/off dates and pointed to his 61 Eversource bill PDFs (2022-2026). Every
+  kWh figure from 2023-11 on matches `monthly_electricity_eversource.csv` [M].
+- **My error, recorded (R13):** the two entries below and the `open_questions.yaml` entries filed today used 2026
+  read dates I had assumed (05-11, 10-12, 11-11). The bills give Oct 09/10-10/08 and Nov 10/08-11/06 [M], and the
+  2025 and 2026 windows differ in length (2026 April 33 d against 28). Corrected figures are appended to those
+  entries; the originals are left as written. On the real windows the 2025 unit would have needed 1,302 kWh
+  May-Nov, not 1,382 [D].
+- **Per day, on the bills' windows** [D]: 2026 against 2025 is -3.65 kWh/day in the April bill (Mar 11-Apr 8/13)
+  and -3.86 in May. Jun-Nov is -2.73 to -5.57. Feb and Mar are +0.01 and +2.07. Against 2022-2025 (prediction t,
+  n = 4, df = 3), Apr is -3.70 (p = 0.047), Oct -5.98 (p = 0.014), Nov -5.39 (p = 0.011) and Dec -1.57 (p = 0.014).
+  Jan-Mar are not significant (p 0.40-0.71). Twelve tests were run, so about 0.6 would pass by chance [D: 12 x
+  0.05].
+- **Not the dehumidifier:** the April bill falls outside Bill's May-October season at matched weather (HDD 19.96
+  against 20.58 per day [D]). The May bill would need 107% duty from May 1 [D: 119.7 kWh / 8 d / 13.99 kWh/d].
+  Colder 2026 weather adds only about +0.56 kWh/day to February [D: furnace circuit 0.0632 kWh/HDD, se 0.0055,
+  n = 61 days Oct-Nov 2026, extrapolated past the fitted 33 HDD/day]. No metered plug shows a step [M]. The
+  dehumidifier's share of the annual drop is somewhere between about 300 and 850 kWh [D]. The low end assumes
+  the ~3.7 kWh/day April component ran through November; the high end assumes it was confined to April-May.
+- **Filed:** whether Bill was away between Mar 11 and May 11, 2026. Any absence dates are for the arithmetic only.
+
+### Bill answered the two dehumidifier questions; one question filed on the 2025 dates (no HA config change)
+
+- **Answers** (Bill, 2026-12-11): he "typical[ly] turned on the unit in may when temps warm up and off in Oct when
+  it cools", and in 2026 it stayed off in April-May because the "basement had not warmed up yet". Recorded in
+  `open_questions.yaml`. The basement H&T daily mean first reached 60 F on 05-18 [M], and the plug started on 06-03 [M].
+- **Attribution, updated:** the dehumidifier is now the leading explanation for the Jun-Oct slots. If nothing else
+  changed, the 2025 unit used about 1,382 kWh in the May-Nov slots [D: 333.5 kWh metered on the 2026 plug in the
+  2026 bill windows + 1,048 drop]. That is 7.5 kWh/day over May 1-Oct 31, 54% duty [D: 1,382 / 184 d / (0.583 kW
+  x 24 h)] at 583 W running draw [M: `sensor.dehumidifier_power_when_on`, monthly means Jun 579.7 and Jul 585.8 W].
+  The ~1,420 kWh in the baseline repo's SYSTEM_SPECIFICATIONS.md is a residual from the same bills, so it is not
+  an independent check.
+- **Edges not explained yet:** the May (-153) and November (-159) slots [M] drop by as much as midsummer. On "May
+  to October" the unit had at most 11 days of the May window (100% duty needed [D]) and about 19 days of the
+  November window (64% duty needed if it ran to Oct 31 [D]). A mid-May start or a mid-October stop would leave
+  that slot to some other cause. Filed as an open question. The 2025 electric read dates are not on file, so the
+  2026 windows stand in for them.
+- **Context:** the 2026 Aug-Nov slots are 133-151 kWh below the lowest of 2022-2025 [D, CSV]. That fits a
+  dehumidifier that ran every year until 2026, which is what "typically" says. Two other changes work in opposite
+  directions. The absences net to 29-96 kWh of the drop [D: 197.4 in 2026 minus 101-168 in 2025, the latter [I]].
+  The 2026 Fan Min On Time added roughly 80-100 kWh [D: 121 d x ~6 h/d x 110-139 W, 05-23..09-21].
+- **Not changed:** Q3_2026_UPDATE.md 5.2 in the public baseline repo.
+
+### Two open questions filed on the 2026 electricity drop: the dehumidifier lead (no HA config change)
+
+- **Asked by Bill** (2026-12-11): what the 16% lower electricity use this year [D: -16.08%, next bullet] can be attributed to.
+- **Figures:** the 2026 bill slots read 5,648 kWh against 6,730 for 2025 [M, `monthly_electricity_eversource.csv`
+  2025-01..2026-11 plus the December bill above], -1,082 kWh, -16.08% [D: 5648 / 6730 - 1]. Paired over the 12
+  slot months, t = -3.80, p = 0.003, Wilcoxon p = 0.012 [D, n = 12]. May-Nov carries -1,048 kWh, mean -149.7 a
+  month, sd 13.9, n = 7. The other five slots carry -34, sd 58.6 [D]. The split was chosen after looking at the
+  series, so no p-value is given for it.
+- **New measurement:** the dehumidifier's Kasa plug (HA long-term statistics,
+  `sensor.dehumidifier_today_s_consumption`) read 0 kWh in Jan-Mar 2026, 0.18 in April, 4.24 in May, 125.71 in June,
+  132.03 in July, then 28.30 / 23.99 / 13.13 / 8.83 in Aug-Nov [M]. By day it read 0 from 03-25 to 06-02 except
+  04-04 and 05-27/28, and 2-9 kWh a day from 06-03 [M]. The Santa Fe was recorded in January 2026 at a fixed 45% RH,
+  season April-October (baseline repo `SYSTEM_SPECIFICATIONS.md`), and its 2025 use is unmetered.
+- **Lead, not a finding [I]:** a 2025 Santa Fe running its season on its own humidistat, against near-zero use in
+  April-May 2026, HA RH-band control in June-July and the E080 from 08-05, would put the step where the bills put it:
+  in the May-Nov slots, and absent from Jan-Apr and the December slot. Falsifier: Eversource's 2025 hourly interval
+  data showing no ~600 W cycling load in April-November 2025, or Bill's answer below.
+- **R14:** the physical facts (whether the Santa Fe ran in 2025 and how, and why it sat idle in April-May 2026) are
+  filed in `open_questions.yaml` as two entries. `Q3_2026_UPDATE.md` 5.2 ("timing unexplained") is NOT changed
+  until they are answered.
+
 ### `electricity_bill_date` is the meter-read date (Bill): the comments now say so (no behaviour change)
 
 - **Bill** (2026-12-11): "hold the meter-read date". This was asked after the December bill (entry below) was the
