@@ -33,6 +33,15 @@
 # gas_meter_read_date carries the same date as gas_bill_date (R10: a second
 # hand-typed copy; left as built, named in CHANGELOG 2026-12-03).
 #
+# CORRECTION (2026-12-11). "Eversource's statement date is its read date"
+# above held for the 2026-11 bill only (both 11/06). The 2026-12 bill was read
+# 12/09 and issued 12/10 [S, Eversource PDFs]. Bill (2026-12-11):
+# input_datetime.electricity_bill_date holds the METER-READ date, the
+# service-period end, as gas_bill_date does; electricity_meter_read_date
+# carries the same date. Its consumers read only its month and year, or the
+# (bill - read) < days test in Electric Billing Period kWh [M, grep of
+# packages/, configuration.yaml, automations.yaml, scripts.yaml, 2026-12-11].
+#
 # PRIOR-YEAR ARCHIVE. The 12 electric/gas_archive_<mon>_* slots carry no year,
 # so each Save Bill overwrites the same month one year earlier. Save Bill
 # (automations.yaml) now moves that older value into *_archive_ly_<mon>_*

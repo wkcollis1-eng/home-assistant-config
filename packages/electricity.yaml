@@ -237,6 +237,10 @@ input_number:
     mode: box
 
 input_datetime:
+  # The bill's METER-READ date (service-period end), not the statement date
+  # (Bill, 2026-12-11). Its month keys the electric_archive_<mon> slot. The
+  # Eversource statement can follow the read by a day (2026-12: read 12/09,
+  # issued 12/10 [S]). See packages/billing_overview.yaml, CORRECTION (2026-12-11).
   electricity_bill_date:
     name: "Electricity Bill Date"
     has_date: true
