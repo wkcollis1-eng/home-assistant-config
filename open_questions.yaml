@@ -4446,3 +4446,30 @@
     the dial was at 45% then too, its own control was mostly still calling
     when HA cut it at 46%, so on its own in 2025 it ran longer. If the dial
     was turned up for HA, that inference does not hold.
+  answered: >-
+    2026-12-11, Bill: "still at about 45%". So under HA the unit's own
+    control was still calling at nearly every HA cut-off: 574 of 593
+    on-hours ran at full draw [D: 593 - 19 dips], and on its dial alone in
+    2025 it ran longer per cycle and restarted sooner [I]. That fixes the
+    direction, not the size: closing the gap needs 3.3-7.8 h/day more
+    running on the Jul-Sep bills [D: 1.9-4.5 kWh/day / 0.58 kW], and no
+    2025 record can test it (none of HA's 69 humidity statistics has
+    May-Oct 2025 data [M]). Follow-up entry below.
+- asked: 2026-12-11
+  question: >-
+    In summer 2025, was the Santa Fe still putting out water normally (its
+    condensate reaching the pump), or had it already stopped?
+  blocks: >-
+    Whether the 2025 Santa Fe can account for the 181-574 kWh left [D]. Its
+    coil was found frosted between 2026-07-30 and 08-03: it produced no
+    condensate and lowered RH by heating the room, 4.18 kWh to move 31 g of
+    water in a 12 h window [M, as recorded in packages/dehumidifier.yaml].
+    The package says it hid that "for months"; since when is not recorded.
+    A unit already frosted in 2025, chasing its dial with no HA cut-off,
+    could run most of the day [I: not available if it put out water
+    normally in 2025, when it would reach its dial sooner].
+  answered: >-
+    Bill, 2026-12-12: "Don't know". No one can now say whether the 2025
+    Santa Fe was putting out water, so this cannot settle the 181-574 kWh
+    [D]; the frosted-coil explanation for 2025 stays [I] with no falsifying
+    observation available, and may not justify a config change (R15).

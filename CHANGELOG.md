@@ -180,6 +180,14 @@ question" —** the answer was one line away and settled it in one sentence.
   - Probe files `H:/probe_1212_p0.md`, `p3c.md` and `p4.md` remain. Removing them was blocked twice by the
     built-in critical-path check and was not worked around.
 
+### Bill: whether the Santa Fe put out water in summer 2025 is not known (no HA config change)
+
+- **Bill** (2026-12-12) answered the 12-11 question (below) "Don't know". Set as `answered:` in
+  `open_questions.yaml`, which clears that day's `open-question` WARN.
+- **What it settles:** nothing about the size. The 2025 Santa Fe still cannot be shown to account for the 181-574
+  kWh left [D], and the frosted-coil explanation for 2025 stays [I] with no falsifying observation available, so
+  it may not justify a config change (R15).
+
 ## [2026.12.11] - 2026-12-11
 
 ### Token economy: the visible reply text the format rules require is 0.30-0.49 % of units (documentation only, no HA config change)
@@ -290,6 +298,22 @@ question" —** the answer was one line away and settled it in one sentence.
   `docs/claude-code-enforcement.md`. Off-tree: `~/.claude/hooks/doc_guard.py` (identical to H:). Rollback:
   `C:/sandbox/doc_guard_1211/doc_guard.orig.py` to both places.
 - **Not done:** the other hook sections keep history first; they can follow one at a time.
+
+### Bill: the Santa Fe dial stayed at about 45% under HA; the 2025 rate stays unmeasured (no HA config change)
+
+- **Bill** (2026-12-11): in summer 2026, while HA switched its plug, the Santa Fe's dial was "still at about 45%".
+- **What it shows:** under HA the unit's own control was still calling at nearly every HA cut-off: 574 of 593
+  on-hours ran at full draw [D: 593 - 19 dips; M: hourly plug statistics, 06-03 to 08-04]. On its dial alone in
+  2025 it ran longer per cycle and restarted sooner, so the remainder points the dehumidifier's way [I].
+- **What it does not show:** the size. Closing the 181-574 kWh needs 3.3-7.8 h/day more running on the Jul-Sep
+  bills [D: 1.9-4.5 kWh/day / 0.58 kW], beside 7.3 h/day under HA in 2026 [D: 4.23 kWh/day / 0.58 kW]. No 2025
+  record can test it: none of HA's 69 humidity statistics has May-Oct 2025 data [M], and the Santa Fe is retired.
+- **A factor not used before:** the Santa Fe's coil was found frosted between 2026-07-30 and 08-03. It produced no
+  condensate and lowered RH by heating the room (4.18 kWh to move 31 g of water in a 12 h window [M, as recorded
+  in `packages/dehumidifier.yaml`]), and had hidden that "for months". The 4.23 kWh/day metered in 2026 is
+  therefore a frosted unit's rate, not a working one's. If it was already frosted in 2025, a unit chasing its dial
+  with no HA cut-off could run most of the day [I: not available if it put out water normally in 2025].
+- **Filed:** whether the Santa Fe still put out water normally in summer 2025 (`open_questions.yaml`).
 
 ### Bill named four more changes: computer, Navien recirculation, N100, DIY UPS (no HA config change)
 
