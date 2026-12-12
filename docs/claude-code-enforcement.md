@@ -16,15 +16,11 @@ needed. "Above"/"below" in this text may point into CLAUDE.md.
   The project root is `C:\Users\wkcol`, so a CLAUDE.md on `H:` is never
   auto-loaded. If `H:` is not mounted the import fails silently; the
   SessionStart audit hook is what reports `H:` missing.
-- **Hooks run from `~/.claude/hooks/` on C: on purpose.** A guard on the drive it
-  guards cannot report that drive missing. `H:/.claude/hooks/` holds the tracked
-  source; `deploy_drift()` compares the two at every session start.
-- **Settings load only from `~/.claude/settings.json`.** A settings file under
-  `H:` never loads, and nothing announces that.
-- **Deny rules run before hooks, so `ha_guard.py` is the backstop** and rarely
-  fires. A malformed deny rule is silently dropped; the hook catches that.
-- **The hook guard sees the Write/Edit tools only.** A Bash write bypasses it;
-  the Stop gate, which genuinely blocks, is the backstop.
+
+The four other notes that stood here (hooks run from C: on purpose, settings
+load only from `~/.claude/settings.json`, deny rules run before hooks, the hook
+guard sees Write/Edit only) are stated in full in the next section. The short
+copies were removed on 2026-12-11 (R10: never a second copy).
 
 ### Hooks, deny rules and settings (from SESSION PROTOCOL)
 
@@ -154,8 +150,11 @@ on `UserPromptSubmit` "blocks prompt processing and erases the prompt", and on
 `Stop` it "prevents Claude from stopping". This is the same
 unreachable-script trap as the 2026-08-25 move to H: above, with the opposite
 symptom: that session started in silence, whereas here no prompt would get
-through. **To remove or rename the hook, delete both settings entries first,
-then the file.** (2026-10-04: there are now six entries - see "R20 gates" below. Delete
+through. **To remove or rename the hook, delete every settings entry that names
+`context_hygiene.py` first, then the file.** Since 2026-10-18 nothing blocks
+either way, but in the other order each event prints `HOOK MISSING` until the
+entries go. History: "delete both settings entries" was right until 2026-10-04.
+(2026-10-04: there are now six entries - see "R20 gates" below. Delete
 every entry that names `context_hygiene.py` first. The two added that day go through a
 launcher that exits 0 when the file is missing; the four older ones do not. 2026-10-18: all six
 now do, with every other hook entry - see "One hook launcher" below. A missing file now prints
@@ -290,7 +289,7 @@ audit hooks, and they stay. The `HA_GATE=1` command prefix now means nothing.
 
 ### `read_guard.py` - whole-file Read guard (added 2026-10-04)
 
-PreToolUse, matcher `Read`, first PreToolUse entry, runpy launcher (missing script
+PreToolUse, matcher `Read`, runpy launcher (missing script
 -> exit 0).
 - **What it denies:** a Read with no `offset`/`limit`/`pages` of a file over
   20,000 bytes that is not an image, PDF or notebook. It denies ONCE per
@@ -309,8 +308,7 @@ PreToolUse, matcher `Read`, first PreToolUse entry, runpy launcher (missing scri
 
 ### `bash_guard.py` - doubled-backslash Bash guard (added 2026-10-11)
 
-PreToolUse, matcher `Bash`, second PreToolUse entry, runpy launcher (missing
-script -> exit 0).
+PreToolUse, matcher `Bash`, runpy launcher (missing script -> exit 0).
 - **Why:** the Bash tool turns every doubled backslash into one before bash
   runs, in any quoting, while the transcript and the hook still see both [M,
   2026-10-11, n=1 per form: single quotes, double quotes, quoted heredoc,
@@ -348,8 +346,7 @@ script -> exit 0).
 
 ### `bash_cut_guard.py` - says when a failing command's output was cut (added 2026-12-11)
 
-PostToolUseFailure, matcher `Bash|PowerShell`, the only entry for that event,
-launcher form, timeout 10.
+PostToolUseFailure, matcher `Bash|PowerShell`, launcher form, timeout 10.
 - **Why:** with `bashOutputMaxChars` set (see Settings below), a FAILING
   command's output past the cap is cut to its first <cap> chars, with no marker
   and no saved file [M, 2026-12-11, n=1: 8,514 chars at exit 1 arrived as
@@ -385,13 +382,13 @@ launcher form, timeout 10.
     marker" even on a marker fire (R13: my error). The message is now per path,
     and it was re-verified live.
 - **Rate:** 10 failing outputs over 8,000 chars in 988 failing results, from
-  2026-09-18 to 12-12 [M, `C:/sandbox/token_replay/bash_cap_sweep.py`]. No
+  2026-09-18 to 12-12 UTC [M, `C:/sandbox/token_replay/bash_cap_sweep.py`]. No
   failing output exceeded 11,000 chars. Expect about one fire a week at cap 8000
   [D: 10 / 12.1 weeks].
 
 ### One hook launcher for every entry (added 2026-10-18)
 
-All 13 hook entries in `~/.claude/settings.json` run `python -c <launcher> <mode>`,
+Every hook entry in `~/.claude/settings.json` runs `python -c <launcher> <mode>`,
 not `python <script> <mode>`. Source: `H:/.claude/hooks/hook_launcher.py`. Its `CODE`
 is the launcher, and `python hook_launcher.py <in> <out>` rewrites a settings file
 after checking that the file round-trips.
@@ -431,7 +428,7 @@ after checking that the file round-trips.
 
 ### `doc_guard.py` - read the area's doc before its first edit (added 2026-10-25)
 
-PreToolUse, matcher `Write|Edit|NotebookEdit`, the entry after `ha_guard.py`, launcher form.
+PreToolUse, matcher `Write|Edit|NotebookEdit` (shared with `ha_guard.py`), launcher form.
 - **Why:** the 2026-10-25 re-cut moved two CLAUDE.md blocks into docs that are read
   on a path trigger. A hook can check a path; a session after a compaction has to
   remember one.
@@ -510,7 +507,7 @@ Edits of R20 checkpoint files: 112 injections, 562,031 chars, in 7 days [M].
   `Claude VSCode.log`]. Four repeat-Edit probes went silent on both sides of the
   change, HVAC included. Probe with a NEW file: Write, then Edit.
 
-### Settings `env`, `skillOverrides`, `disableClaudeAiConnectors`; `spanedit.py` (added 2026-10-04)
+### Settings `env`, `skillOverrides`, `disableClaudeAiConnectors`, `bashOutputMaxChars`; `spanedit.py` (added 2026-10-04; `bashOutputMaxChars` 2026-12-11)
 
 In `~/.claude/settings.json`:
 
@@ -545,17 +542,21 @@ In `~/.claude/settings.json`:
   takes effect mid-session, with no restart [M, n=1].
   - **Successful output** over the cap is saved to `tool-results/<id>.txt`, and
     Claude gets only the first 2 KB as a preview [M, n=1 each, Bash and
-    PowerShell]. A verdict printed last is therefore not in the preview: read
-    the saved file's tail before quoting it.
+    PowerShell]. A verdict or summary printed last (gate.py, a passing ESPHome
+    compile) is therefore not in the preview: read the saved file's tail before
+    quoting it.
   - **Failing output** over the cap is cut silently; `bash_cut_guard.py` above
     flags it.
-  - **Choosing the cap:** gross saving [M, sweep cited below] falls from
+  - **Choosing the cap:** gross saving [D, replay cited below] falls from
     2.99-3.98 % of input tokens at 4000 to 1.73-2.30 % at 8000 and 1.04-1.38 %
-    at 12000 [M, same sweep]. Each persisted
+    at 12000 [D, same replay]. Each persisted
     output that Claude has to re-read costs an extra call. Break-even is a
-    re-read share f* of 0.27 at 4000, 0.43 at 8000 and 0.54 at 12000 [M: 365
-    sessions, 27,284 shell results, 2026-09-18 to 12-12,
-    `C:/sandbox/token_replay/bash_cap_sweep.py`; f* is D]. f has not been
+    re-read share f* of 0.27 at 4000, 0.43 at 8000 and 0.54 at 12000 [D: each
+    cap replayed over M inputs, 365 sessions and 27,284 shell results,
+    2026-09-18 to 12-12 UTC, `C:/sandbox/token_replay/bash_cap_sweep.py`].
+    R13: on 2026-12-11 I first tagged these [M]. No cap below 30000 had run
+    over that window, so they are a counterfactual and [D]; Bill's review
+    caught it. f has not been
     measured [I]. The trial measures it, and the cap is then set from the
     sweep. Falsifier: the CHANGELOG prediction-ledger row of 2026-12-11.
   - **To restore:** delete the line (the default is 30000).
@@ -587,13 +588,12 @@ Most of R1-R14 are behavioural; these are the only mechanised levers:
 | Claude Code hooks | "never hand-edit a GENERATED doc", "never edit .storage", running the audit at session start / after any turn that changed `H:`, and R20's checkpoint nudge + re-injection after compaction, MEMORY.md's size at session start (`memory_index_size()`), and reading a moved doc before the first edit in its area (`doc_guard.py`) | `~/.claude/settings.json` + `~/.claude/hooks/` |
 | deletion | R10 itself | the R10 answer is always to remove the second copy, never to add a checker that keeps two copies in step |
 
-
-Wiring notes - where hooks, settings and this file load from, and why - are in
-`docs/claude-code-enforcement.md` ("Wiring notes"). Read it before changing
-hooks, deny rules or settings, or when a block message surprises you.
-
 R1-R4, R6, R7, R11-R14 remain judgement, enforced by the OUTPUT FORMAT making
-omission visible - except R14, which became a file on 2026-08-25 (see below).
+omission visible - except R14, which became a file on 2026-08-25:
+`open_questions.yaml`, which `ha_audit.py` checks as `open-question` (CLAUDE.md
+R14, "Mechanised"). Until 2026-12-11 this line read "(see below)" with nothing
+below, and a pointer above it sent the reader to this same file; both came
+with the 2026-10-25 verbatim move.
 
 ### Aligned skills
 

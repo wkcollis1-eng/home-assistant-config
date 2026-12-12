@@ -131,7 +131,9 @@ question" —** the answer was one line away and settled it in one sentence.
 - **Setting:** `"bashOutputMaxChars": 8000` in `~/.claude/settings.json`, a one-week trial. Successful output over
   the cap is saved to a file, and Claude gets a 2 KB preview of its start. Failing output over the cap is cut
   to its first 8,000 chars, with no marker and no file [M, n=1 each, live].
-- **Sweep, caps 4000 to 30000** [M: 365 sessions, 27,284 shell results, 2026-09-18 to 12-12; f* is D]:
+- **Sweep, caps 4000 to 30000** [D: each cap replayed over M inputs, 365 sessions and 27,284 shell results,
+  2026-09-18 to 12-12 UTC]. R13: this line first read "[M: ...; f* is D]". No cap below 30000 had run, so every
+  gross and f* figure below is a counterfactual and [D]; only the input counts are [M]. Bill's review caught it:
   - The biggest gross saving is at 4000: 2.99-3.98 % of input tokens. At 8000 it is 1.73-2.30 %, at 12000
     1.04-1.38 %.
   - Gross is not net. A persisted output that has to be read back costs an extra call. The break-even re-read
@@ -150,6 +152,26 @@ question" —** the answer was one line away and settled it in one sentence.
   - Off-tree: `~/.claude/settings.json` (+1 line, +1 hook block) and `~/.claude/hooks/bash_cut_guard.py`.
   - Rollback: delete the PostToolUseFailure block and the setting line, then the hook file.
 - **Ledger:** the 2026-12-11 row (net saving > 0, due 2026-12-19).
+
+### `docs/claude-code-enforcement.md`: Bill's review fixes (no HA config change)
+
+- **Bill** (2026-12-11) pasted a review of the doc. Each point was checked against the file before editing; all held.
+- **Fixed, text only:**
+  - The hook count ("All 13 hook entries") was stale. It now reads "Every hook entry"; the doc already says not
+    to write live counts.
+  - A pointer sent the reader to this same file for the wiring notes. Deleted.
+  - A dangling "(see below)" for R14 now names `open_questions.yaml` and the `open-question` audit finding.
+  - The Wiring notes block repeated four facts stated in full in the next section. The short copies are gone
+    (R10); a line says where the full versions are.
+  - The bold `context_hygiene.py` removal rule said "delete both settings entries" (six since 10-04, and a missing
+    file prints `HOOK MISSING` since 10-18). It now states the current rule; the dated history stays below it.
+  - The sweep's gross-saving and f* figures were tagged [M]; they are [D] (R13 note at the site, and above).
+  - Smaller: dropped positional wording ("first PreToolUse entry", "the entry after `ha_guard.py`"), marked the
+    sweep window UTC, added `bashOutputMaxChars` to the Settings heading, and named a passing ESPHome compile as a
+    summary-printed-last case for the 2 KB preview.
+- **Verified:** `diff` against the pre-edit copy shows 15 hunks, all at planned sites; 576 of 609 lines unchanged.
+- **Not done, left for Bill:** making doc_guard stop counting a Grep as a read, and putting a "current behaviour"
+  block first in each hook section. (Both approved the same day: next entry.)
 
 ### Bill named four more changes: computer, Navien recirculation, N100, DIY UPS (no HA config change)
 
