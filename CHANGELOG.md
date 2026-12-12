@@ -124,6 +124,38 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.11] - 2026-12-11
 
+### Token economy: the visible reply text the format rules require is 0.30-0.49 % of units (documentation only, no HA config change)
+
+- **Bill** (2026-12-11): "Measure the visible output your format rules require ... Measure it before proposing
+  any format change." The 2026-11-08 hook-cost row (1.52M of 51.07M units) left this slice out.
+- **Method:** `C:/sandbox/token_replay/format_output_1211.py`. Main thread only, this session excluded. 335
+  transcripts (live plus 6 `D:/Backup` snapshots), 33,825 calls, cap weeks 2026-09-21 to 12-11. Regexes sort
+  each reply line into the elements the rules require: step-0 header and unattended-moment line (R1), R14
+  question line, gate verdict lines, audit read-aloud, R15 tag spans, R17 n/z/p spans. Tokens = chars x 0.407
+  [M: pooled over 329 calls that have text only and no thinking block; per-call IQR 0.375-0.424, n=278].
+  Units = output tokens x 5, plus carry = tokens x (2 + 0.05 x later calls) [S: `token_replay_gates.py:3`].
+  Later calls are counted to the next compaction; these are the weights `hooks_cost_1108.py` used.
+- **Identity:** the 11-08 window reproduces 51.07M units exactly [M].
+- **All visible reply text** is 2.92 % of units: 12.93M output plus 7.06M carry, of 683.49M. It is 5.0 % of
+  output tokens [D].
+- **Lower bound, the mandated lines and spans:** 2.05M units, 0.30 % [D; 0.28-0.31 % across the r IQR], which is
+  10.1 % of visible text. By element: audit read-aloud 0.56M, gate verdict lines 0.45M, R15 tags 0.40M, R14
+  question line 0.39M, R1 header 0.15M, unattended-moment line 0.07M, R17 spans 0.015M [D].
+- **Upper bound,** adding the whole "left open / verified / not established" sections: 3.38M units, 0.49 % [D].
+  The weekly lower bound runs 0.20-0.47 % [D, n=12 weeks]. In the 11-08 window it is 0.164M (0.32 %) to 0.244M
+  (0.48 %), against 1.52M for hooks, denies and compliance calls [D].
+- **R15 tags inside Edit/Write inputs** (CHANGELOG, docs, not reply text): 0.84M units, 0.12 % [D].
+- **Result:** below the ~1 % lever line, so no format change is proposed. Deleting every visible word would
+  save at most 2.92 % [D]. Recorded in memory `context-economy.md`.
+- **Not established:** detector precision and recall. The only check was 4 random samples per category, read
+  by eye. Regex misses make the lower bound low, and the upper bound includes content that would be written
+  anyway. A format change saves at most these figures, and probably less, because the verdict and question
+  lines carry content. Thinking spent on format cannot be measured from transcripts: thinking calls carry about
+  12.6M output tokens not explained by their text and tool input, against 0.84M chars of stored thinking [D,
+  live transcripts 11-12 to 12-11; tool input at 0.596 tok/char, M n=2,803 tool-only calls]. The carry model
+  ignores the 5-minute cache and post-compaction summaries. R13: the first draft gave tags inside tool inputs
+  no carry, although `tool_use` blocks are re-sent on every later call. Fixed before any figure was recorded.
+
 ### Claude Code: `bashOutputMaxChars` 8000 trial, plus `bash_cut_guard.py` (no HA config change)
 
 - **Bill** (2026-12-11): "lets implement the bashOutputMaxChars hook", then "segment the character limits ...
