@@ -21,16 +21,22 @@ PROBE = HERE + "/hook_launcher_probe.py"
 fails = []
 
 
-def run(args, stdin="", env=None, cwd=None):
-    r = subprocess.run(
-        ["python"] + args,
-        input=stdin,
-        capture_output=True,
-        text=True,
-        env=env,
-        cwd=cwd,
-        timeout=60,
-    )
+def run(args, stdin="", env=None, cwd=None, exe="python"):
+    # exe = the entry's own `command` in part 3 (2026-12-12, review A3): with a pinned interpreter path, running
+    # "python" for both sides would compare bare python with bare python and never start the pinned one.
+    try:
+        r = subprocess.run(
+            [exe] + args,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=cwd,
+            timeout=60,
+        )
+    except FileNotFoundError as e:
+        # a pinned interpreter that does not exist: a FAIL, not a crash
+        return None, "", f"cannot start {exe}: {e}"
     return r.returncode, r.stdout, r.stderr
 
 
@@ -236,6 +242,10 @@ for ev in new_s["hooks"]:
             script, modes = launcher.script_of(hn["args"])
             name = script.rsplit("/", 1)[-1]
             check(
+                f"{ev} [{gn.get('matcher', '*')}] {name}: command {hn['command']!r} is bare python or an existing file",
+                hn["command"] == "python" or os.path.isfile(hn["command"]),
+            )
+            check(
                 f"{ev} [{gn.get('matcher', '*')}] {name}: same script and modes",
                 launcher.script_of(ho["args"]) == (script, modes),
             )
@@ -250,8 +260,8 @@ for ev in new_s["hooks"]:
                     dict(env, DOC_GUARD_STATE=tempfile.mkdtemp(dir=home))
                     for _ in range(2)
                 ]
-                o = run(ho["args"], json.dumps(pl), env=fresh[0])
-                n = run(hn["args"], json.dumps(pl), env=fresh[1])
+                o = run(ho["args"], json.dumps(pl), env=fresh[0], exe=ho["command"])
+                n = run(hn["args"], json.dumps(pl), env=fresh[1], exe=hn["command"])
                 check(
                     f"  {name} {modes} payload {pl.get('tool_input', {}) or pl.get('hook_event_name')}: exit {o[0]}/{n[0]}, stdout equal",
                     o[:2] == n[:2],

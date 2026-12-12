@@ -122,6 +122,64 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.12] - 2026-12-12
+
+### Claude Code: settings.json review applied (A1-A7) and `docs/claude-code-enforcement.md` updated (B1-B8) (no HA config change)
+
+- **Bill** (2026-12-12) pasted a review of `~/.claude/settings.json` and the enforcement doc. Its [S] claims were
+  checked against the Claude Code docs fetched that day; all held. Bill then approved each settings change.
+- **settings.json, as installed** (`C:/sandbox/settings_1212/`, rollback `settings.orig.json` there):
+  - A1: removed 4 allow rules that let a settings or hook file be replaced with no prompt (the `cp`/`mv`
+    tmp-launcher pair, plus a `cp` into `~/.claude/hooks/` and into `/h/.claude/hooks/`). An allow match
+    resolves before the auto-mode classifier [S: permission-modes.md, "How the classifier evaluates actions"].
+  - A7: removed 15 one-off allow rules left by past sessions, including one that `claude doctor` flagged. The
+    review missed that one, and two `Read(//c/sandbox/<dir>/**)` rules that `Read(//c/sandbox/**)` already
+    covers. Allow list: 29 entries, now 10.
+  - Removed the 10 `Write(...)` deny rules. The review had called them harmless redundancy, but they are inert:
+    only `Edit(path)`/`Read(path)` rules are matched [S: permissions.md; M: probe p4; M: doctor].
+  - A4: added `Edit(//h/...)` for the 5 generated or `.storage` targets, in the documented absolute form.
+  - A6: added 6 `Read` deny rules (`secrets.yaml`, `esphome/secrets.yaml`, `.storage/auth*`, in `//h/` and
+    `H:/` form). The review missed `esphome/secrets.yaml`. Deny list: 23 entries, now 24.
+  - A2: the SessionStart audit matcher is now `startup|resume|clear|fork`.
+  - A5: `doc_guard.py` gets `"timeout": 10` (it had the 600 s default).
+  - A3: all 14 hook entries (the review said 13) and `statusLine` name `C:/Python314/python.exe`. `where python`
+    listed a WindowsApps Store redirector second [M].
+  - Kept at Bill's choice: the 5 dated `C:/sandbox/*` additionalDirectories.
+- **Launcher (A3):** `hook_launcher.py` takes an optional third argument, the interpreter path (it must exist), and
+  re-pins entries that already carry one. `test_hook_launcher.py` part 3 now starts each side's own `command` and
+  checks that it exists. Until now it ran bare `python` for both sides, so it could not see an A3 fault.
+- **Verified [M]:**
+  - New test, old -> new settings: "18 real-hook comparisons; FAILS: 0".
+  - Fault test, bash_guard pointed at `C:/Python314/nope/python.exe`: "FAILS: 3" on the new test, "FAILS: 0" on
+    the old one.
+  - R3: reversing every intended edit reproduces the pre-install file byte for byte.
+  - `cmp`: live settings equal the sandbox build. All 8 deployed hooks equal their `H:/.claude/hooks/` copies.
+  - Live: `bash_guard.py` fired under the pinned path. `claude doctor` afterwards: no rule that "may not work as
+    written", "No installation issues found."
+  - The auto-mode classifier allowed this install; the 2026-10-18 one it blocked.
+- **Probes** [M, n=1 each, build 2.1.346, `claude -p --setting-sources project` from an empty folder]:
+  - `Edit(//h/...)`, `Edit(H:/...)` and `Edit(//10.0.0.210/config/...)` all denied.
+  - With no rule, writes to H: and to the UNC path both succeeded, and `Write(//h/...)` alone did not stop a
+    write.
+  - A malformed rule is reported and skipped in text mode. Its stderr was empty under `--output-format json`.
+  - The review's `claude -p` would have tested the `claude` on PATH, which is 2.1.314.
+- **Doc (B1-B8):**
+  - B1: "deny rules run before hooks" is narrowed to the file tools.
+  - B2: the 10+10 count and the "malformed rule silently DROPPED" claim are corrected at the site (R13).
+  - B3: what `claude doctor` does report.
+  - B4: a new "Path forms" section with the probe table.
+  - B5: Bash redirects and file commands, and the sandbox being WSL2-only.
+  - B6: workspace trust, including the two HOME keys in `~/.claude.json` [M].
+  - B7: the interpreter pin, `onFailure`, and this install record.
+  - B8: the fork matcher. New paragraphs cover the A6 Read denies and the A1 rule.
+  - `git diff`: 16 lines removed, all at planned sites.
+- **Open:**
+  - A fork has not yet been observed to write its audit baseline.
+  - Whether the extension shows the trust dialog at a HOME start was not observed.
+  - `onFailure` per guard is Bill's choice, not set.
+  - Probe files `H:/probe_1212_p0.md`, `p3c.md` and `p4.md` remain. Removing them was blocked twice by the
+    built-in critical-path check and was not worked around.
+
 ## [2026.12.11] - 2026-12-11
 
 ### Token economy: the visible reply text the format rules require is 0.30-0.49 % of units (documentation only, no HA config change)

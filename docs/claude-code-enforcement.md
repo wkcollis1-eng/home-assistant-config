@@ -36,23 +36,74 @@ They run from `~/.claude/hooks/` (local, always startable); `H:/.claude/hooks/`
 holds the tracked source, and `deploy_drift()` compares the two at every
 session start so the pair cannot silently diverge.
 
-**DENY RULES RUN BEFORE HOOKS, so `ha_guard.py` is the BACKSTOP, not the
-primary.** Do not be surprised that it almost never fires. Proven end-to-end
+**FOR THE FILE TOOLS, DENY RULES RUN BEFORE HOOKS, so `ha_guard.py` is the
+BACKSTOP, not the primary.** Do not be surprised that it almost never fires. Proven end-to-end
 2026-08-26: an `Edit` on `H:/PACKAGES.md` is refused by the permissions layer
 with *"File is in a directory that is denied by your permission settings"* and
 the hook never runs. The hook's far more useful message - the one naming
 `entity_notes.yaml` and `gen_reference.py` - is therefore NOT what you will
 normally see.
 
-Both layers now cover both path forms (10 deny rules for `H:/...`, 10 for the
-`//10.0.0.210/config/...` UNC form the H: rules do not match, plus the hook
-covering `h:/`, `/h/` and the UNC). That redundancy is deliberate and is NOT
-R10: **a malformed permission rule is silently DROPPED, not reported**, so a
-typo would leave a path unprotected with nothing saying so. The hook is what
-catches that.
+*Narrowed 2026-12-12 (review B1):* the heading said this of deny rules in
+general, and in general the order is the other way round. PreToolUse hooks run
+before the permission prompt, a hook's decision cannot bypass a deny or ask
+rule, and a hook that exits 2 stops the call before any rule is evaluated [S:
+code.claude.com/docs/en/permissions.md, "Extend permissions with hooks" and
+"Precedence among rules, hooks, and mods", fetched 2026-12-12]. "Validation
+rejections ... happen before hooks run", whereas "Permission denials fire
+`PreToolUse`" [S: hooks.md, "PostToolUseFailure"]. A plain rule denial would
+therefore have let `ha_guard.py` block first with its own message, so the
+2026-08-26 refusal is read as the file tools' path check rejecting the input
+before any hook [I: falsified by `ha_guard.py`'s BLOCKED message on an Edit of a
+path that an Edit deny rule also covers]. Bash goes the other way:
+`bash_guard.py` runs, and can exit 2, before any Bash deny rule is checked.
 
-**HOW TO TEST A DENY RULE, which `claude doctor` will not tell you.** Attempt
-the edit and read *which* message comes back:
+Both layers now cover every path form (5 `Edit` deny rules each for `H:/...`,
+`//h/...` and the `//10.0.0.210/config/...` UNC form the H: rules do not match,
+plus the hook covering `h:/`, `/h/` and the UNC). That redundancy is deliberate
+and is NOT R10: **a well-formed rule anchored to the wrong path form gets no
+warning from anything** (see "Path forms" below), so a path could go unprotected
+with nothing saying so. The hook is what catches that.
+
+*Corrected 2026-12-12 (review B2, R13):* this said "10 deny rules for `H:/...`,
+10 for the UNC form" and that "a malformed permission rule is silently DROPPED,
+not reported". Half of each 10 were `Write(path)` rules, which Claude Code
+accepts and never matches: only `Edit(path)` and `Read(path)` rules are checked,
+and an `Edit` rule covers every built-in editing tool [S: permissions.md,
+"`Write(path)`, `Glob(path)`, and `Grep(path)` rules don't match"; M: probe p4
+below; M: `claude doctor` listed all 10 as "not matched by file permission
+checks"]. Bill had them removed 2026-12-12, which changes no protection. A
+malformed rule is now reported: a "Settings Warning" at interactive start, the
+entry skipped and the rest of the file kept [S: settings.md, "Fix a broken
+settings file"]. `claude -p --settings` with `Edit(x) x` printed it on stderr as
+"Malformed Tool(content) rule" and skipped it in text mode, and printed nothing
+on stderr with `--output-format json` [M, n=1 each, 2.1.346, 2026-12-12].
+
+**Six `Read` deny rules cover the secrets** (2026-12-12, review A6, Bill):
+`secrets.yaml`, `esphome/secrets.yaml` and `.storage/auth*`, each as `//h/...`
+and `H:/...`. A Read deny also blocks Edit and Write on that path, NotebookEdit
+excepted [S: permissions.md, "Read and Edit"]. A script that opens the file
+itself, as the `yaml.safe_load` recipes in `docs/off-host-access.md` do, is not
+affected [S: same section, WARNING box]. There is no UNC form: a read from a
+network path prompts even when a rule would allow it [S: permission-modes.md,
+"How the classifier evaluates actions"].
+
+**No allow rule may install settings or hooks** (2026-12-12, review A1, Bill).
+An allow-rule match resolves before the auto-mode classifier sees the call [S:
+permission-modes.md, same accordion, step 1]. Four allow rules (`cp
+settings.new.json ...tmp-launcher`, `mv ...tmp-launcher
+~/.claude/settings.json`, and a `cp` each into `~/.claude/hooks/` and
+`/h/.claude/hooks/`) therefore let a settings or hook file be replaced without a
+prompt. `~/.claude` is a protected path, but the docs do not say whether a
+`cp`/`mv` destination counts as a protected-path write [S: by absence]. They went,
+together with 15 one-off allow rules left by past sessions (one flagged by
+`claude doctor`): 29 became 10. Do not re-add an allow rule that writes under
+`~/.claude/` or `H:/.claude/`.
+
+**HOW TO TEST A DENY RULE.** `claude doctor` reports rejected entries and rules
+that cannot match (the `Write` rules above), but not a valid rule anchored to the
+wrong path (corrected 2026-12-12: this heading said doctor tells you nothing).
+Attempt the edit and read *which* message comes back:
 
 | response | meaning |
 |---|---|
@@ -62,6 +113,37 @@ the edit and read *which* message comes back:
 
 Permission changes take effect mid-session; no restart needed (verified
 2026-08-26 by adding the UNC rules and hitting them on the next call).
+Re-run the test for every path form after any Claude Code update
+(`autoUpdatesChannel: "latest"` can change rule matching unannounced), and run
+it on the build the session uses: the VS Code extension's own `claude.exe`
+(2.1.346 on 2026-12-12), not the `claude` on PATH (2.1.314, last updated
+2026-10-30) [M: `claude doctor` on each].
+
+**Path forms** (added 2026-12-12, review B4). The documented grammar has four:
+`//path` absolute, `~/path` from home, `/path` relative to the settings file
+(for `~/.claude/settings.json`, under `~/.claude/`), and `path` or `./path`
+relative to the current directory. On Windows a path is converted to POSIX form
+before matching, so `C:\x` becomes `/c/x` [S: permissions.md, "Read and Edit"].
+Read that way, `Edit(H:/PACKAGES.md)` is cwd-relative and
+`Edit(//10.0.0.210/config/...)` is the absolute path `/10.0.0.210/...` [I]. Both
+work anyway, which the docs do not promise, so the documented `//h/...` form now
+stands beside them. Probes [M, n=1 each, 2026-12-12, build 2.1.346, `claude -p`
+from an empty scratch folder with `--setting-sources project`, so no user
+settings or hooks load; `--settings` holding the rule, `--add-dir H:\`,
+`--allowedTools Write`, haiku; scored from the JSON `permission_denials`]:
+
+| case | deny rule | write to | result |
+|---|---|---|---|
+| p0 | none | `H:/probe_1212_p0.md` | written |
+| p1 | `Edit(//h/probe_1212_p1.md)` | `H:/probe_1212_p1.md` | denied |
+| p2 | `Edit(H:/probe_1212_p2.md)` | `H:/probe_1212_p2.md` | denied |
+| p3 | `Edit(//10.0.0.210/config/probe_1212_p3.md)` | the same UNC path | denied |
+| p3c | none | `//10.0.0.210/config/probe_1212_p3c.md` | written, at `H:/`; a write to a network path does not prompt |
+| p4 | `Write(//h/probe_1212_p4.md)` only | `H:/probe_1212_p4.md` | written: the `Write` rule is inert |
+
+Every denial read "File is in a directory that is denied by your permission
+settings." `--bare` would load less, but it needs an API key and does not use
+the subscription.
 
 **Settings live in `~/.claude/settings.json`, not a project file**, because
 this session's project root IS `C:\Users\wkcol` - which is also HOME, so that
@@ -70,9 +152,28 @@ loads, and moving the hooks there on 2026-08-25 silently disabled every hook
 and every deny rule until it was caught. Scope advice that is correct in
 general was wrong here, and nothing announced it.
 
+**Hooks wait for workspace trust** (added 2026-12-12, review B6). An interactive
+session holds back hooks from every settings file, `~/.claude/settings.json`
+included, until the trust dialog for the folder is accepted; `-p` and SDK
+sessions treat the folder as trusted [S: hooks.md, "Workspace trust"]. A session
+started in the home folder, as this one is, holds that trust for the session
+only and does not save it, and the VS Code extension asks in a dialog titled
+"Trust this folder in Claude Code?" [S: permissions.md, "Project allow rules and
+workspace trust"]. So the SessionStart audit runs only after trust is given. On
+2026-12-12 `~/.claude.json` held two keys for HOME, `C:/Users/wkcol` with
+`hasTrustDialogAccepted: false` and `C:\Users\wkcol` with `true` [M, n=1 read],
+and this extension session's SessionStart audit ran [M]. Whether the
+extension showed the dialog, and which key it reads, was not observed.
+
 **The hook guard sees the Write/Edit TOOLS only.** A write through Bash
 bypasses it; the Stop gate is the backstop, because it catches the consequence
-however the edit was made.
+however the edit was made. The deny layer reaches a little further (2026-12-12,
+review B5): Read and Edit deny rules also apply to Bash redirect targets and to
+file commands Claude Code recognises, such as `cat`, `head`, `tail`, `sed` and
+`tee`. A script that opens files itself (`python x.py`) gets past both layers
+[S: permissions.md, "Read and Edit", WARNING box]. The OS-level Bash sandbox
+that would limit that runs on macOS, Linux and WSL2, not native Windows [S:
+sandboxing.md], so the Stop gate stays the backstop.
 
 *Corrected 2026-08-25:* until that date the Stop gate could not stop anything.
 It emitted `systemMessage` only, which prints and lets the turn end - so the
@@ -92,7 +193,11 @@ audit takes 7.4 s [M, n=1]), and Stop runs `--baseline` against that file: it
 blocks on any FAIL (never baselined) or a NEW WARN. With no baseline - no session
 id, or a file that is missing, unreadable or vanished mid-run - it blocks on
 every WARN, as before. (Until 2026-11-29 a session opened by `/clear` had no
-baseline either: the matcher was `startup|resume`, now `startup|resume|clear`.)
+baseline either: the matcher was `startup|resume`, then `startup|resume|clear`.
+Until 2026-12-12 a forked session had none, for the same reason; the matcher is
+now `startup|resume|clear|fork`, every documented source but `compact`, which
+continues a session that already has its baseline [S: hooks.md, matcher table].
+A real fork has not yet been observed to write its file.)
 Tests: `python .claude/hooks/test_audit_baseline.py` (16 cases, a fake
 audit that follows the CLI contract) and `mutate_audit_baseline.py` (9 mutants).
 
@@ -427,8 +532,9 @@ PostToolUseFailure, matcher `Bash|PowerShell`, launcher form, timeout 10.
 ### One hook launcher for every entry (added 2026-10-18)
 
 Every hook entry in `~/.claude/settings.json` runs `python -c <launcher> <mode>`,
-not `python <script> <mode>`. Source: `H:/.claude/hooks/hook_launcher.py`. Its `CODE`
-is the launcher, and `python hook_launcher.py <in> <out>` rewrites a settings file
+not `python <script> <mode>`, with `python` written as `C:/Python314/python.exe`
+since 2026-12-12 (below). Source: `H:/.claude/hooks/hook_launcher.py`. Its `CODE`
+is the launcher, and `python hook_launcher.py <in> <out> [<python.exe>]` rewrites a settings file
 after checking that the file round-trips.
 - **Why:** eight entries called their script bare. Python exits 2 on a missing or
   renamed script, and that blocks every prompt on `UserPromptSubmit` and every
@@ -463,10 +569,40 @@ after checking that the file round-trips.
   `C:/sandbox/hook_launcher/settings.orig.json`. The auto-mode classifier blocked
   the install as Self-Modification despite Bill's authorisations in chat. It went
   in once Bill turned auto mode off.
+- **Interpreter pinned, 2026-12-12 (review A3, Bill):** every entry and the
+  `statusLine` name `C:/Python314/python.exe`, not bare `python`. That day `where
+  python` listed a WindowsApps Store redirector second on PATH [M], and if
+  `python` stops resolving every hook stops at once: a hook that cannot start is
+  a non-blocking error unless `onFailure` is set [S: hooks.md, "Block the action
+  when a hook fails"]. The third argument writes the path. It must exist and use
+  `/` with no spaces, and a re-run without it leaves an existing pin alone. After
+  a Python upgrade, re-run with the new path, then the test. The test now starts
+  each side's own `command`. Until that day it ran bare `python` for both, so a
+  pinned path that did not exist passed it.
+- **`onFailure: "block"`** (v2.1.295 and later) makes a failure to start block,
+  on every event except `Stop`, `SubagentStop`, `TaskCompleted` and
+  `TeammateIdle` [S: same section]. It does not replace the launcher, which exits
+  0 on a missing script, so `onFailure` never sees that case. It is not set; per
+  guard, that is Bill's choice. Claude Code now also treats a `Stop` hook whose
+  stdout is blank and whose stderr says `No such file` as a non-blocking error [S:
+  hooks.md, "Exit code output"]. A `UserPromptSubmit` hook from user settings
+  still blocks on exit 2, and that is the case the launcher is for.
+- **Install, 2026-12-12 [M, n=18 comparisons]:** FAILS: 0 against the new file,
+  built in `C:/sandbox/settings_1212/`. Fault test, with bash_guard's `command`
+  set to `C:/Python314/nope/python.exe`: FAILS: 3 on the new test, FAILS: 0 on
+  the old one. Reversing every intended edit (14 commands, the matcher, the
+  timeout, `statusLine`, 11 deny rules added, 10 removed, 19 allow rules removed)
+  gives the pre-install file byte for byte. That file is the rollback:
+  `C:/sandbox/settings_1212/settings.orig.json`. The auto-mode classifier let
+  this install through. Live afterwards, `bash_guard.py` blocked a doubled
+  backslash under the pinned path, and `claude doctor` reported no rule that "may
+  not work as written".
 
 ### `doc_guard.py` - read the area's doc before its first edit (added 2026-10-25)
 
-PreToolUse, matcher `Write|Edit|NotebookEdit` (shared with `ha_guard.py`), launcher form.
+PreToolUse, matcher `Write|Edit|NotebookEdit` (shared with `ha_guard.py`), launcher form,
+timeout 10 (2026-12-12, review A5: none was set, so a hang would have held every
+edit for the 600 s default [S: hooks.md, "Timeouts"]).
 - **Why:** the 2026-10-25 re-cut moved two CLAUDE.md blocks into docs that are read
   on a path trigger. A hook can check a path; a session after a compaction has to
   remember one.

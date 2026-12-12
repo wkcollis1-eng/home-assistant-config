@@ -7,7 +7,10 @@ Behaviour of the launched code:
   script missing -> exit 0 and print a JSON systemMessage naming the file and the fix (R8: announce the skip),
                     instead of python's exit 2, which blocks every prompt on UserPromptSubmit and every stop on Stop.
 
-Usage: python hook_launcher.py <settings.json in> <settings.json out>   (prints a per-entry report; writes only `out`)
+Usage: python hook_launcher.py <settings.json in> <settings.json out> [<python.exe>]
+  (prints a per-entry report; writes only `out`). With <python.exe>, every entry's `command` becomes that full path
+  (2026-12-12, review A3): bare `python` resolves through PATH, and on 2026-12-12 `where python` listed a WindowsApps
+  Store redirector second [M], so one PATH change could stop all 14 entries at once. The path must exist.
 """
 
 import json
@@ -41,6 +44,13 @@ def script_of(args):
 
 if __name__ == "__main__":
     src, dst = sys.argv[1], sys.argv[2]
+    py = sys.argv[3] if len(sys.argv) > 3 else None
+    if py is not None:
+        import os
+
+        assert os.path.isfile(py) and "\\" not in py and " " not in py, (
+            f"python path must exist, use / and no spaces: {py}"
+        )
     text = open(src, encoding="utf-8", newline="").read()
     d = json.loads(text)
     assert json.dumps(d, indent=2, ensure_ascii=False) + "\n" == text, (
@@ -50,7 +60,9 @@ if __name__ == "__main__":
     for ev, groups in d["hooks"].items():
         for g in groups:
             for h in g["hooks"]:
-                if h.get("command") != "python":
+                # bare "python", or an entry already pinned to a full path (a re-run, or a new pin)
+                cmd = str(h.get("command", ""))
+                if cmd != "python" and not cmd.endswith("/python.exe"):
                     continue
                 script, modes = script_of(h["args"])
                 new = launch_args(script, modes)
@@ -59,6 +71,8 @@ if __name__ == "__main__":
                     f"{'(old launcher)' if h['args'][0] == '-c' else '(bare)'} -> launcher"
                 )
                 h["args"] = new
+                if py is not None:
+                    h["command"] = py
                 n += 1
     out = json.dumps(d, indent=2, ensure_ascii=False) + "\n"
     open(dst, "w", encoding="utf-8", newline="").write(out)
