@@ -92,6 +92,7 @@ is calibrated against.
 | 2026-12-10 | **MCP client entry "ESPHome Device Builder" survives a host reboot unattended.** The add-on starts at stage `services`, before HA core, `boot: auto`, `watchdog: True` [M: `ha apps info`, 2026-12-10], so after the next host reboot the `mcp` entry reads `loaded` within 10 min of core start and `system_log/list` holds no record naming mcp (no "not ready yet" retry, no coordinator UpdateFailed). FALSIFIED by any such record or by the entry in `setup_retry`/`setup_error` 10 min after core start. VOID if the add-on is stopped or updated within 10 min of the reboot | yes - written 12-10, before any reboot with the entry present | pending |
 | 2026-12-10 | **Builder compile of `mmwave-family-node.yaml` reports config_hash 0xfe632b09**, the builder's own `expected_config_hash` for it [I: the YAML and its common package are unchanged since 2026-10-02 and that expected hash came from the builder itself]. Falsified by any other hash or a failed build | yes - written in chat and in the R20 checkpoint before the compile started | **FALSIFIED** - exit_code 0, config_hash 0x7c0f4570 (job e90728633de5). The hash is FNV-1a over the dump of the VALIDATED config, defaults filled in [S: esphome 2026.8.2 `core/__init__.py:771-799`; the deployed 2026.11.2 source not read], so the same YAML can hash differently on another ESPHome version; the run that wrote fe632b09 is of unknown date and version. Second entry under 2026.12.10 |
 | 2026-12-11 | **`bashOutputMaxChars: 8000` saves input tokens net over 2026-12-12 to 12-18.** Saving: the chars removed from successful outputs that were persisted (length minus the 2,224-char preview). Cost: for each persisted output, any later Read of its `tool-results` file, counted as its content plus the extra call. Break-even is a re-read share f* of 0.43 [D: `C:/sandbox/token_replay/bash_cap_sweep.py`; M input: 365 sessions, 2026-09-18 to 12-12]. Falsified if the measured cost is at least the measured saving. Void if fewer than 30 `<persisted-output>` results fall in the window. Counted but not scored: `bash_cut_guard.py` fires, expected about one a week [D: 10 failing outputs over 8,000 chars / 12.1 weeks], excluding the live tests of 2026-12-11 | yes - written here and in the R20 checkpoint before the window opens | pending, due 2026-12-19 |
+| 2026-12-12 | **Opus 5.5 at effort `high` spends fewer output tokens per main-thread call than at `xhigh`.** Baseline [M: 2026-11-28 to 12-12, main thread, calls deduped by message.id, effort from each assistant record's `effort` field, `C:/sandbox/token_replay/effort_1212.py`]: 9,768 calls at `xhigh` in 110 sessions; output per call median 743, mean 1,369, p90 3,176; per session median 76,350, mean 121,578. Window: the first call recorded at `high` through 2026-12-19, scored with `effort_1212.py <first high call time>`, calls at `high` only. Predicted: the `high` median per call is below 743, with a Mann-Whitney test on per-call output at p < 0.05 [I: the docs order the levels by token spend, `model-config.md` L751-761, fetched 12-12; size not stated]. Falsified if the `high` median is 743 or more, or the test does not reach p < 0.05. Void if fewer than 1,000 calls at `high`. Not scored here: the quality of the results, which Bill judges, and the per-session figure, which follows the work mix | yes - written here and in the R20 checkpoint before the first `high` call | pending, due 2026-12-19 |
 
 **Running score: 36 hits, 7 misses, 10 falsified, 5 withdrawn, 4 void.** (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
@@ -187,6 +188,45 @@ question" —** the answer was one line away and settled it in one sentence.
 - **What it settles:** nothing about the size. The 2025 Santa Fe still cannot be shown to account for the 181-574
   kWh left [D], and the frosted-coil explanation for 2025 stays [I] with no falsifying observation available, so
   it may not justify a config change (R15).
+
+### Claude Code: Opus 5.5 effort `xhigh` to `high`, a one-week trial; context-hygiene suggestions C1-C10 measured (no HA config change)
+
+- **Bill** (2026-12-12): "i agree moving to opus 5.5 high effort for a trial", on a pasted review of ten
+  suggestions (C1-C10). For the trial this replaces his 2026-10-18 "xhigh is more accurate". Only C1 is approved.
+- **Setting:** `modelSettings.claude-opus-5-5.effortLevel` `xhigh` to `high`, and the top-level
+  `"effortLevel": "xhigh"` deleted: in user settings it is ignored for Opus, Sonnet and Haiku 5.5 and Fable 5.2
+  [S: code.claude.com/docs/en/model-config.md L711, fetched 12-12]. The diff is those 2 lines, and the snapshot with
+  the edit applied equals the new file [M]. Snapshot `C:/sandbox/context_hygiene/settings.json.pre-effort-1212`; to
+  restore, copy it back. The session that made the edit kept running at `xhigh` [M, n=4 calls], so the trial starts
+  with the next session. For a hard task, `/effort xhigh` keeps the cache on Opus 5.5 with a subscription
+  [S: prompt-caching.md L107]. Ledger row 2026-12-12, due 12-19.
+- **Doc checks** [S, fetched 12-12]: every [S] claim in the review held. Opus 5.5 defaults to `medium`
+  (model-config.md L707). Thinking is billed as output (costs.md L357). PreCompact `auto` covers window and idle
+  compaction (hooks.md L3595). Its payload has only `trigger` and `custom_instructions`, with no field that tells
+  idle from window (L3605). Idle compaction needs the 1 h TTL, at least 200,000 tokens and about an hour idle
+  (settings-reference.md L2645-2651).
+- **Measured** [M: `C:/sandbox/token_replay/measure_1212.py`, main thread, this session excluded, 30 d to 12-12
+  unless stated]:
+  - C2: the first call after a compaction carries median 58,916 tokens (n=258, IQR 56,142-62,253), not the 30K the
+    review assumed. Mean context per call, 400K window over 200K: (58,916 + 367,000) / (58,916 + 166,234) = 1.89
+    [D], above the review's 1.3 line. Keep 200K.
+  - C3, since 2026-10-04 22:20Z: 553 compactions, 550 fresh, 2 missing, 1 stale. In 516 of the 553 no
+    pretooluse-deny, stop-block or precompact-block fell in the segment. That meets the review's line for proposing
+    to drop layer 2. But pretooluse-deny fired 10 times in all and 5 times in 30 d, against 14,413 main calls, so
+    dropping it saves almost nothing. Not proposed.
+  - C4: 0 of 14,413 main calls went over 200,000 tokens, and there were 0 idle-compaction notices. Both
+    precompact-blocks still in the transcripts (11-28, 12-04) came 62 s and 23 s after a call, at 138K and 162K, so
+    they were window compactions. The gate has never held a session up to where idle compaction applies. No
+    change.
+  - C5: 14,412 of 14,413 main calls wrote 1 h cache and 0 wrote 5 min, so `IDLE_MIN = 60` matches the TTL. The
+    review's `claude -p "hello"` probe was skipped: the transcripts answer the same question from the deployed
+    artifact, with no new request. Idle pauses in the transcripts: n=1, followed by a new session within 5 min.
+  - C6: 63 commit-nudge rows in 35 groups since 2026-11-02. In 25 with live transcripts, the next activity was a
+    new session 5 times and the same session 20 times. No change proposed.
+  - C8: 103 read_guard denies. The transcript is gone for 32. Of the other 71, the next Read of the file was whole
+    (allow-repeat) 18 times, ranged 27 and absent 26. That is under the review's 70 % line, so keep the guard.
+- **Open, pending Bill:** C3 checkpoint as PreCompact stdout; C5 `IDLE_MIN` from the cache-write split; C7
+  enforcement-doc split and `doc_guard.py` whole-read rule; C10 `prompt_cache` fields in `statusline.py`.
 
 ## [2026.12.11] - 2026-12-11
 

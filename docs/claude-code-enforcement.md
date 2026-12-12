@@ -751,6 +751,12 @@ In `~/.claude/settings.json`:
     measured [I]. The trial measures it, and the cap is then set from the
     sweep. Falsifier: the CHANGELOG prediction-ledger row of 2026-12-11.
   - **To restore:** delete the line (the default is 30000).
+- **`modelSettings.claude-opus-5-5.effortLevel: "high"`** (2026-12-12, Bill's OK:
+  a one-week trial; was `xhigh`). The top-level `effortLevel` was deleted: user
+  settings ignore it for Opus, Sonnet and Haiku 5.5 and Fable 5.2 [S:
+  code.claude.com/docs/en/model-config.md L711, fetched 12-12]. A settings edit
+  does not reach the running session [M, n=4 calls]. Falsifier: the CHANGELOG
+  prediction-ledger row of 2026-12-12. To restore: set it back to `xhigh`.
 
 `~/.claude/tools/spanedit.py` is a library, not a hook. Use it for any scripted
 text edit, above all on a CRLF file (until 2026-10-25 also on an H: `.md`,
