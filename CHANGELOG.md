@@ -125,6 +125,38 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.12] - 2026-12-12
 
+### December 2026 gas bill entered: 63 CCF, $112.49 into the `dec` slot (no HA config change)
+
+- **Bill** (2026-12-12): "lets update HA" with `CNG_2026-12-14.pdf`; approved the five writes and the Save press.
+- **Bill** [S, CNG statement 12/14/2026, p.2]: 63 CCF, meter 561309 read 0005741 -> 0005804, Actual; $112.49
+  Total Current Charges; service 11/12/26-12/10/26, 29 days.
+- **Written** at 15:51Z by `input_number.set_value` / `input_datetime.set_datetime` (HTTP 200 x5), then
+  `input_button.press` on `save_gas_bill` (HTTP 200): `gas_bill_ccf` 33 -> 63, `gas_bill_amount` 77.54 -> 112.49,
+  `gas_bill_days` 30 -> 29, `gas_bill_date` and `gas_meter_read_date` 2026-11-11 -> 2026-12-10 (the read date, per
+  the billing_overview.yaml header). Prior states: session scratchpad `states_before.json`; the values above are
+  the record.
+- **Checked before entry:**
+  - SDR: `sensor.gas_meter_volume` 574,108 ft3 at 11-11 12:00 [M, the old `gas_period_start_ft3`] to 580,442
+    ft3 at 12-10 12:00 [M, history] = 63.3 CCF [D], against CNG's 63.
+  - HDD65 over the period 597.1-614.1 [M, `reports/hvac_daily_2026.csv`, n=29 days, 11-11..12-09 or
+    11-12..12-10]; 63 / 0.614-0.597 = 102.6-105.5 CCF/1k HDD total [D]. Less November's Navien DHW 10.49 CCF
+    [M, `dhw_archive_nov`], 85.5-87.9 heating-only [D, n=1 bill, DHW one month off].
+  - The skill's V1 rule FLAGged it (trailing 3-bill mean 18.3 CCF [D: (8+14+33)/3]); seasonal, and Bill
+    confirmed.
+- **Readback** [M, `/api/states` after the press]:
+  - `gas_archive_dec` 110 / $185.00 -> 63 / $112.49; `gas_archive_ly_dec` 0 / 0 -> 110 / $185.00 (the planned
+    December roll); `gas_archive_years` Dec 2025 -> 2026; `gas_archive_days` Dec 28 -> 29.
+  - `gas_bill_*_previous` 77.54 / 33 / 30 (Nov); `gas_bill_*_last_year` 185.00 / 110.
+  - `gas_heat_cs_6` 0 -> 93.77 = 112.49 x (63 - 10.8732 x 0.9643) / 63 [D]; `gas_heat_cost_archive_last_ok`
+    2026-12-12 10:51:52.
+  - `gas_period_start_ft3` 574108 -> 580442; `sensor.gas_billing_period_ccf` 5.96.
+  - `sensor.gas_bills_ytd` $1,333.45, 708 CCF, missing_months [] (last year $1,443.51, 787 CCF).
+  - `hvac_heating_efficiency_12m` 104.8 -> 96.8, `hvac_building_load_ua_12m` 607 -> 563, `site_eui_estimate`
+    40.0 -> 38.0, `dhw_gas_12m` 141.2 unchanged. The 12-month windows now drop Dec 2025 (110 CCF) for Dec 2026.
+  - Notifications [M, websocket]: one, "Gas Bill Saved | DEC: $112.49, 63.0 CCF archived"; no period-start,
+    roll-skipped or days-not-set notice.
+- **Left open:** the Residential-HVAC-Performance-Baseline- repo rows for this bill were not touched.
+
 ### Claude Code: settings.json review applied (A1-A7) and `docs/claude-code-enforcement.md` updated (B1-B8) (no HA config change)
 
 - **Bill** (2026-12-12) pasted a review of `~/.claude/settings.json` and the enforcement doc. Its [S] claims were
