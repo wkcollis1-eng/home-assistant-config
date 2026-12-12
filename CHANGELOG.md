@@ -225,8 +225,28 @@ question" —** the answer was one line away and settled it in one sentence.
     new session 5 times and the same session 20 times. No change proposed.
   - C8: 103 read_guard denies. The transcript is gone for 32. Of the other 71, the next Read of the file was whole
     (allow-repeat) 18 times, ranged 27 and absent 26. That is under the review's 70 % line, so keep the guard.
-- **Open, pending Bill:** C3 checkpoint as PreCompact stdout; C5 `IDLE_MIN` from the cache-write split; C7
-  enforcement-doc split and `doc_guard.py` whole-read rule; C10 `prompt_cache` fields in `statusline.py`.
+- **Decided by Bill, 12-12 ("i accept your recommendation"):** no change for C3 (checkpoint as PreCompact stdout),
+  C5 (`IDLE_MIN` from the cache-write split) or C10 (`prompt_cache` fields in `statusline.py`). C7 done, without the
+  `doc_guard.py` whole-read rule: the guard's own message asks for a section read, and a whole read is the cost the
+  split cuts.
+- **C7, enforcement-doc split.** Seven spans moved verbatim from `docs/claude-code-enforcement.md` to the new
+  `docs/claude-code-enforcement-history.md`, with a pointer line at each site:
+  - Moved: the `context_hygiene.py` history and evidence (the doc already called its "Current behaviour" block
+    current), the retired `model_router.py` body, and the Live, Install, Replay, Cost and Premise evidence bullets of
+    `read_guard`, `bash_guard`, the launcher (two spans) and `doc_guard`.
+  - Kept in place: current behaviour; the Why, Tests, Scoring and Limits bullets; the R13 corrections at their sites;
+    the dated Stop-gate paragraphs (the only statement of its current behaviour); the path-forms probe table (the
+    paragraph above it cites it); the `bash_cut_guard` Live bullet (its Log bullet points at it); the cap-sweep
+    table (memory points at it).
+  - Size [M]: main 53,422 to 40,282 B (807 to 608 lines); history 15,577 B; 14,537 B moved in 7 spans; pointers
+    1,397 B. R13 on the review: its target of under 20,000 B cannot be met by moving history. Its own figures leave
+    about 32K [D: 43,325 - 8,497 - 2,589 = 32,239], and the doc has grown since. Under 20K would mean moving
+    current rules, so it was not done, and `read_guard.py` still refuses a first whole Read of the main doc.
+  - Proof [M, `C:/sandbox/enforcement_1212/split_1212.py`]: every span is in the history file exactly once, and
+    replacing each pointer with its span, read back out of the history file, gives the original bytes; 601 of 807
+    lines unchanged. Mutants: a reverse one byte short failed it. A span cut one line short passed the reverse
+    proof, so a block-boundary check was added; that mutant and a span started one line late then failed it.
+    Installed by temp file and `os.replace`, after the live file matched the snapshot's sha256.
 
 ## [2026.12.11] - 2026-12-11
 
