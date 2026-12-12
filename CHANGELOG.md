@@ -91,6 +91,7 @@ is calibrated against.
 | 2026-12-10 | **Battery bank rest voltage after the 12-09 overshoot.** From 2026-12-10 13:00Z to 2026-12-17 00:00 local, VOID if `sensor.battery_bank_monitor_bank_state` leaves IDLE first: (a) no hourly LTS mean of `sensor.battery_bank_monitor_battery_voltage` reaches 13.3150 V; (b) the rise ends: the 12-16 local day mean is below the 12-14 day mean [I: rise rate 0.69, 0.41, 0.33 mV/h at +10, +14, +17 h after the load, extrapolated with tau 10-14 h to a 13.313-13.314 V top - a short-sample fit, the species that misses; the day mean fell on all 24 day-to-day steps 11-14..12-08 [M]]. Falsified by an hourly mean >= 13.3150 V, or a 12-16 day mean at or above 12-14's | yes - written 12-10 ~13:30Z, before any data after 13:02Z was read | |
 | 2026-12-10 | **MCP client entry "ESPHome Device Builder" survives a host reboot unattended.** The add-on starts at stage `services`, before HA core, `boot: auto`, `watchdog: True` [M: `ha apps info`, 2026-12-10], so after the next host reboot the `mcp` entry reads `loaded` within 10 min of core start and `system_log/list` holds no record naming mcp (no "not ready yet" retry, no coordinator UpdateFailed). FALSIFIED by any such record or by the entry in `setup_retry`/`setup_error` 10 min after core start. VOID if the add-on is stopped or updated within 10 min of the reboot | yes - written 12-10, before any reboot with the entry present | pending |
 | 2026-12-10 | **Builder compile of `mmwave-family-node.yaml` reports config_hash 0xfe632b09**, the builder's own `expected_config_hash` for it [I: the YAML and its common package are unchanged since 2026-10-02 and that expected hash came from the builder itself]. Falsified by any other hash or a failed build | yes - written in chat and in the R20 checkpoint before the compile started | **FALSIFIED** - exit_code 0, config_hash 0x7c0f4570 (job e90728633de5). The hash is FNV-1a over the dump of the VALIDATED config, defaults filled in [S: esphome 2026.8.2 `core/__init__.py:771-799`; the deployed 2026.11.2 source not read], so the same YAML can hash differently on another ESPHome version; the run that wrote fe632b09 is of unknown date and version. Second entry under 2026.12.10 |
+| 2026-12-11 | **`bashOutputMaxChars: 8000` saves input tokens net over 2026-12-12 to 12-18.** Saving: the chars removed from successful outputs that were persisted (length minus the 2,224-char preview). Cost: for each persisted output, any later Read of its `tool-results` file, counted as its content plus the extra call. Break-even is a re-read share f* of 0.43 [D: `C:/sandbox/token_replay/bash_cap_sweep.py`; M input: 365 sessions, 2026-09-18 to 12-12]. Falsified if the measured cost is at least the measured saving. Void if fewer than 30 `<persisted-output>` results fall in the window. Counted but not scored: `bash_cut_guard.py` fires, expected about one a week [D: 10 failing outputs over 8,000 chars / 12.1 weeks], excluding the live tests of 2026-12-11 | yes - written here and in the R20 checkpoint before the window opens | pending, due 2026-12-19 |
 
 **Running score: 36 hits, 7 misses, 10 falsified, 5 withdrawn, 4 void.** (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
@@ -122,6 +123,33 @@ is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.11] - 2026-12-11
+
+### Claude Code: `bashOutputMaxChars` 8000 trial, plus `bash_cut_guard.py` (no HA config change)
+
+- **Bill** (2026-12-11): "lets implement the bashOutputMaxChars hook", then "segment the character limits ...
+  lets see what the biggist gain will be and add your option 1 to that".
+- **Setting:** `"bashOutputMaxChars": 8000` in `~/.claude/settings.json`, a one-week trial. Successful output over
+  the cap is saved to a file, and Claude gets a 2 KB preview of its start. Failing output over the cap is cut
+  to its first 8,000 chars, with no marker and no file [M, n=1 each, live].
+- **Sweep, caps 4000 to 30000** [M: 365 sessions, 27,284 shell results, 2026-09-18 to 12-12; f* is D]:
+  - The biggest gross saving is at 4000: 2.99-3.98 % of input tokens. At 8000 it is 1.73-2.30 %, at 12000
+    1.04-1.38 %.
+  - Gross is not net. A persisted output that has to be read back costs an extra call. The break-even re-read
+    share f* is 0.27 at 4000, 0.43 at 8000 and 0.54 at 12000.
+  - The re-read rate is unmeasured [I]. The trial measures it, and the cap is then set from the sweep. Details
+    are in `docs/claude-code-enforcement.md`, under Settings.
+- **`bash_cut_guard.py`:** a new PostToolUseFailure hook for `Bash|PowerShell`. When a failing command's output
+  reaches the cap, it tells Claude the tail is missing and to re-run with output sent to a file.
+  - It reads the cap from settings.json (R10).
+  - Tests: "FAILS: 0" on the suite and "SURVIVORS: 0 of 10" on the mutants; `test_hook_launcher.py` gives
+    "18 real-hook comparisons; FAILS: 0".
+  - It fired live on a Bash failure and on a PowerShell failure, and stayed silent on a short failure.
+  - R13: its first message claimed "no marker" on a marker fire. Found live and fixed.
+- **Files:** in H:, `.claude/hooks/bash_cut_guard.py`, `test_bash_cut_guard.py` and `mutate_bash_cut_guard.py`
+  (new); `test_hook_launcher.py` (+22 lines, a payload pair); `docs/claude-code-enforcement.md`.
+  - Off-tree: `~/.claude/settings.json` (+1 line, +1 hook block) and `~/.claude/hooks/bash_cut_guard.py`.
+  - Rollback: delete the PostToolUseFailure block and the setting line, then the hook file.
+- **Ledger:** the 2026-12-11 row (net saving > 0, due 2026-12-19).
 
 ### Bill named four more changes: computer, Navien recirculation, N100, DIY UPS (no HA config change)
 

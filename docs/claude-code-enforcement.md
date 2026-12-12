@@ -346,6 +346,49 @@ script -> exit 0).
   dated 2026-10-11. That row was withdrawn on 2026-10-18 and re-registered the
   same day: the guard is kept for safety and scored on its deny count, due 2026-11-02.
 
+### `bash_cut_guard.py` - says when a failing command's output was cut (added 2026-12-11)
+
+PostToolUseFailure, matcher `Bash|PowerShell`, the only entry for that event,
+launcher form, timeout 10.
+- **Why:** with `bashOutputMaxChars` set (see Settings below), a FAILING
+  command's output past the cap is cut to its first <cap> chars, with no marker
+  and no saved file [M, 2026-12-11, n=1: 8,514 chars at exit 1 arrived as
+  "Exit code 1" + 8,000]. The tail (a traceback's last line, gate.py's verdict
+  block, a compile error) disappears and the output looks complete: the R8 case.
+  The hook cannot bring the tail back. Its `error` field is the text Claude
+  already got [S: code.claude.com/docs/en/hooks.md, PostToolUseFailure input].
+  It makes the cut visible and names the fix.
+- **What it does:** it reads the cap from `~/.claude/settings.json` on every run
+  (R10): default 30000, clamped to 4000-128000 [S: 2.1.345
+  `claude-code-settings.schema.json`]. It fires when the output after the
+  `Exit code N` line is at least the cap long, or holds a
+  `[N characters truncated]` marker. It then adds an `additionalContext` note:
+  the output was cut, the tail is not shown, so re-run with output sent to a
+  file and read the file's tail. Interrupts and other tools are skipped.
+- **Errors:** fail-open (exit 0), logged as `error`.
+- **Log:** `~/.claude/hooks/.state/bash_cut_guard.log` (`BASH_CUT_GUARD_STATE`
+  overrides). Tab-separated `fire` lines give the tool, body length, cap,
+  `cap`/`marker`, and the first 100 chars of the command. The three lines dated
+  2026-12-11 19:41:08, 19:41:22 and 19:42:17 are the live tests below; leave
+  them out of any score.
+- **Tests:** in `H:/.claude/hooks/`:
+  - `python test_bash_cut_guard.py bash_cut_guard.py` -> "FAILS: 0" (18 cases,
+    the floor and ceiling clamps both ways, one log line per fire).
+  - `python mutate_bash_cut_guard.py bash_cut_guard.py test_bash_cut_guard.py`
+    -> "SURVIVORS: 0 of 10".
+  - `test_hook_launcher.py` carries one firing and one silent payload for the
+    event -> "18 real-hook comparisons; FAILS: 0".
+- **Live, 2026-12-11 [M, n=1 each]:**
+  - A Bash command printing 8,500 chars at exit 1 fired, and its tail was cut.
+  - A short failure stayed silent and logged nothing.
+  - A PowerShell failure carrying the marker fired. Its first message said "no
+    marker" even on a marker fire (R13: my error). The message is now per path,
+    and it was re-verified live.
+- **Rate:** 10 failing outputs over 8,000 chars in 988 failing results, from
+  2026-09-18 to 12-12 [M, `C:/sandbox/token_replay/bash_cap_sweep.py`]. No
+  failing output exceeded 11,000 chars. Expect about one fire a week at cap 8000
+  [D: 10 / 12.1 weeks].
+
 ### One hook launcher for every entry (added 2026-10-18)
 
 All 13 hook entries in `~/.claude/settings.json` run `python -c <launcher> <mode>`,
@@ -498,6 +541,24 @@ In `~/.claude/settings.json`:
   2026-10-11], while the definition rides on every request. Falsifier: the
   CHANGELOG prediction-ledger row of 2026-10-11. To restore: delete the three
   deny entries and the three `artifact-*` overrides.
+- **`bashOutputMaxChars: 8000`** (2026-12-11, Bill's OK: a one-week trial). It
+  takes effect mid-session, with no restart [M, n=1].
+  - **Successful output** over the cap is saved to `tool-results/<id>.txt`, and
+    Claude gets only the first 2 KB as a preview [M, n=1 each, Bash and
+    PowerShell]. A verdict printed last is therefore not in the preview: read
+    the saved file's tail before quoting it.
+  - **Failing output** over the cap is cut silently; `bash_cut_guard.py` above
+    flags it.
+  - **Choosing the cap:** gross saving [M, sweep cited below] falls from
+    2.99-3.98 % of input tokens at 4000 to 1.73-2.30 % at 8000 and 1.04-1.38 %
+    at 12000 [M, same sweep]. Each persisted
+    output that Claude has to re-read costs an extra call. Break-even is a
+    re-read share f* of 0.27 at 4000, 0.43 at 8000 and 0.54 at 12000 [M: 365
+    sessions, 27,284 shell results, 2026-09-18 to 12-12,
+    `C:/sandbox/token_replay/bash_cap_sweep.py`; f* is D]. f has not been
+    measured [I]. The trial measures it, and the cap is then set from the
+    sweep. Falsifier: the CHANGELOG prediction-ledger row of 2026-12-11.
+  - **To restore:** delete the line (the default is 30000).
 
 `~/.claude/tools/spanedit.py` is a library, not a hook. Use it for any scripted
 text edit, above all on a CRLF file (until 2026-10-25 also on an H: `.md`,

@@ -191,6 +191,28 @@ payloads = {
             tool_input={"command": "echo ok"},
         ),
     ],
+    # bash_cut_guard.py (2026-12-11): the temp home has no settings.json, so the cap
+    # is the 30000 default; the truncation marker is the fire, a short error the silence
+    ("PostToolUseFailure", "Bash|PowerShell"): [
+        dict(
+            base,
+            hook_event_name="PostToolUseFailure",
+            tool_name="Bash",
+            tool_input={"command": "python x.py"},
+            tool_use_id="t1",
+            error="Exit code 1\na ... [12,345 characters truncated] ... b",
+            is_interrupt=False,
+        ),
+        dict(
+            base,
+            hook_event_name="PostToolUseFailure",
+            tool_name="Bash",
+            tool_input={"command": "python x.py"},
+            tool_use_id="t2",
+            error="Exit code 1\nboom",
+            is_interrupt=False,
+        ),
+    ],
     ("SessionStart", "compact"): [
         dict(base, hook_event_name="SessionStart", source="compact")
     ],
