@@ -10,6 +10,11 @@ triggers are paths, so a hook can check them instead of a session remembering:
 "Read" means a Read or Grep whose path is the doc, or a Bash/PowerShell command
 that runs a read verb on it (names_doc), AFTER the last compact_boundary record
 in the transcript: a read before a compaction is no longer in context.
+For the hooks area a SEARCH does not count (Bill, 2026-12-11): a Grep, grep, rg
+or Select-String of the enforcement doc shows matching lines, not the wiring
+notes or the removal order around them, and a one-line Grep had been enough to
+pass. A Read of any range, or cat/sed/head/tail, still counts. Known limits:
+`sed -n '/x/p'`, `awk '/x/'` and `cat doc | grep x` are searches that pass.
 
 DESIGNED FOR NO HELP COMING - the unattended moment is a long task editing a
 dashboard view or a hook with nobody there to approve anything:
@@ -35,26 +40,50 @@ STATE_MAX_AGE = 7 * 86400  # per-session state files older than this are pruned
 
 EDITORS = {"Edit", "Write", "NotebookEdit"}
 READERS = {"Read", "Grep"}  # the doc is in a path field
+SEARCHERS = {"Grep"}  # a reader that shows matching lines, not a section
 SHELLS = {"Bash", "PowerShell"}  # the doc follows a read verb in the command
 # A shell command is free text. On the second live run (2026-10-25) a heredoc that
 # only QUOTED "docs/dashboards.md", in a checkpoint note, counted as a read and let
 # the fire test through [M]. So: heredoc bodies are cut, and the doc must follow a
 # read verb in the same pipeline segment.
-READ_VERB = re.compile(
-    r"(?:^|[\s;&|(])(?:cat|head|tail|sed|less|more|e?grep|rg|awk|cut|nl|"
-    r"get-content|gc|type|select-string|sls)\s[^;&|\n]*"
-)
+RANGE_VERBS = "cat|head|tail|sed|less|more|awk|cut|nl|get-content|gc|type"
+SEARCH_VERBS = "e?grep|rg|select-string|sls"
+
+
+def _verb_re(verbs):
+    return re.compile(r"(?:^|[\s;&|(])(?:%s)\s[^;&|\n]*" % verbs)
+
+
+READ_VERB = _verb_re(RANGE_VERBS + "|" + SEARCH_VERBS)
+RANGE_VERB = _verb_re(RANGE_VERBS)  # where a search does not count
 # Claude Code writes the transcript as compact JSON; inside a string the quotes
 # are escaped, so a transcript that merely quotes this marker cannot match it.
 BOUNDARY = b'"subtype":"compact_boundary"'
 HA_ROOTS = ("h:/", "//10.0.0.210/config/")
 
-# area -> (needle searched for in reader inputs, doc named in the message).
+# area -> (needle searched for in reader inputs, doc named in the message,
+# whether a search counts as a read).
 # "docs/<name>", not the bare name: a Bash command is free text, and on the first
 # live run the bare "dashboards.md" in a python one-liner counted as a read [M].
+# Searches stopped counting for hooks only, on 2026-12-11: the area Bill approved.
 DOCS = {
-    "dashboards": ("docs/dashboards.md", "H:/docs/dashboards.md"),
-    "hooks": ("docs/claude-code-enforcement.md", "H:/docs/claude-code-enforcement.md"),
+    "dashboards": ("docs/dashboards.md", "H:/docs/dashboards.md", True),
+    "hooks": (
+        "docs/claude-code-enforcement.md",
+        "H:/docs/claude-code-enforcement.md",
+        False,
+    ),
+}
+# (what counts as a read, a note after that sentence), keyed by the DOCS flag.
+# The note first went INSIDE the sentence and read "...around them of that doc
+# since..." - seen in the 2026-12-11 live check, before it was ever live (R13).
+READ_KINDS = {
+    True: ("Read, Grep or shell read (cat, sed, grep...)", ""),
+    False: (
+        "Read or shell read (cat, sed, head...)",
+        " A Grep or grep of it does not count here: it shows matching lines, not"
+        " the rules around them.",
+    ),
 }
 
 
@@ -92,27 +121,32 @@ def area(path, home):
     return None
 
 
-def names_doc(block, needle):
-    """True when a transcript content block is a tool call that reads `needle`."""
+def names_doc(block, needle, searches=True):
+    """True when a transcript content block is a tool call that reads `needle`.
+    searches=False: a Grep, grep, rg or Select-String of it does not count."""
     if not (isinstance(block, dict) and block.get("type") == "tool_use"):
         return False
     ti = block.get("input") or {}
-    if block.get("name") in READERS:
+    name = block.get("name")
+    if name in READERS and (searches or name not in SEARCHERS):
         hay = " ".join(str(ti.get(k) or "") for k in ("file_path", "path"))
         return needle in hay.replace("\\", "/").lower()
-    if block.get("name") in SHELLS:
+    if name in SHELLS:
         cmd = str(ti.get("command") or "").split("<<", 1)[0]
         cmd = cmd.replace("\\", "/").lower()
-        return any(needle in m.group(0) for m in READ_VERB.finditer(cmd))
+        verb = READ_VERB if searches else RANGE_VERB
+        return any(needle in m.group(0) for m in verb.finditer(cmd))
     return False
 
 
-def doc_read(transcript, needle):
-    """(was_read, boundary_id). was_read: names_doc is true for some tool call
-    after the last compact_boundary. boundary_id keys the deny-once state."""
+def doc_read(transcript, needle, searches=True):
+    """(was_read, boundary_id, searched). was_read: names_doc is true for some
+    tool call after the last compact_boundary. boundary_id keys the deny-once
+    state. searched: with searches=False, a search of the doc was seen, so the
+    log can say how often the hooks-area rule (2026-12-11) is what denied."""
     with open(transcript, "rb") as fh:
         lines = fh.read().split(b"\n")
-    start, bid = 0, "start"
+    start, bid, searched = 0, "start", False
     for i in range(len(lines) - 1, -1, -1):
         if BOUNDARY in lines[i]:
             try:
@@ -134,9 +168,12 @@ def doc_read(transcript, needle):
         content = (r.get("message") or {}).get("content")
         if not isinstance(content, list):
             continue
-        if any(names_doc(b, needle) for b in content):
-            return True, bid
-    return False, bid
+        for b in content:
+            if names_doc(b, needle, searches):
+                return True, bid, searched
+            if not searches and names_doc(b, needle):
+                searched = True
+    return False, bid, searched
 
 
 def _state_path(state_dir, sid):
@@ -174,13 +211,13 @@ def decide(inp, state_dir=STATE_DIR, home=None):
     label = area(path, home or os.path.expanduser("~"))
     if not label:
         return None
-    needle, doc = DOCS[label]
+    needle, doc, searches = DOCS[label]
 
     sid = str(inp.get("session_id") or "unknown")
     os.makedirs(state_dir, exist_ok=True)
     try:
-        was_read, bid = doc_read(inp.get("transcript_path"), needle)
-        how = "deny"
+        was_read, bid, searched = doc_read(inp.get("transcript_path"), needle, searches)
+        how = "deny-search-only" if searched else "deny"
     except (OSError, TypeError):  # no transcript: cannot tell, so ask once
         was_read, bid, how = False, "no-transcript", "deny-no-transcript"
     if was_read:
@@ -205,16 +242,17 @@ def decide(inp, state_dir=STATE_DIR, home=None):
     os.replace(tmp, sp)
     _prune(state_dir, time.time())
     _log(state_dir, sid, how, label, path)
+    kinds, note = READ_KINDS[searches]
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": (
                 "DOC GUARD: %s is in the %s area, whose rules are in %s, and "
-                "there has been no Read, Grep or shell read (cat, sed, grep...) of "
-                "that doc since this session's last compaction. Grep -n it for the "
-                "section you need and Read that part, then edit. If it is already "
-                "in context, repeat the edit once and it will run." % (path, label, doc)
+                "there has been no %s of that doc since this session's last "
+                "compaction.%s Grep -n it for the section you need and Read that "
+                "part, then edit. If it is already in context, repeat the edit "
+                "once and it will run." % (path, label, doc, kinds, note)
             ),
         }
     }

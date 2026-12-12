@@ -173,6 +173,34 @@ question" —** the answer was one line away and settled it in one sentence.
 - **Not done, left for Bill:** making doc_guard stop counting a Grep as a read, and putting a "current behaviour"
   block first in each hook section. (Both approved the same day: next entry.)
 
+### `doc_guard.py`: a search no longer counts as reading the enforcement doc; R20 section gets a current block (no HA config change)
+
+- **Bill** (2026-12-11): "yes to both", to stopping a Grep from satisfying doc_guard and to starting the "current
+  behaviour first" rewrite with the R20 / context_hygiene section.
+- **doc_guard:** in the hooks area, a search of `docs/claude-code-enforcement.md` (the Grep tool, `grep`, `rg`,
+  `Select-String`, `sls`) no longer counts as a read. A Read of any range and `cat`/`sed`/`head`/`Get-Content`
+  still do. The dashboards area is unchanged, because Bill approved the hooks area only: `DOCS` carries a
+  per-area flag.
+  - A deny where only a search was seen logs `deny-search-only`. How often that fires is unmeasured; the log will
+    measure it.
+  - Tests: "ALL PASSED"; mutants "37/37 caught" (27/27 before, 10 new). Live [M, n=1 each, the deployed file]:
+    a Grep-only transcript was denied; this session's transcript, with a `sed` range read, ran; a dashboards
+    edit after a Grep of its doc ran.
+  - R13: the first deny message put its note mid-sentence. The live check showed it, and it was fixed and
+    redeployed before this entry.
+  - Known limits: `sed -n '/x/p'`, `awk '/x/'` and `cat doc | grep x` are searches that still pass.
+- **Enforcement doc:** the context_hygiene section opens with a "Current behaviour" block, checked against
+  settings.json and the script: six launcher entries, the thresholds by name, the four R20 layers, the logs,
+  the removal order and the tests. The dated history below it is unchanged (a pure insert). The doc_guard section
+  states the new rule.
+- **Verified:** `diff` against the pre-review copy: the only lines removed beyond the review fixes are 8 in the
+  doc_guard bullets; 568 of 609 original lines are unchanged. Hygiene tests "FAILS: 0" and
+  "MUTATIONS MISSED: 0".
+- **Files:** in H:, `.claude/hooks/doc_guard.py`, `test_doc_guard.py`, `mutate_doc_guard.py`,
+  `docs/claude-code-enforcement.md`. Off-tree: `~/.claude/hooks/doc_guard.py` (identical to H:). Rollback:
+  `C:/sandbox/doc_guard_1211/doc_guard.orig.py` to both places.
+- **Not done:** the other hook sections keep history first; they can follow one at a time.
+
 ### Bill named four more changes: computer, Navien recirculation, N100, DIY UPS (no HA config change)
 
 - **Bill** (2026-12-11): the Santa Fe was "set to ~45%+- just a dial not digital"; no second fridge or

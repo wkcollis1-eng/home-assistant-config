@@ -127,6 +127,44 @@ transcript. The caps and their reasons are in the script's docstring. Tests:
 
 ### `context_hygiene.py` - the stale-session pause (added 2026-09-16)
 
+**Current behaviour** [M: read from `~/.claude/settings.json` and the script on
+2026-12-11]. The dated paragraphs after this block are the history and the evidence,
+kept as written; where one disagrees with this block, this block is current.
+- **Six settings entries, all through the one hook launcher.** A missing script prints
+  `HOOK MISSING` and blocks nothing. They are `UserPromptSubmit`, `Stop` (after
+  `ha_audit_gate.py stop`), `PostToolUse` and `PreToolUse` (no matcher),
+  `SessionStart` matcher `compact`, and `PreCompact` matcher `auto`.
+- **To remove or rename it:** delete every settings entry that names
+  `context_hygiene.py`, then the file.
+- **Stale-session pause** (`userpromptsubmit`): at 60 idle minutes (`IDLE_MIN`) with
+  150K or more of context (`MIN_CONTEXT`), the prompt is paused once per idle spell
+  ("Paused once (context_hygiene)"). Send it again to go on.
+- **Task-end nudge** (`stop`): after a turn with a successful `git commit` or `git push`
+  at 80K or more (`NUDGE_MIN`), a one-line new-conversation suggestion. Never blocks.
+- **R20 lines** are fixed gaps from the auto-compaction trigger, the window minus 34K
+  (`TRIGGER_GAP`): due = trigger - 40K, gate = trigger - 20K, ceiling = trigger + 90K.
+  At a 200K window: due 126K, gate 146K, trigger about 166K, ceiling 256K [D]. All four
+  layers read `checkpoint_due()`:
+  1. `posttooluse`: "R20 CHECKPOINT DUE" after every tool call from the due line until
+     the checkpoint is written.
+  2. `pretooluse`: from the gate line, every tool is denied except Write, Edit,
+     MultiEdit and Read of the checkpoint ("R20 GATE (context_hygiene)").
+  3. `stop`: blocks the end of the turn once while the checkpoint is overdue.
+  4. `precompact`: blocks an auto-compaction while overdue (Claude Code skips it and
+     carries on), and gives way at the ceiling. A manual `/compact` is never blocked.
+- **Commit nudge** (`posttooluse`): a commit or push past the due line, while the
+  checkpoint is otherwise on time, says it is now out of date. One per commit; never a gate.
+- **After a compaction** (`sessionstart`): the checkpoint is re-injected verbatim with
+  the session-start audit verdict. "WARN (R8, context_hygiene)" means it was missing,
+  stale or over 8,000 chars (`CKPT_MAX`), or that the PreCompact gate gave way.
+- **Logs:** `~/.claude/checkpoints/compactions.log` (a row per compaction) and
+  `gate.log` (each deny, block, give-way and commit nudge).
+- **Tests:** `python .claude/hooks/test_hygiene.py` -> `FAILS: 0`, then
+  `python .claude/hooks/mutate_hygiene.py` -> `MUTATIONS MISSED: 0` (both ran clean
+  on 2026-12-11).
+
+**History and evidence, oldest first.**
+
 A token-cost hook, not a CLAUDE.md gate. It is wired twice in
 `~/.claude/settings.json`: as the only `UserPromptSubmit` hook, and as a second
 `Stop` entry after `ha_audit_gate.py stop`. The thresholds, the reasoning and the
@@ -437,20 +475,30 @@ PreToolUse, matcher `Write|Edit|NotebookEdit` (shared with `ha_guard.py`), launc
   `~` or `H:` -> this file. The `/h/`, `/c/` and `//10.0.0.210/config/` forms match too.
 - **What it denies:** the first edit in an area per (session, area, compaction) when
   nothing since the transcript's last `compact_boundary` read the doc. The repeat
-  runs, so no task is ever stuck behind it. A read is a Read or Grep whose path is
-  the doc, or a Bash/PowerShell command in which a read verb (`cat`, `sed`, `grep`,
-  `Get-Content`, ...) comes before the doc in the same `;`/`&`/`|`/newline segment,
-  any heredoc body cut off first. With no transcript it denies once
-  (`deny-no-transcript`).
+  runs, so no task is ever stuck behind it. A read is a Read of any range whose path
+  is the doc, or a Bash/PowerShell command in which a read verb (`cat`, `sed`,
+  `head`, `Get-Content`, ...) comes before the doc in the same `;`/`&`/`|`/newline
+  segment, any heredoc body cut off first. A search (the Grep tool, `grep`, `rg`,
+  `Select-String`, `sls`) counts in the dashboards area but NOT in the hooks area.
+  With no transcript it denies once (`deny-no-transcript`).
+- **Searches stopped counting for hooks on 2026-12-11 (Bill).** His review of this
+  file found a one-line Grep was enough to pass, and a Grep shows matching lines,
+  not the wiring notes or the removal order around them. He approved the hooks area
+  only, so `DOCS` carries a per-area flag. A deny where a search of the doc was
+  seen logs `deny-search-only`; how often that happens is unmeasured, and the log
+  is what will measure it.
 - **Errors:** fail-open, logged as `error`.
 - **State and log:** `~/.claude/hooks/.state/doc_guard_<sid>.json` (pruned after 7
   days; `DOC_GUARD_STATE` overrides the directory); `doc_guard.log`, tab-separated
-  `deny` / `deny-no-transcript` / `allow-read` / `allow-repeat` / `error`.
+  `deny` / `deny-search-only` / `deny-no-transcript` / `allow-read` / `allow-repeat`
+  / `error`.
 - **Limits:** a Bash write bypasses it, as it bypasses `ha_guard.py`. Any command
   with a read verb beside the doc's path counts as a read, a commit message
-  included: it is a reminder, not a wall.
+  included: it is a reminder, not a wall. In the hooks area `sed -n '/x/p'`,
+  `awk '/x/'` and `cat doc | grep x` are searches that still pass.
 - **Tests:** in `H:/.claude/hooks/`, `python test_doc_guard.py` -> "ALL PASSED" and
-  `python mutate_doc_guard.py` -> "27/27 caught". It mutates a temp copy and runs the
+  `python mutate_doc_guard.py` -> "37/37 caught" (27/27 before the 2026-12-11
+  change). It mutates a temp copy and runs the
   suite with `-B`: a cached `.pyc` once let two mutants of equal length run the same
   bytecode.
 - **R13, three false accepts found before the commit [M, n=1 each]:** the bare name
@@ -462,6 +510,13 @@ PreToolUse, matcher `Write|Edit|NotebookEdit` (shared with `ha_guard.py`), launc
 - **Live, 2026-10-25 [M, n=1 each]:** a Write to `H:/dashboards/views/` was denied
   with the guard's message; a Write under `~/.claude/hooks/`, after this file was
   Read, ran and logged `allow-read`.
+- **Live, 2026-12-11 [M, n=1 each, the deployed file run as the launcher runs it,
+  state in a temp dir]:** a transcript holding only a Grep of this file -> deny,
+  logged `deny-search-only`; this session's transcript, which holds a `sed` range
+  read of it -> silent, `allow-read`; a Grep of `docs/dashboards.md` before a
+  dashboards edit -> silent. R13: the first deny message put its note mid-sentence
+  ("...around them of that doc since..."); the live check showed it, and it was
+  fixed before this was written.
 - **Replay [M, `C:/sandbox/doc_guard/replay.py`, 108 main-thread sessions
   2026-08-01..10-25]:** 0 dashboards edits before the install; 7 hooks/settings
   edits in 3 sessions, 3 of which would have been denied, in 2 sessions. A backstop

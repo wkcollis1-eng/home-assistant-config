@@ -24,10 +24,14 @@ M = [
         'if r.get("type") == "system" and r.get("subtype") == "compact_boundary":',
         "if True:",
     ),
-    ("any tool counts as a read", 'if block.get("name") in READERS:', "if True:"),
+    (
+        "any tool counts as a read",
+        "if name in READERS and (searches or name not in SEARCHERS):",
+        "if True:",
+    ),
     (
         "any record naming the doc counts",
-        "if any(names_doc(b, needle) for b in content):",
+        "if names_doc(b, needle, searches):",
         "if True:",
     ),
     # names_doc's tool_use type check is an equivalent mutant: a block that is
@@ -46,7 +50,7 @@ M = [
     ("shell: heredoc body counts", '.split("<<", 1)[0]', ""),
     (
         "shell: no read verb needed",
-        "return any(needle in m.group(0) for m in READ_VERB.finditer(cmd))",
+        "return any(needle in m.group(0) for m in verb.finditer(cmd))",
         "return needle in cmd",
     ),
     ("shell: verb reaches past ;", r"\s[^;&|\n]*", r"\s[^&|\n]*"),
@@ -54,9 +58,46 @@ M = [
     ("PowerShell not a shell", 'SHELLS = {"Bash", "PowerShell"}', 'SHELLS = {"Bash"}'),
     (
         "bare doc name counts",
-        '("docs/dashboards.md", "H:/docs/dashboards.md")',
-        '("dashboards.md", "H:/docs/dashboards.md")',
+        '("docs/dashboards.md", "H:/docs/dashboards.md", True)',
+        '("dashboards.md", "H:/docs/dashboards.md", True)',
     ),
+    # 2026-12-11: searches stop counting in the hooks area only. Equivalent
+    # mutant, not listed: dropping "not searches and" from the search tracker -
+    # with searches=True the first names_doc call has already returned True.
+    (
+        "hooks: a search counts",
+        '"H:/docs/claude-code-enforcement.md",\n        False,',
+        '"H:/docs/claude-code-enforcement.md",\n        True,',
+    ),
+    (
+        "dashboards: a search stops counting",
+        '"H:/docs/dashboards.md", True)',
+        '"H:/docs/dashboards.md", False)',
+    ),
+    ("hooks: Grep tool counts", "(searches or name not in SEARCHERS)", "(True)"),
+    ("hooks: Read stops counting", "(searches or name not in SEARCHERS)", "(searches)"),
+    (
+        "hooks: shell search counts",
+        "verb = READ_VERB if searches else RANGE_VERB",
+        "verb = READ_VERB",
+    ),
+    (
+        "range verbs include searches",
+        "RANGE_VERB = _verb_re(RANGE_VERBS)",
+        "RANGE_VERB = READ_VERB",
+    ),
+    (
+        "hooks: sed stops counting",
+        "RANGE_VERB = _verb_re(RANGE_VERBS)",
+        'RANGE_VERB = _verb_re("cat")',
+    ),
+    ("no search-only log", '"deny-search-only" if searched else "deny"', '"deny"'),
+    (
+        "search never tracked",
+        "                searched = True\n",
+        "                pass\n",
+    ),
+    ("hooks message says a Grep counts", "READ_KINDS[searches]", "READ_KINDS[True]"),
     ("no deny-once", "if key in seen:", "if False:"),
     ("deny-once not re-armed by compaction", 'key = label + "@" + bid', "key = label"),
     (

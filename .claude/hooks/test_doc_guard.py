@@ -152,6 +152,7 @@ def run():
     )
 
     # 2-3. Read (backslash path), Bash, Grep, PowerShell all count as reading
+    # the dashboards doc (searches stopped counting in the hooks area: 17b)
     for i, ln in enumerate(
         [
             use("Read", file_path="H:\\docs\\dashboards.md"),
@@ -321,6 +322,91 @@ def run():
     check(
         "17 unread -> settings edit denied",
         denied(t.edit(HOME + "/.claude/settings.json", t.transcript(), sid="c17b")),
+    )
+
+    # 17b-17h. hooks area, 2026-12-11 (Bill): a SEARCH of the enforcement doc is
+    # not a read - a one-line Grep had been enough to pass. Tool and shell forms.
+    ENF = "H:/docs/claude-code-enforcement.md"
+    for tag, ln in [
+        ("17b Grep tool", use("Grep", pattern="hook", path=ENF)),
+        (
+            "17c Grep, backslash path",
+            use("Grep", pattern="x", path="H:\\docs\\claude-code-enforcement.md"),
+        ),
+        (
+            "17d bash grep",
+            use("Bash", command="grep -n '^###' /h/docs/claude-code-enforcement.md"),
+        ),
+        ("17e bash rg", use("Bash", command="rg -n x " + ENF)),
+        (
+            "17f grep | head",
+            use("Bash", command="grep -n x docs/claude-code-enforcement.md | head -5"),
+        ),
+        (
+            "17g Select-String",
+            use(
+                "PowerShell",
+                command="Select-String -Path H:\\docs\\claude-code-enforcement.md "
+                "-Pattern hook",
+            ),
+        ),
+        ("17h sls", use("PowerShell", command="sls hook " + ENF)),
+    ]:
+        check(
+            tag + " is not a read -> deny",
+            denied(t.edit(HOOK, t.transcript(ln), sid="s" + tag[:3])),
+        )
+    check("17 search-only deny logged", "\tdeny-search-only\thooks\t" in t.log())
+    check("17 unread hooks deny logged plain", "\tdeny\thooks\t" in t.log())
+
+    # 17i-17n. what still counts in the hooks area: a Read of any range, a shell
+    # range read, and a Read on either side of a Grep
+    grep_enf = use("Grep", pattern="hook", path=ENF)
+    for tag, lns in [
+        ("17i Read, whole file", [use("Read", file_path=ENF)]),
+        (
+            "17j bash sed range",
+            [use("Bash", command="sed -n '1,30p' /h/docs/claude-code-enforcement.md")],
+        ),
+        ("17k bash head", [use("Bash", command="head -40 " + ENF)]),
+        (
+            "17l Get-Content",
+            [
+                use(
+                    "PowerShell",
+                    command="Get-Content H:\\docs\\claude-code-enforcement.md "
+                    "-TotalCount 30",
+                )
+            ],
+        ),
+        ("17m Grep then Read", [grep_enf, use("Read", file_path=ENF, limit=30)]),
+        ("17n Read then Grep", [use("Read", file_path=ENF, limit=30), grep_enf]),
+    ]:
+        check(
+            tag + " counts -> hook edit runs",
+            t.edit(HOOK, t.transcript(*lns), sid="s" + tag[:3]) is None,
+        )
+
+    # 17o. the dashboards area is unchanged: a shell grep of its doc still counts
+    check(
+        "17o dashboards: bash grep still counts",
+        t.edit(
+            DASH,
+            t.transcript(use("Bash", command="grep -n x /h/docs/dashboards.md")),
+            sid="s17o",
+        )
+        is None,
+    )
+
+    # 17p-17q. each area's deny says what counts there
+    out = t.edit(HOOK, t.transcript(), sid="s17p")
+    why = out["hookSpecificOutput"]["permissionDecisionReason"] if denied(out) else ""
+    check("17p hooks reason: a Grep does not count", "does not count" in why)
+    out = t.edit(DASH, t.transcript(), sid="s17q")
+    why = out["hookSpecificOutput"]["permissionDecisionReason"] if denied(out) else ""
+    check(
+        "17q dashboards reason unchanged",
+        "Read, Grep or shell read" in why and "does not count" not in why,
     )
 
     # 18. prune: old doc_guard state goes, fresh state and other hooks' state stay
