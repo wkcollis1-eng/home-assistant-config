@@ -141,9 +141,21 @@ Off-host gotchas, each of which has cost a session:
   "`HA_TOKEN`, not `HA_URL`, enables the live check" led that session to the
   wrong cause. Fix: `HA_URL` is set in `~/.claude/settings.json` `env`; it was
   not visible to the session that set it [M, n=1] - expect it from the next.
+- **InfluxDB credentials off-host come from Windows user env vars as of
+  2026-12-12** - `INFLUXDB_URL`, `INFLUXDB_USER`, `INFLUXDB_PASS` (no
+  `INFLUXDB_DB`; every loader defaults it to `Home Assistant`). Verified that
+  day from a fresh session, env vars only, `secrets.yaml` not opened: `/ping`
+  204 (1.12.4), `SHOW DATABASES` 200, a last-1 h read 200 with 35 series in
+  `°F` [M, n=1 probe each]. Reading `secrets.yaml` is denied to Claude Code
+  sessions, so the env vars are the path that works there; the loaders try env
+  first and fall back to the file (`spc_verify.py:135-138`,
+  `furnace_gas_cycles.py:137-140`; `spc_seed.py:59-62` reads env ONLY).
+  `SHOW GRANTS` returns 403 "requires admin privilege" - expected for a
+  non-admin user, not a credential fault. The bullet below still governs any
+  script or human that reads the file.
 - **Load `secrets.yaml` with `yaml.safe_load` - never grep, `cut`, a
   `split(':')`, or bare `yaml.load`.** Off-host there is no HA environment, so
-  credentials come straight from `H:/secrets.yaml` (set `HA_CONFIG='H:/'` - it
+  without the env vars above credentials come straight from `H:/secrets.yaml` (set `HA_CONFIG='H:/'` - it
   is not a persistent env var, and the snippet falls back to `/config`). Every
   `influxdb_*` value there is quoted, a hand parser keeps the quotes, and the
   failure does not look like a parse bug [M, 2026-09-18, all four `influxdb_*`
@@ -183,7 +195,7 @@ has the full history and gotchas. Everything here was verified 2026-09-11.
 |---|---|---|
 | `H:` config tree | yes | Samba mount, `\\10.0.0.210\config` |
 | HA REST/WebSocket API | yes | `HA_TOKEN` (persistent Windows user env var) against `10.0.0.210:8123`. Full gotchas (Supervisor 401s, `HA_URL` vs `HA_TOKEN`) in SESSION PROTOCOL above. |
-| InfluxDB 1.x | yes | `10.0.0.210:8086`, credentials in `secrets.yaml`, loaded with `yaml.safe_load` only (gotcha above). Full detail and the loading snippet in `docs/influx-grafana.md`, §InfluxDB 1.x, **Credentials**. |
+| InfluxDB 1.x | yes | `10.0.0.210:8086`. Credentials: Windows user env vars `INFLUXDB_URL` / `INFLUXDB_USER` / `INFLUXDB_PASS` (re-verified 2026-12-12, gotcha above); fallback `secrets.yaml`, loaded with `yaml.safe_load` only. Full detail and the loading snippet in `docs/influx-grafana.md`, §InfluxDB 1.x, **Credentials**. |
 | **Grafana** | **no** | see below |
 | git (`H:` as a working tree) | yes | see SESSION PROTOCOL above — works as of 2026-09-10 |
 | sandbox / scratch copies | n/a | `C:\sandbox` — fixed local path, see R2 above. Not `H:`, not a temp dir. |

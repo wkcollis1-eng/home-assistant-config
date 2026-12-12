@@ -125,6 +125,21 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.12] - 2026-12-12
 
+### Docs: off-host InfluxDB credentials now come from Windows env vars (no config change)
+
+- **Bill** (2026-12-12) set `INFLUXDB_URL` / `INFLUXDB_USER` / `INFLUXDB_PASS` as Windows user env vars and asked
+  for an access check, then for the docs to say so.
+- **Verified** from a fresh session, env vars only, `secrets.yaml` not opened [M, n=1 probe each]: `/ping` 204
+  (1.12.4); `SHOW DATABASES` 200 (`_internal`, `Home Assistant`); last-1 h read of `°F` 200, 35 series. `SHOW
+  GRANTS` 403 "requires admin privilege", which is expected for a non-admin user. Writes not tested (`ha_ro` holds
+  `GRANT ALL`; a probe would write to the live DB).
+- **Changed:** `docs/off-host-access.md` (new gotcha bullet; quick-reference row) and `docs/influx-grafana.md`
+  (Credentials) now name the env vars as the off-host source, `secrets.yaml` as the fallback. Loader behaviour
+  read, not assumed: `spc_verify.py:135-138` and `furnace_gas_cycles.py:137-140` try env first; `spc_seed.py:59-62`
+  reads env only.
+- **Left open:** no `INFLUXDB_DB` env var (loaders default it); the `ha_ro` password is still shared with Grafana
+  (rotation open since 2026-09-11).
+
 ### December 2026 gas bill entered: 63 CCF, $112.49 into the `dec` slot (no HA config change)
 
 - **Bill** (2026-12-12): "lets update HA" with `CNG_2026-12-14.pdf`; approved the five writes and the Save press.

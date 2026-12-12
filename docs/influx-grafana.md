@@ -197,7 +197,14 @@ needed. "Above"/"below" in this text may point into CLAUDE.md.
   entry and needs no YAML. They exist for `scripts/spc_seed.py`, which reads
   `os.environ`, and for Claude Code sessions, which run OFF-HOST over Samba and
   inherit no HA environment. **Env vars still win**, so a shell export
-  overrides the file and nothing that worked before changes:
+  overrides the file and nothing that worked before changes.
+  **Off-host, the env vars are now the primary source (2026-12-12):**
+  `INFLUXDB_URL`, `INFLUXDB_USER`, `INFLUXDB_PASS` are persistent Windows user
+  env vars (no `INFLUXDB_DB` - each loader defaults the database to
+  `Home Assistant`, e.g. `spc_verify.py:138`), and Claude Code
+  sessions are denied `secrets.yaml`, so for them the file fallback never
+  runs. Verified and gotchas: `docs/off-host-access.md`, first bullet on
+  InfluxDB credentials. The loader:
 
   ```python
   import os, io, yaml
