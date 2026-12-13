@@ -190,6 +190,17 @@ Bill asked for checkpoint quality to be enforced and for post-compaction re-read
 - **Deployed:** `H:/.claude/hooks/{context_hygiene,test_hygiene,mutate_hygiene}.py` and
   `~/.claude/hooks/context_hygiene.py`, cmp-identical to the sandbox. `docs/claude-code-enforcement.md` updated.
 
+### CLAUDE.md: held prompt-audit hunks F3-F5 applied (no HA config change)
+
+These were held until the tier C ledger row was scored (above: MISS, favourable), because any CLAUDE.md byte
+change would have confounded it.
+- F3: the OUTPUT FORMAT template's `Gate:` line becomes `Unattended moment:`. R1 asks for that sentence before an
+  edit; verdicts go in the final message.
+- F4: dropped the reference to an "output only" rule that is no longer in the file.
+- F5: EDIT ORDER step 6 reads CHANGELOG "every session, per SESSION PROTOCOL" (Bill, 2026-12-01).
+- Built in a sandbox with `spanedit.py`: 4 lines changed, 474 lines; reversal is byte-identical to the original.
+  Startup context +0 lines, -13 bytes [M].
+
 ### Tools: `scripts/git-ship.py`, one gated call for a session's commits and push (no HA config change)
 
 - **Bill** (2026-12-13) asked whether committing and pushing every session costs more than batching

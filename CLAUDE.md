@@ -338,15 +338,15 @@ Every change starts with:
 ```
 Change type: <SENSOR|AUTOMATION|ENTITY rename|DASHBOARD snippet|CSV/reporting|PACKAGE|SCRIPT|DOCUMENTATION>
 Impacted files: <list>
-Gate: <the verdicts — see SESSION PROTOCOL>
+Unattended moment: <the one sentence R1 asks for; gate verdicts go in the final message>
 ```
 
 Then the work, then what was verified and what was left open.
 
 **Explain your reasoning.** Explanations caught three errors before deployment on
-2026-08-22/23; an "output only" rule would have hidden them.
+2026-08-22/23.
 
-Kept from the old "output only" rule:
+Output rules:
 - **Minimal diffs.** Never rewrite a whole file to change five lines.
 - **Never remove inline comments.** They carry the incident that earned the code.
 - **"NO CHANGE" is a valid answer.** Say it plainly rather than manufacturing work.
@@ -362,7 +362,7 @@ Kept from the old "output only" rule:
 4. `automations.yaml` — housekeeping automations only (database, startup check, failure tracking,
    UPS); `new_pipeline.py --apply` still appends here
 5. `entity_notes.yaml` + `gen_reference.py`; `docs/pending.md`; §KNOWN ISSUES
-6. `CHANGELOG.md` — behavior changes only
+6. `CHANGELOG.md` — every session, per SESSION PROTOCOL
 7. Run the DEFINITION OF DONE gate
 8. Provide diff summary
 
