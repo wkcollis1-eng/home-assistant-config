@@ -93,6 +93,7 @@ is calibrated against.
 | 2026-12-10 | **Builder compile of `mmwave-family-node.yaml` reports config_hash 0xfe632b09**, the builder's own `expected_config_hash` for it [I: the YAML and its common package are unchanged since 2026-10-02 and that expected hash came from the builder itself]. Falsified by any other hash or a failed build | yes - written in chat and in the R20 checkpoint before the compile started | **FALSIFIED** - exit_code 0, config_hash 0x7c0f4570 (job e90728633de5). The hash is FNV-1a over the dump of the VALIDATED config, defaults filled in [S: esphome 2026.8.2 `core/__init__.py:771-799`; the deployed 2026.11.2 source not read], so the same YAML can hash differently on another ESPHome version; the run that wrote fe632b09 is of unknown date and version. Second entry under 2026.12.10 |
 | 2026-12-11 | **`bashOutputMaxChars: 8000` saves input tokens net over 2026-12-12 to 12-18.** Saving: the chars removed from successful outputs that were persisted (length minus the 2,224-char preview). Cost: for each persisted output, any later Read of its `tool-results` file, counted as its content plus the extra call. Break-even is a re-read share f* of 0.43 [D: `C:/sandbox/token_replay/bash_cap_sweep.py`; M input: 365 sessions, 2026-09-18 to 12-12]. Falsified if the measured cost is at least the measured saving. Void if fewer than 30 `<persisted-output>` results fall in the window. Counted but not scored: `bash_cut_guard.py` fires, expected about one a week [D: 10 failing outputs over 8,000 chars / 12.1 weeks], excluding the live tests of 2026-12-11 | yes - written here and in the R20 checkpoint before the window opens | pending, due 2026-12-19 |
 | 2026-12-12 | **Opus 5.5 at effort `high` spends fewer output tokens per main-thread call than at `xhigh`.** Baseline [M: 2026-11-28 to 12-12, main thread, calls deduped by message.id, effort from each assistant record's `effort` field, `C:/sandbox/token_replay/effort_1212.py`]: 9,768 calls at `xhigh` in 110 sessions; output per call median 743, mean 1,369, p90 3,176; per session median 76,350, mean 121,578. Window: the first call recorded at `high` through 2026-12-19, scored with `effort_1212.py <first high call time>`, calls at `high` only. Predicted: the `high` median per call is below 743, with a Mann-Whitney test on per-call output at p < 0.05 [I: the docs order the levels by token spend, `model-config.md` L751-761, fetched 12-12; size not stated]. Falsified if the `high` median is 743 or more, or the test does not reach p < 0.05. Void if fewer than 1,000 calls at `high`. Not scored here: the quality of the results, which Bill judges, and the per-session figure, which follows the work mix | yes - written here and in the R20 checkpoint before the first `high` call | pending, due 2026-12-19 |
+| 2026-12-13 | **`scripts/git-ship.py` cuts the git calls of a committing session below 10.** Baseline [M: 2026-11-13 to 12-13, main sessions, `C:/sandbox/token_replay/git_cost_1213.py`]: 18.6 git calls and $1.14 of git spend per committing session, n=42. Window: sessions that commit through `git-ship.py`, from its install to 2027-01-03, scored with `git_cost_1213.py` on those sessions. Predicted: mean git calls per such session below 10, and a Mann-Whitney test on per-session git calls against the baseline at p < 0.05 [I: about 7 calls per commit become 1 to 2, `CHANGELOG` 2026-12-13]. Falsified if the mean is 10 or more, or the test does not reach p < 0.05. Void if fewer than 10 such sessions | yes - written here and in the R20 checkpoint before the first live use | pending, due 2027-01-03 |
 
 **Running score: 36 hits, 7 misses, 10 falsified, 5 withdrawn, 4 void.** (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
@@ -122,6 +123,47 @@ R14 exists for exactly this and the question had already been filed; the
 prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
+
+## [2026.12.13] - 2026-12-13
+
+### Tools: `scripts/git-ship.py`, one gated call for a session's commits and push (no HA config change)
+
+- **Bill** (2026-12-13) asked whether committing and pushing every session costs more than batching
+  (commit daily, push weekly). Measured with `C:/sandbox/token_replay/git_cost_1213.py` over main
+  sessions 2026-11-13 to 12-13, calls deduped by message.id and priced with `cost_model_1101.py`:
+  sessions that committed spent $1.14 each on git calls, 18.6 calls [M, n=42]; sessions that did not,
+  $0.35 and 5.6 calls [M, n=56]. The ritual costs about $0.79 per committing session [D: 1.14 - 0.35],
+  about $33 of $1,198 for the month [D: 42 x 0.79]. A push is one call, median $0.059 [M, n=1,093 git
+  calls], so pushing weekly would save about $4 a month [D: 67 pushes x 0.059] and leave the live tree's
+  only off-site copy a week old. Batching commits saves no commit: one unrelated change per commit
+  still holds. Not established: the group gap mixes in research `git log`/`diff` reads, and committing
+  sessions run longer; no significance test was run on it.
+- **The lever** was the ~7 calls per commit, at end-of-session context [D: 18.6 calls / 2.6 commits
+  per committing session, 109 commits / 42 sessions]. `git-ship.py commit PLAN.yaml` does in one call
+  what those calls did, each step with the incident that earned it in its docstring: identity equals
+  the global one and is not Claude; fetch first and refuse if behind; refuse if anything is already
+  staged; stage only the plan's files (`stage_from:` stages a prepared copy, for a partial CHANGELOG);
+  gate with the repo's hooks or, on `H:` (no hooks), `pre-commit run gitleaks --files` (no stash with
+  `--files`: pre-commit 4.5.1 `commands/run.py:344`; the gitleaks hook scans the index, `--staged`);
+  hash every dirty file before and after and stop on any change; verify author, file list and each
+  blob; push only after all of that; then sync the paired checkout (`H:` to the clone by fast-forward,
+  the clone to `H:` by `reset --mixed --no-refresh`, which touches no file). Git runs as
+  `--git-dir/--work-tree` from a C: cwd under a timeout (the 11-01 and 11-22 hangs). `check` mode is
+  the preflight alone. Deletions are refused, not supported.
+- **Named for the hook.** `context_hygiene.py` spots a finished task with `TASK_END`; `git-ship.py
+  commit` matches it and `git_ship` would not (`_` is a word character), so no hook changed. The
+  suite pins the match.
+- **Tests (R2, R7).** `scripts/test_git_ship.py` builds throwaway repos with a bare origin and an
+  isolated global git config: SUITE PASSED (28/28): 12 refusals made to fire, 14 happy-path checks
+  silent, 2 on the hook's `TASK_END` match. `scripts/mutate_git_ship.py` disables each of 12 guards in turn: MUTATIONS MISSED: 0. The
+  pinned pre-commit hooks pass on all three files.
+- **R13, my errors on the way.** The first test file held a fake AWS key as a literal, and gitleaks
+  blocked committing the test itself; the key is now assembled at run time. A second fake value
+  tripped `generic-api-key` on its variable name and was dropped; the AWS id alone fires the test.
+  After adopting ruff-format's output (AST-identical, checked), one mutation anchor no longer matched
+  and the mutation run stopped on an assertion rather than passing; the anchor was fixed and all 12
+  re-run.
+- **Open:** whether it pays is a prediction, registered in the ledger above the same day.
 
 ## [2026.12.12] - 2026-12-12
 
