@@ -249,9 +249,16 @@ kept as written; where one disagrees with this block, this block is current.
 - **R20 lines** are fixed gaps from the auto-compaction trigger, the window minus 34K
   (`TRIGGER_GAP`): due = trigger - 40K, gate = trigger - 20K, ceiling = trigger + 90K.
   At a 200K window: due 126K, gate 146K, trigger about 166K, ceiling 256K [D]. All four
-  layers read `checkpoint_due()`:
+  layers read `checkpoint_due()`, and past the due line an INCOMPLETE checkpoint counts
+  as not written (added 2026-12-13). Complete = a `## ` heading containing each of the
+  eight `SECTIONS` (goal, verdict, figures, decision, disproven, open question, next,
+  files touched; any case), and at most 8,000 chars. `SECTIONS` is the scorer's own
+  tuple: `test_hygiene.py` asserts it equals `scorecard.SECTIONS` (R10). An empty
+  section says so: write "none".
   1. `posttooluse`: "R20 CHECKPOINT DUE" after every tool call from the due line until
-     the checkpoint is written.
+     the checkpoint is written. Below the due line, a Write/Edit of the session's own
+     checkpoint that leaves it incomplete gets "R20 CHECKPOINT INCOMPLETE", naming the
+     missing sections (subagents and other files are silent).
   2. `pretooluse`: from the gate line, every tool is denied except Write, Edit,
      MultiEdit and Read of the checkpoint ("R20 GATE (context_hygiene)").
   3. `stop`: blocks the end of the turn once while the checkpoint is overdue.
@@ -261,12 +268,22 @@ kept as written; where one disagrees with this block, this block is current.
   checkpoint is otherwise on time, says it is now out of date. One per commit; never a gate.
 - **After a compaction** (`sessionstart`): the checkpoint is re-injected verbatim with
   the session-start audit verdict. "WARN (R8, context_hygiene)" means it was missing,
-  stale or over 8,000 chars (`CKPT_MAX`), or that the PreCompact gate gave way.
+  stale or over 8,000 chars (`CKPT_MAX`), or that the PreCompact gate gave way; a
+  second WARN names any section it lacked at the compaction.
+- **Post-compaction re-reads are not gated** (decided 2026-12-13). Of 2026-11-29..12-13's
+  re-reads [M, n=267, `C:\sandbox\token_replay\reread_classes_1213.py`], 148 were
+  info-only (889K chars), 96 preceded an edit (an Edit needs a Read in context), and
+  23 were of the checkpoint itself (31K chars). A deny costs one more call carrying the
+  whole cached context, about 100K tokens [I: falsified if a scored session shows a
+  denied re-read cheaper than the read], which is more than the median re-read it
+  would save; and an info-only re-read is content the summary dropped. The lever is a
+  complete checkpoint (above) and shorter sessions, not a Read gate.
 - **Logs:** `~/.claude/checkpoints/compactions.log` (a row per compaction) and
   `gate.log` (each deny, block, give-way and commit nudge).
 - **Tests:** `python .claude/hooks/test_hygiene.py` -> `FAILS: 0`, then
   `python .claude/hooks/mutate_hygiene.py` -> `MUTATIONS MISSED: 0` (both ran clean
-  on 2026-12-11).
+  on 2026-12-13, 55 mutations; the original hook fails exactly the 7 completeness
+  cases).
 
 **History and evidence, oldest first** (the 2026-09-16 install, "It fails open", the `arm_test` live test, the R20 checkpoint and gates, the commit nudge, the `gate.log` columns, the 2026-10-04 launcher and its live check): moved verbatim to [claude-code-enforcement-history.md](claude-code-enforcement-history.md) on 2026-12-12. Where it disagrees with the block above, the block above is current.
 

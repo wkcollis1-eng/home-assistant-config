@@ -168,6 +168,28 @@ question" —** the answer was one line away and settled it in one sentence.
   `D:/Backup/archive/sandbox-text/claude_md_1129/` (cmp identical). The dump is now write-once, and the site is
   annotated. Tested both ways: a no-arg run leaves the stored file byte-identical, and with the file absent it is rebuilt.
 
+### Claude Code: `context_hygiene.py` enforces R20 checkpoint completeness; re-reads after compaction stay ungated (no HA config change)
+
+Bill asked for checkpoint quality to be enforced and for post-compaction re-reads to be eliminated.
+- **Why:** in the week of 12-06, only 13/43 compactions had a checkpoint with all eight R20 sections, and 27 lacked
+  Disproven [M, `scorecard.py recovery`]. The old gate checked the time of the write and nothing else.
+- **What:** complete = a `## ` heading containing each of the scorer's eight `SECTIONS` (asserted equal to
+  `scorecard.SECTIONS`, R10), and at most 8,000 chars. Past the due line, an incomplete checkpoint counts as not
+  written: the existing PostToolUse nudge, PreToolUse gate, Stop block and PreCompact block all apply until it is
+  fixed. Below the due line, a Write/Edit of the session's own checkpoint that leaves it incomplete gets an
+  "R20 CHECKPOINT INCOMPLETE" note naming the missing sections. After a compaction, SessionStart adds a WARN naming
+  any section that was missing. No settings.json change: the hook entries already match every tool.
+- **Re-reads: no gate, by decision.** 2026-11-29..12-13 [M, n=267 re-reads, `reread_classes_1213.py`]: 148 were
+  info-only (889K chars), 96 preceded an edit, and 23 were of the checkpoint (31K chars). A deny costs one more call
+  carrying the whole cached context, which is more than the median re-read it saves [I: falsified if a scored
+  session shows a denied re-read cheaper than the read]. The lever is the complete checkpoint and shorter sessions.
+- **Tests (R2/R7):** `test_hygiene.py` passes on the new hook (FAILS: 0). On the original hook it fails exactly the
+  7 new cases (FAILS: 7), with every silent case passing. `mutate_hygiene.py` gives MUTATIONS MISSED: 0 over 55
+  mutations (9 new). The test was re-run against the deployed `~/.claude/hooks` copy: FAILS: 0. pre-commit in the
+  `C:\repos` clone: exit 0, files unchanged.
+- **Deployed:** `H:/.claude/hooks/{context_hygiene,test_hygiene,mutate_hygiene}.py` and
+  `~/.claude/hooks/context_hygiene.py`, cmp-identical to the sandbox. `docs/claude-code-enforcement.md` updated.
+
 ### Tools: `scripts/git-ship.py`, one gated call for a session's commits and push (no HA config change)
 
 - **Bill** (2026-12-13) asked whether committing and pushing every session costs more than batching

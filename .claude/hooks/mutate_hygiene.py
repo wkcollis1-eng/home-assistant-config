@@ -136,8 +136,38 @@ MUT = [
     ("behind nudge not logged", 'gate_log(inp, "commit-nudge", b)', "pass"),
     (
         "behind nudge replaces the due nudge",
-        "    d = checkpoint_due(inp)\n    if not d:\n        b = commit_behind(inp)",
-        "    d = None\n    if not d:\n        b = commit_behind(inp)",
+        "    d = checkpoint_due(inp)\n    if not d:\n        w = incomplete_write(inp)",
+        "    d = None\n    if not d:\n        w = incomplete_write(inp)",
+    ),
+    # 2026-12-13 completeness layer (R20 sections + size cap)
+    (
+        "completeness ignored at the due line",
+        "    if in_time and not gaps:",
+        "    if in_time:",
+    ),
+    ("heading rule loosened to body text", 'r"^## (.*)$"', 'r"^#* ?(.*)$"'),
+    (
+        "size cap off",
+        "    if len(body) > CKPT_MAX:\n        out.append",
+        "    if False:\n        out.append",
+    ),
+    ("one section dropped from SECTIONS", '    "disproven",\n', ""),
+    ("write note off", "        w = incomplete_write(inp)", "        w = None"),
+    (
+        "write note fires for subagents",
+        'if inp.get("agent_id") or inp.get("tool_name") not in WRITE_TOOLS',
+        'if inp.get("tool_name") not in WRITE_TOOLS',
+    ),
+    ("write note on Read", "WRITE_TOOLS = CKPT_TOOLS[:3]", "WRITE_TOOLS = CKPT_TOOLS"),
+    (
+        "write note for any file",
+        '    if not same_file((inp.get("tool_input") or {}).get("file_path"), ck):\n        return None\n    gaps',
+        "    gaps",
+    ),
+    (
+        "incomplete WARN at compaction off",
+        '    miss = [g for g in gaps_of(body) if g.startswith("no ")] if body else []',
+        "    miss = []",
     ),
 ]
 bad = 0

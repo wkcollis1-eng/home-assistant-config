@@ -154,10 +154,19 @@ def check(name, got, want, has=(), lacks=()):
     )
 
 
+# 2026-12-13: a checkpoint counts as written only with all eight '## ' sections, so
+# the default fixture is a complete one (was "GOAL: x\nVERDICT: ...", no headings).
+FULL = (
+    "## Goal\nx\n## Verdicts verbatim\nVERDICT: PASS (parse-clean) - validate_ha.py --strict\n"
+    "## Tagged figures\nnone\n## Decisions + why\nnone\n## Disproven theories\nnone\n"
+    "## Open questions to Bill\nnone\n## Next step\nx\n## Files touched\nnone\n"
+)
+
+
 def ckpt(
     sid,
     ago=None,
-    body="GOAL: x\nVERDICT: PASS (parse-clean) - validate_ha.py --strict\n",
+    body=FULL,
 ):
     """Write the session's checkpoint with mtime `ago` seconds back; ago=None removes it."""
     os.makedirs(CK, exist_ok=True)
@@ -912,7 +921,7 @@ pre = [
 ]
 done = pre + [bnd(60, "auto", 185_000)]
 print("sessionstart (matcher compact)")
-body = "GOAL: x\nVERDICT: PASS (parse-clean) - validate_ha.py --strict\n"
+body = FULL
 ckpt("c1", 300)
 check(
     "fresh checkpoint -> re-injected verbatim, no WARN",
@@ -934,6 +943,115 @@ check(
     run(SS, done, sid="c3", extra=C),
     "context",
     has=("no R20 checkpoint existed",),
+)
+
+print("completeness (2026-12-13): eight '## ' sections, <= CKPT_MAX")
+NO_DISP = FULL.replace("## Disproven theories\nnone\n", "")
+ckpt("q1", 300, NO_DISP)
+check(
+    "SS: fresh but no Disproven heading -> incomplete WARN, still re-injected",
+    run(SS, done, sid="q1", extra=C),
+    "context",
+    has=("incomplete at this compaction", "disproven", "verbatim after a compaction"),
+)
+ckpt("q1", 300, FULL)
+check(
+    "SS: fresh and complete -> no incomplete WARN",
+    run(SS, done, sid="q1", extra=C),
+    "context",
+    lacks=("incomplete",),
+)
+q2 = ckpt("q2", 300, NO_DISP)
+check(
+    "PRE 170K: in time but missing Disproven -> deny, names it",
+    run(PRE, hot, sid="q2", extra=tool("Bash")),
+    "deny",
+    has=("is incomplete", "disproven", "write 'none'"),
+)
+check(
+    "  ...Edit of that checkpoint still allowed",
+    run(PRE, hot, sid="q2", extra=tool("Edit", q2)),
+    None,
+)
+ckpt("q2", 300, FULL.replace("## Disproven theories", "disproven theories:"))
+check(
+    "PRE: 'disproven' as body text, not a '## ' heading -> deny",
+    run(PRE, hot, sid="q2", extra=tool("Bash")),
+    "deny",
+    has=("disproven",),
+)
+ckpt("q2", 300, FULL.replace("\n", "\r\n").replace("## Disproven", "## DISPROVEN"))
+check(
+    "PRE: CRLF + upper-case heading, complete -> allow",
+    run(PRE, hot, sid="q2", extra=tool("Bash")),
+    None,
+)
+ckpt("q2", 300, FULL + "x" * 8000)
+check(
+    "PRE: complete but over 8000 chars -> deny, names the cap",
+    run(PRE, hot, sid="q2", extra=tool("Bash")),
+    "deny",
+    has=("over the 8000 cap",),
+)
+ckpt("q2", 1200, NO_DISP)
+check(
+    "PRE: stale AND incomplete -> deny names both",
+    run(PRE, hot, sid="q2", extra=tool("Bash")),
+    "deny",
+    has=("before the context crossed", "disproven"),
+)
+cool = [asst(600, 40_000), asst(0, 50_000)]
+q3 = ckpt("q3", 10, NO_DISP)
+check(
+    "POST 50K: Write of own checkpoint, incomplete -> INCOMPLETE note",
+    run("posttooluse", cool, sid="q3", extra=tool("Write", q3)),
+    "context",
+    has=("CHECKPOINT INCOMPLETE", "disproven"),
+)
+check(
+    "  ...same, Edit -> note",
+    run("posttooluse", cool, sid="q3", extra=tool("Edit", q3)),
+    "context",
+    has=("CHECKPOINT INCOMPLETE",),
+)
+check(
+    "  ...same, from a subagent -> silent",
+    run("posttooluse", cool, sid="q3", extra=dict(tool("Write", q3), agent_id="a1")),
+    None,
+)
+check(
+    "  ...Read of it -> silent",
+    run("posttooluse", cool, sid="q3", extra=tool("Read", q3)),
+    None,
+)
+check(
+    "  ...Write of another .md -> silent",
+    run(
+        "posttooluse", cool, sid="q3", extra=tool("Write", os.path.join(CK, "other.md"))
+    ),
+    None,
+)
+ckpt("q3", 10, FULL)
+check(
+    "POST 50K: Write of own checkpoint, complete -> silent",
+    run("posttooluse", cool, sid="q3", extra=tool("Write", q3)),
+    None,
+)
+sys.path.insert(0, os.path.expanduser("~/.claude/tools"))
+sys.path.insert(0, HERE)
+import importlib.util  # noqa: E402
+
+_sp = importlib.util.spec_from_file_location("hyg_under_test", HOOK)
+_hm = importlib.util.module_from_spec(_sp)
+_sp.loader.exec_module(_hm)
+import scorecard  # noqa: E402  (the scorer: one definition of the sections, R10)
+
+check(
+    "SECTIONS == scorecard.SECTIONS",
+    None
+    if getattr(_hm, "SECTIONS", None) == scorecard.SECTIONS
+    else {"systemMessage": repr(getattr(_hm, "SECTIONS", None))},
+    None,
 )
 nobnd = [
     audit(5000),
@@ -1093,8 +1211,9 @@ st8 = [r[5] for r in rows]
 check(
     "log: one line per compaction, 7 columns, statuses in order",
     None
-    if st8[:3] == ["fresh", "stale", "missing"]
-    and len(st8) == 16
+    # 2026-12-13: +2 rows, the two completeness runs (q1) after c1-c3
+    if st8[:5] == ["fresh", "stale", "missing", "fresh", "fresh"]
+    and len(st8) == 18
     and all(len(r) == 7 for r in rows)
     else {"log": st8, "widths": sorted({len(r) for r in rows})},
     None,

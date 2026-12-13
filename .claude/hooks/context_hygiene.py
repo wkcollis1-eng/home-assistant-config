@@ -66,6 +66,21 @@ of 57 compactions followed a commit the checkpoint predates, 2 of 43 the week be
 (p=0.46, no shown change) [M]. It stays out of checkpoint_due(), which would arm the
 gate, Stop and PreCompact layers on every commit.
 
+Added 2026-12-13 (Bill asked to enforce checkpoint quality): COMPLETENESS. Only 13 of
+43 re-injected checkpoints had all eight sections in the week from 12-06 ("disproven"
+missing in 27) [M, scorecard.py recovery]. "Written in time" now also means: a '## '
+heading for each of SECTIONS, and at most CKPT_MAX chars (gaps_of). checkpoint_due()
+treats an incomplete one as not written, so layers 1-4 enforce it. A Write/Edit of the
+checkpoint that leaves it incomplete gets a PostToolUse note even below the due line,
+and the compaction handler WARNs (R8) when one was re-injected incomplete.
+Re-reads after compaction are deliberately NOT gated. Over 11-29..12-13 [M,
+C:/sandbox/token_replay/reread_classes_1213.py] the reads after a compaction of files
+read before it were: the checkpoint itself 23 (31K chars, 19 then edited - the Edit tool
+needs the Read), re-read then edited 96 (292K), re-read for content 148 (889K, 758K of it
+already ranged). A deny costs one more call that re-reads ~100K of cached context, more
+than the median re-read it saves; the content-only reads are work the summary dropped.
+Fewer compactions (/clear at a task boundary) and complete checkpoints are the lever.
+
 Escape if the checkpoint cannot be written: the turn can still end (layer 3
 blocks once), and Bill's /compact is never blocked.
 
@@ -127,11 +142,25 @@ GATE_BEFORE = 20_000
 # the real context limit, where it would fail the request (hooks.md, PreCompact).
 CEILING_AFTER = 90_000
 CKPT_TOOLS = ("Write", "Edit", "MultiEdit", "Read")
+WRITE_TOOLS = CKPT_TOOLS[:3]  # the ones that leave the checkpoint changed
 SMALL_TAIL = 256 << 10  # per-tool-call read; falls back to TAIL_BYTES
 # additionalContext over 10,000 chars is replaced by a file path and a 2,000-char
 # preview [S: code.claude.com/docs/en/hooks.md, "Add context for Claude"]. The
 # rest of the budget is the WARN and audit lines around the checkpoint.
 CKPT_MAX = 8000
+# R20's eight sections, matched the way the scorer matches them (scorecard.py
+# sections(): a "## " heading that contains the substring, any case).
+# test_hygiene.py asserts this tuple equals scorecard.SECTIONS (R10).
+SECTIONS = (
+    "goal",
+    "verdict",
+    "figures",
+    "decision",
+    "disproven",
+    "open question",
+    "next",
+    "files touched",
+)
 _CLAUDE = os.path.join(os.path.expanduser("~"), ".claude")
 CKPT_DIR = os.environ.get("CONTEXT_HYGIENE_CHECKPOINTS") or os.path.join(
     _CLAUDE, "checkpoints"
@@ -385,6 +414,29 @@ def context_now(path):
     )
 
 
+def gaps_of(body):
+    """[] for a complete checkpoint body, else what is wrong: missing sections, size."""
+    heads = [h.lower() for h in re.findall(r"^## (.*)$", body, flags=re.M)]
+    out = []
+    miss = [s for s in SECTIONS if not any(s in h for h in heads)]
+    if miss:
+        out.append("no '## ' heading for: " + ", ".join(miss))
+    if len(body) > CKPT_MAX:
+        out.append("%d chars, over the %d cap" % (len(body), CKPT_MAX))
+    return out
+
+
+def ckpt_gaps(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return gaps_of(f.read())
+    except OSError:
+        return []  # existence is judged by the callers
+
+
+GAP_HINT = "(a heading with nothing under it says so: write 'none')"
+
+
 def checkpoint_due(inp):
     """The one definition of an overdue R20 checkpoint, for all four layers.
 
@@ -404,16 +456,23 @@ def checkpoint_due(inp):
     since = run_start(segment_responses(tail_records(path)), due)
     ck = checkpoint_path(inp.get("session_id"))
     written = mtime(ck)
-    if written is not None and since is not None and written >= since:
+    # 2026-12-13: written in time is not enough; an incomplete or oversize
+    # checkpoint is overdue too, so all four layers enforce completeness.
+    gaps = ckpt_gaps(ck) if written is not None else []
+    in_time = written is not None and since is not None and written >= since
+    if in_time and not gaps:
         return None
-    state = (
-        "does not exist yet"
-        if written is None
-        else (
-            "was last written %s, before the context crossed that line at %s"
-            % (hhmm(written), hhmm(since) if since else "?")
+    if written is None:
+        state = "does not exist yet"
+    elif in_time:
+        state = "is incomplete: %s %s" % ("; ".join(gaps), GAP_HINT)
+    else:
+        state = "was last written %s, before the context crossed that line at %s" % (
+            hhmm(written),
+            hhmm(since) if since else "?",
         )
-    )
+        if gaps:
+            state += ", and is incomplete: %s %s" % ("; ".join(gaps), GAP_HINT)
     return dict(
         ctx=ctx[0], win=win, due=due, gate=gate, ceiling=ceiling, ck=ck, state=state
     )
@@ -422,9 +481,9 @@ def checkpoint_due(inp):
 def due_text(d):
     return (
         "context %dK has passed the %dK due line (auto-compaction fires near %dK), "
-        "and %s %s. Write it now, under %d chars: goal / verdicts verbatim / tagged "
-        "figures / decisions + why / disproven theories / open questions to Bill / "
-        "next step / files touched."
+        "and %s %s. Write it now, under %d chars, one '## ' heading each: goal / "
+        "verdicts verbatim / tagged figures / decisions + why / disproven theories / "
+        "open questions to Bill / next step / files touched."
         % (
             d["ctx"] // 1000,
             d["due"] // 1000,
@@ -475,9 +534,33 @@ def commit_behind(inp):
     return dict(ctx=ctx[0], win=win, ck=checkpoint_path(inp.get("session_id")))
 
 
+def incomplete_write(inp):
+    """Gaps of the checkpoint this tool call just wrote, or None. Fires below the
+    due line too, so the fix lands while the content is still in context."""
+    if inp.get("agent_id") or inp.get("tool_name") not in WRITE_TOOLS:
+        return None
+    ck = checkpoint_path(inp.get("session_id"))
+    if not same_file((inp.get("tool_input") or {}).get("file_path"), ck):
+        return None
+    gaps = ckpt_gaps(ck)
+    return (ck, gaps) if gaps else None
+
+
 def on_tool(inp):
     d = checkpoint_due(inp)
     if not d:
+        w = incomplete_write(inp)
+        if w:
+            return {
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": (
+                        "R20 CHECKPOINT INCOMPLETE (context_hygiene): %s %s %s. Past "
+                        "the due line an incomplete checkpoint counts as not written."
+                        % (w[0], "; ".join(w[1]), GAP_HINT)
+                    ),
+                }
+            }
         b = commit_behind(inp)
         if not b:
             return None
@@ -675,6 +758,13 @@ def on_compact(inp):
             "WARN (R8, context_hygiene): autoCompactWindow could not be read "
             "from %s, so staleness was judged from the start of the stretch "
             "and the pre-compaction nudge and gates cannot fire." % SETTINGS
+        )
+    miss = [g for g in gaps_of(body) if g.startswith("no ")] if body else []
+    if miss:
+        parts.append(
+            "WARN (R8, context_hygiene): the checkpoint was incomplete at this "
+            "compaction - %s. Whatever those sections held survives only in the "
+            "summary; fill them before relying on it." % miss[0]
         )
     if len(body) > CKPT_MAX:
         parts.append(
