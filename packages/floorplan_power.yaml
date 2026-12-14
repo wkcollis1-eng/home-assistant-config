@@ -29,6 +29,8 @@
 #                   Outlet plugs only; those plugs sit ON ch4, so they are dropped
 #                   as members - summing them with ch4 would count their W twice.
 #   primary_bedroom ch2 Master suite (bedroom + both WICs)
+#                   + Primary bath and its WC: Bill, 2026-12-14, "the primary bath
+#                   is same circuit as primary bedroom" (drawn "not metered" before).
 #   basement        ch13 Furnace (air handler is in the basement) + Kasa HWH +
 #                   Kasa Dehumidifier (panel 7 ALSO feeds the condensate pump,
 #                   unmetered) + the basement-lights witness below (panel 19 is

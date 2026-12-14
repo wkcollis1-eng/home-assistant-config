@@ -72,10 +72,10 @@ sections:
   - type: heading
     heading: Basement
   - type: picture-elements
-    image: /local/floorplan/Basement_base.jpg?v=1797278159
+    image: /local/floorplan/Basement_base.jpg?v=1797284466
     elements:
     - type: image
-      image: /local/floorplan/Basement_unmetered.png?v=1797278159
+      image: /local/floorplan/Basement_unmetered.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -87,14 +87,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_basement_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/basement_low.png?v=1797278159
-        medium: /local/floorplan/basement_medium.png?v=1797278159
-        high: /local/floorplan/basement_high.png?v=1797278159
-        unavailable: /local/floorplan/basement_nodata.png?v=1797278159
-        unknown: /local/floorplan/basement_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/basement_low.png?v=1797284466
+        medium: /local/floorplan/basement_medium.png?v=1797284466
+        high: /local/floorplan/basement_high.png?v=1797284466
+        unavailable: /local/floorplan/basement_nodata.png?v=1797284466
+        unknown: /local/floorplan/basement_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -317,10 +317,10 @@ sections:
   - type: heading
     heading: First floor
   - type: picture-elements
-    image: /local/floorplan/1st_floor_base.jpg?v=1797278159
+    image: /local/floorplan/1st_floor_base.jpg?v=1797284466
     elements:
     - type: image
-      image: /local/floorplan/1st_floor_unmetered.png?v=1797278159
+      image: /local/floorplan/1st_floor_unmetered.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -332,14 +332,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_kitchen_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/kitchen_low.png?v=1797278159
-        medium: /local/floorplan/kitchen_medium.png?v=1797278159
-        high: /local/floorplan/kitchen_high.png?v=1797278159
-        unavailable: /local/floorplan/kitchen_nodata.png?v=1797278159
-        unknown: /local/floorplan/kitchen_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/kitchen_low.png?v=1797284466
+        medium: /local/floorplan/kitchen_medium.png?v=1797284466
+        high: /local/floorplan/kitchen_high.png?v=1797284466
+        unavailable: /local/floorplan/kitchen_nodata.png?v=1797284466
+        unknown: /local/floorplan/kitchen_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -351,14 +351,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_dining_room_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/dining_room_low.png?v=1797278159
-        medium: /local/floorplan/dining_room_medium.png?v=1797278159
-        high: /local/floorplan/dining_room_high.png?v=1797278159
-        unavailable: /local/floorplan/dining_room_nodata.png?v=1797278159
-        unknown: /local/floorplan/dining_room_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/dining_room_low.png?v=1797284466
+        medium: /local/floorplan/dining_room_medium.png?v=1797284466
+        high: /local/floorplan/dining_room_high.png?v=1797284466
+        unavailable: /local/floorplan/dining_room_nodata.png?v=1797284466
+        unknown: /local/floorplan/dining_room_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -370,14 +370,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_living_room_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/living_room_low.png?v=1797278159
-        medium: /local/floorplan/living_room_medium.png?v=1797278159
-        high: /local/floorplan/living_room_high.png?v=1797278159
-        unavailable: /local/floorplan/living_room_nodata.png?v=1797278159
-        unknown: /local/floorplan/living_room_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/living_room_low.png?v=1797284466
+        medium: /local/floorplan/living_room_medium.png?v=1797284466
+        high: /local/floorplan/living_room_high.png?v=1797284466
+        unavailable: /local/floorplan/living_room_nodata.png?v=1797284466
+        unknown: /local/floorplan/living_room_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -389,14 +389,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_garage_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/garage_low.png?v=1797278159
-        medium: /local/floorplan/garage_medium.png?v=1797278159
-        high: /local/floorplan/garage_high.png?v=1797278159
-        unavailable: /local/floorplan/garage_nodata.png?v=1797278159
-        unknown: /local/floorplan/garage_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/garage_low.png?v=1797284466
+        medium: /local/floorplan/garage_medium.png?v=1797284466
+        high: /local/floorplan/garage_high.png?v=1797284466
+        unavailable: /local/floorplan/garage_nodata.png?v=1797284466
+        unknown: /local/floorplan/garage_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -684,10 +684,10 @@ sections:
   - type: heading
     heading: Second floor
   - type: picture-elements
-    image: /local/floorplan/2nd_floor_base.jpg?v=1797278159
+    image: /local/floorplan/2nd_floor_base.jpg?v=1797284466
     elements:
     - type: image
-      image: /local/floorplan/2nd_floor_unmetered.png?v=1797278159
+      image: /local/floorplan/2nd_floor_unmetered.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -699,14 +699,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_laundry_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/laundry_low.png?v=1797278159
-        medium: /local/floorplan/laundry_medium.png?v=1797278159
-        high: /local/floorplan/laundry_high.png?v=1797278159
-        unavailable: /local/floorplan/laundry_nodata.png?v=1797278159
-        unknown: /local/floorplan/laundry_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/laundry_low.png?v=1797284466
+        medium: /local/floorplan/laundry_medium.png?v=1797284466
+        high: /local/floorplan/laundry_high.png?v=1797284466
+        unavailable: /local/floorplan/laundry_nodata.png?v=1797284466
+        unknown: /local/floorplan/laundry_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -718,14 +718,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_bedroom_2_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/bedroom_2_low.png?v=1797278159
-        medium: /local/floorplan/bedroom_2_medium.png?v=1797278159
-        high: /local/floorplan/bedroom_2_high.png?v=1797278159
-        unavailable: /local/floorplan/bedroom_2_nodata.png?v=1797278159
-        unknown: /local/floorplan/bedroom_2_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/bedroom_2_low.png?v=1797284466
+        medium: /local/floorplan/bedroom_2_medium.png?v=1797284466
+        high: /local/floorplan/bedroom_2_high.png?v=1797284466
+        unavailable: /local/floorplan/bedroom_2_nodata.png?v=1797284466
+        unknown: /local/floorplan/bedroom_2_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -737,14 +737,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_office_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/office_low.png?v=1797278159
-        medium: /local/floorplan/office_medium.png?v=1797278159
-        high: /local/floorplan/office_high.png?v=1797278159
-        unavailable: /local/floorplan/office_nodata.png?v=1797278159
-        unknown: /local/floorplan/office_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/office_low.png?v=1797284466
+        medium: /local/floorplan/office_medium.png?v=1797284466
+        high: /local/floorplan/office_high.png?v=1797284466
+        unavailable: /local/floorplan/office_nodata.png?v=1797284466
+        unknown: /local/floorplan/office_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -756,14 +756,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_bedroom_4_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/bedroom_4_low.png?v=1797278159
-        medium: /local/floorplan/bedroom_4_medium.png?v=1797278159
-        high: /local/floorplan/bedroom_4_high.png?v=1797278159
-        unavailable: /local/floorplan/bedroom_4_nodata.png?v=1797278159
-        unknown: /local/floorplan/bedroom_4_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/bedroom_4_low.png?v=1797284466
+        medium: /local/floorplan/bedroom_4_medium.png?v=1797284466
+        high: /local/floorplan/bedroom_4_high.png?v=1797284466
+        unavailable: /local/floorplan/bedroom_4_nodata.png?v=1797284466
+        unknown: /local/floorplan/bedroom_4_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -775,14 +775,14 @@ sections:
         pointer-events: none
     - type: image
       entity: sensor.floorplan_primary_bedroom_level
-      image: /local/floorplan/blank.png?v=1797278159
+      image: /local/floorplan/blank.png?v=1797284466
       state_image:
-        idle: /local/floorplan/blank.png?v=1797278159
-        low: /local/floorplan/primary_bedroom_low.png?v=1797278159
-        medium: /local/floorplan/primary_bedroom_medium.png?v=1797278159
-        high: /local/floorplan/primary_bedroom_high.png?v=1797278159
-        unavailable: /local/floorplan/primary_bedroom_nodata.png?v=1797278159
-        unknown: /local/floorplan/primary_bedroom_nodata.png?v=1797278159
+        idle: /local/floorplan/blank.png?v=1797284466
+        low: /local/floorplan/primary_bedroom_low.png?v=1797284466
+        medium: /local/floorplan/primary_bedroom_medium.png?v=1797284466
+        high: /local/floorplan/primary_bedroom_high.png?v=1797284466
+        unavailable: /local/floorplan/primary_bedroom_nodata.png?v=1797284466
+        unknown: /local/floorplan/primary_bedroom_nodata.png?v=1797284466
       tap_action:
         action: none
       hold_action:
@@ -886,8 +886,8 @@ sections:
         action: more-info
         entity: sensor.floorplan_primary_bedroom_power
       style:
-        left: 60.9%
-        top: 76.8%
+        left: 65.4%
+        top: 73.4%
         --mdc-icon-size: 30px
         color: white
         filter: drop-shadow(0 0 3px black)
@@ -896,8 +896,8 @@ sections:
       prefix: 'Primary '
       tap_action: *id016
       style:
-        left: 60.9%
-        top: calc(76.8% + 4%)
+        left: 65.4%
+        top: calc(73.4% + 4%)
         color: white
         font-size: 13px
         white-space: nowrap

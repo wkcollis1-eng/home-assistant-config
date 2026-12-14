@@ -126,6 +126,34 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.14] - 2026-12-14
 
+### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)
+
+- Bill, 2026-12-14: "the master bath is part of the primary bedroom" and "the primary bath is
+  same circuit as primary bedroom" (ch2). The model's `Primary bath` and its toilet room `WC`
+  were drawn "not metered". In the model the WC outline lies inside the bath's. Both are added
+  to `primary_bedroom` in `floorplan_zones.tsv`.
+  HA config: comment and entity note only. ch2 already carried the bath's watts.
+- Rebuild (outside the repo, `House Model\build`): first reproduced with the UNCHANGED table.
+  The ID renders differed by at most 1/255 on 1-3 px per floor; all 48 overlays were
+  pixel-identical and `zones.json` was identical. The baseline generator output was
+  byte-identical to the H: view [M]. With the change, 5 of 47 images differ:
+  `2nd_floor_unmetered` and `primary_bedroom_{low,medium,high,nodata}`. The primary mask lost
+  0 px and gained 40,353, none of them in another zone. The not-metered hatch went from
+  34,084 to 26,303 px, with 0 px added [M]. The zone's centroid label moves from 60.9/76.8 %
+  to 65.4/73.4 %, still inside the bedroom (checked on a composite). Every view image URL
+  gets a new `?v=` stamp, and nothing else in the view changes.
+- All three floors are re-rendered in ONE call: the camera is fitted to the union of the
+  requested levels, so a 2nd-floor-only render would not line up.
+- My error (R13): a model probe I ran in the build folder overwrote `build\out\fz_out.txt`.
+  That render log is where `floorplan_view.py` reads the camera, so the generator would have
+  stopped with "0 camera windows". I restored it from this rebuild's render run; the camera is
+  unchanged. The live generator now reproduces the H: view byte for byte.
+- Gate (fresh sandbox, then H:): 1. SYNTAX PASS (parse-clean); 2. SEMANTIC 0 FAIL, 0 WARN,
+  3 INFO across 18 pipelines; 2c 0 WARN; check_config `valid`, errors null, warnings null.
+  HA serves the new images (sha matches the files on disk). The audit cannot see this view
+  change, because the entity refs are unchanged. The label position and the cache stamp go
+  live on paste.
+
 ### Floor-plan power: 10 s smoothing + one floor for the shared ch1 circuit (view Rev 0.4 NOT live until pasted)
 
 - Bill: laundry / bedroom 2 zones flicker, and bedroom 2 does not go low/off with laundry.

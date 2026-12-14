@@ -229,7 +229,7 @@ sensor.floorplan_office_level               idle/low/medium/high = W over the zo
 sensor.floorplan_office_power               zone W = SEM bedroom/office circuit (model Bedroom 3); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
 sensor.floorplan_office_power_10s           10 s time-weighted average (statistics average_linear, keep_last_sample) of the zone's _power; the zone _level and the view's watt label read it; unavailable when _power is (2026-12-14)
 sensor.floorplan_primary_bedroom_level      idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
-sensor.floorplan_primary_bedroom_power      zone W = SEM master suite (bedroom + WICs); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_primary_bedroom_power      zone W = SEM master suite (bedroom + WICs + primary bath and WC, same circuit - Bill 2026-12-14); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
 sensor.floorplan_primary_bedroom_power_10s  10 s time-weighted average (statistics average_linear, keep_last_sample) of the zone's _power; the zone _level and the view's watt label read it; unavailable when _power is (2026-12-14)
 ```
 
