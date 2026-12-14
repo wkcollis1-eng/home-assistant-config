@@ -214,6 +214,52 @@ question" —** the answer was one line away and settled it in one sentence.
   - Shoulder season: a week with a few CDD and a short AC run can still give a small positive ratio against the
     summer band. No CDD floor was added, because any floor would be an invented number until it is measured.
 
+### HVAC Pipeline Status: AC min/cycle capture reads `idle`, not `stale`, when the AC has not run (`packages/hvac_performance.yaml`, `entity_notes.yaml`)
+
+- **Bill** (2026-12-14): "same with the pipeline warnings". Asked whether to reverse his 2026-10-10 "stale display
+  stays" decision for the AC, he chose "Idle when AC didn't run (Recommended)".
+- **Cause.** `capture_daily_ac_min_per_cycle` writes the 1970 sentinel on every skip, which happens on any day
+  with fewer than 2 AC cycles. `binary_sensor.ac_min_cycle_capture_stale` reads 1970 as stale. So
+  `sensor.hvac_pipeline_status` read `degraded` (`ac_mpc_capture: stale`) all winter [M, 2026-12-14:
+  `hvac_ac_runtime_week` 0.0].
+- **Change.**
+  - New `binary_sensor.ac_mpc_capture_idle`. It is ON when the stamp is the 1970 skip sentinel AND
+    `sensor.hvac_ac_runtime_week` is 0. Its availability is `is_number(runtime_week)`.
+  - Pipeline Status counts the AC capture healthy when it is not stale OR it is idle. The attribute now reads
+    `ok` / `idle` / `stale`.
+  - The stale detector itself is unchanged, so it still truthfully says no capture happened.
+  - Demand comes from the AC's own runtime, not outdoor CDD: shoulder weeks have CDD with the AC switched off.
+  - Furnace pipelines are untouched; Bill's 2026-10-10 decision stands for them.
+- **Limits.**
+  - A capture automation that dies while idle is not seen until the first week the AC runs. It then reads
+    `stale`.
+  - A real stamp gone old is never idle.
+  - Unavailable runtime reads as stale (the louder answer).
+- **Verified (both changes).**
+  - Old and new templates rendered through POST /api/template, live and with injected inputs: 15/15 cases as
+    intended. Winter → ok/idle. Skip with the AC ran → degraded/stale. Real old stamp → stale. Runtime
+    unavailable → stale.
+  - Promoted from sandbox `C:\sandbox\cdd_low_1214`. Re-applying the 3 hunks (package) and 1 (entity_notes) to
+    H: reproduces the sandbox bytes exactly.
+  - gen_reference.py: ENTITIES.md gains the one entry, and PACKAGES.md's line count goes to 5893.
+- **Gates (H:).**
+  - gate.py: 1 SYNTAX PASS (parse-clean); 2 SEMANTIC 0 FAIL, 0 WARN, 3 INFO across 18 pipelines.
+  - 2c: 0 WARN.
+  - 3 check_config: `{"result":"valid","errors":null,"warnings":null}` → PASS (HA-certified).
+- **Reload and observe** (Bill authorised `template.reload` only, not dismissing notifications). Read back
+  after the reload [M, /api/states]:
+  - `hvac_runtime_per_cdd_low_alert` off, `hvac_runtime_per_cdd_high_alert` off.
+  - `ac_mpc_capture_idle` on, `ac_min_cycle_capture_stale` on.
+  - `hvac_pipeline_status` `ok`, with `ac_mpc_capture: idle`.
+- **Side effect of the reload.** It re-posted the bell "HVAC Filter Change Due"
+  (`input_number.hvac_filter_runtime_hours` 1130.11 against the 1000 h threshold [M], so the reminder is real).
+  `notify_filter_change_due` triggers `to: "on"` with no `from:`, so every reload or restart re-posts it. This
+  is the same shape as the CDD alert's re-post. Not changed.
+- **Left open.**
+  - HVAC Diagnostic Analysis card (`dashboards/cards/diagnostics/hvac-diagnostic-analysis.yaml`) marks AC MPC
+    `✗` for anything not `ok`, so `idle` shows `✗` under a green status. Bill asked for the fix the same day; see
+    the next entry.
+
 ## [2026.12.13] - 2026-12-13
 
 ### Context hygiene and token efficiency, 4 weeks 2026-11-15..12-13: rescore, tier C row scored (no HA config change)

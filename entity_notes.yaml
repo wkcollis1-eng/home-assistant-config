@@ -48,6 +48,9 @@ automation.watchdog_reset_failed:
 automation.water_filter_changed:
   group: WATER SOFTENER (packages/water_softener.yaml)
   note: restarts the filter count at the current register; only reset
+binary_sensor.ac_mpc_capture_idle:
+  group: CAPTURE HEALTH (packages/hvac_performance.yaml)
+  note: AC min/cycle skip stamp AND 0 h AC in 7 d; HVAC Pipeline Status reads ac_mpc_capture 'idle', not stale
 binary_sensor.ac_spc_capture_stale:
   group: SPC — CAPTURE WATCHDOG (packages/spc.yaml)
   note: season-aware via runtime_today

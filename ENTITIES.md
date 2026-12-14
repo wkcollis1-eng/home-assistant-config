@@ -89,6 +89,12 @@ sensor.gas_billing_period_ccf                 since the meter read; unavailable 
 sensor.gas_bills_ytd                          THE YTD definition - state $; attrs ccf, cost/ccf_last_year, missing_months[_last_year]
 ```
 
+## CAPTURE HEALTH (packages/hvac_performance.yaml)
+
+```
+binary_sensor.ac_mpc_capture_idle  AC min/cycle skip stamp AND 0 h AC in 7 d; HVAC Pipeline Status reads ac_mpc_capture 'idle', not stale
+```
+
 ## CLIMATE NORMS
 
 ```

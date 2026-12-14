@@ -1482,6 +1482,24 @@ template:
           {% set not_stale = is_state('binary_sensor.ac_min_cycle_capture_stale', 'off') %}
           {% set count = states('sensor.hvac_ac_cycle_data_count') | int(0) %}
           {{ not_stale and count >= 3 }}
+
+      # 2026-12-14 (Bill, "Idle when AC didn't run"): the AC min/cycle capture
+      # writes the 1970 sentinel on every skip, so ac_min_cycle_capture_stale
+      # reads ON all winter and HVAC Pipeline Status read DEGRADED with
+      # nothing wrong. ON here = the last capture was a deliberate skip AND
+      # the AC ran 0 h in the last 7 days: no cycles existed to capture. A
+      # real stamp gone old (the capture stopped running) is never idle. Demand
+      # is the AC's own runtime, not outdoor CDD: shoulder weeks have CDD with
+      # the AC switched off. Limit: a capture automation that dies while idle
+      # is not seen until the first week the AC runs (it then reads stale).
+      # Unavailable runtime -> unavailable here -> stale, the louder answer.
+      - name: "AC MPC Capture Idle"
+        unique_id: ac_mpc_capture_idle
+        icon: mdi:sleep
+        availability: "{{ is_number(states('sensor.hvac_ac_runtime_week')) }}"
+        state: >
+          {{ is_state('input_datetime.ac_min_per_cycle_capture_last_ok', '1970-01-01 00:00:00')
+             and states('sensor.hvac_ac_runtime_week') | float(0) == 0 }}
   - sensor:
       # === DASHBOARD SUMMARY SENSORS =======================================
 
@@ -1539,7 +1557,8 @@ template:
             is_state('binary_sensor.hdd_capture_stale', 'off'),
             is_state('binary_sensor.cdd_capture_stale', 'off'),
             is_state('binary_sensor.furnace_cycle_capture_stale', 'off'),
-            is_state('binary_sensor.ac_min_cycle_capture_stale', 'off'),
+            is_state('binary_sensor.ac_min_cycle_capture_stale', 'off')
+              or is_state('binary_sensor.ac_mpc_capture_idle', 'on'),
             is_state('binary_sensor.furnace_mpc_pipeline_healthy', 'on'),
           ] %}
           {% set fail_count = checks | reject | list | length %}
@@ -1558,7 +1577,9 @@ template:
           furnace_mpc_capture: >
             {{ 'ok' if is_state('binary_sensor.furnace_cycle_capture_stale','off') else 'stale' }}
           ac_mpc_capture: >
-            {{ 'ok' if is_state('binary_sensor.ac_min_cycle_capture_stale','off') else 'stale' }}
+            {% if is_state('binary_sensor.ac_min_cycle_capture_stale','off') %}ok
+            {%- elif is_state('binary_sensor.ac_mpc_capture_idle','on') %}idle
+            {%- else %}stale{% endif %}
           monthly_tracking: >
             {{ 'ok' if is_state('binary_sensor.monthly_report_stale','off') else 'stale' }}
 
