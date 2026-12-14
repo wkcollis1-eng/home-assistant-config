@@ -1,0 +1,517 @@
+# =============================================================================
+# DASHBOARD VIEW - Floor plan power  (GENERATED - do not hand-edit)
+# Written by floorplan_view.py in the House Model build folder (outside this repo)
+# from the SH3D renders; re-run it after any re-render. Rev 0.2, 2026-12-14.
+# Rev 0.2 (R13): Rev 0.1 emitted the view as a LIST ITEM (`- type: sections`)
+# with raw-configuration-editor instructions, unlike every other file in
+# dashboards/views/. Pasted into the per-view YAML editor (how Bill pastes) it
+# was stored as {'0': {type: sections, ...}} and the view rendered BLANK
+# (exported lovelace.yaml, 2026-12-14). Now a mapping, like the others.
+# -----------------------------------------------------------------------------
+# THE UNATTENDED MOMENT: the SEM goes stale at 3 a.m. while Bill is away. Then
+# every SEM zone shows the rose CROSS-HATCH (no data), never a dark "idle" room:
+# its zone _level sensor is unavailable and state_image maps that to
+# <zone>_nodata.png. Rooms no meter feeds always carry the faint grey hatch.
+# Levels, floors and the zone->circuit map: packages/floorplan_power.yaml.
+# Images: /local/floorplan/ = www/floorplan/, GITIGNORED (public repo).
+# Install: open the Floor plan view > pencil > the view's pencil > three dots >
+# Edit in YAML, select ALL, paste this whole file (it starts `type: sections`).
+# Then run scripts/export_dashboards.py. NOT LIVE until pasted.
+# =============================================================================
+type: sections
+title: Floor plan
+path: floor-plan
+icon: mdi:home-lightning-bolt-outline
+max_columns: 4
+sections:
+- type: grid
+  cards:
+  - type: heading
+    heading: Which rooms are drawing power
+  - type: markdown
+    content: '**Glow** = power above that room''s own idle draw: pale = low (under 150 W over idle), amber = medium
+      (150-600 W), orange = high (600 W+).
+
+
+      **Rose cross-hatch** = NO DATA: the meter for that room is stale or offline.
+
+      **Faint grey hatch** = not metered: no meter covers that room, so it can never light.
+
+
+      Tap a room''s bulb for its watts and history.'
+  - type: tile
+    entity: sensor.floorplan_ac_level
+    name: Air conditioner
+    tap_action:
+      action: more-info
+      entity: sensor.floorplan_ac_power
+  - type: tile
+    entity: binary_sensor.watchdog_sem_stale
+    name: Panel meter stale
+  - type: tile
+    entity: binary_sensor.floorplan_basement_lights
+    name: Basement lights (witness)
+- type: grid
+  cards:
+  - type: heading
+    heading: Basement
+  - type: picture-elements
+    image: /local/floorplan/Basement_base.jpg?v=1797278159
+    elements:
+    - type: image
+      image: /local/floorplan/Basement_unmetered.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_basement_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/basement_low.png?v=1797278159
+        medium: /local/floorplan/basement_medium.png?v=1797278159
+        high: /local/floorplan/basement_high.png?v=1797278159
+        unavailable: /local/floorplan/basement_nodata.png?v=1797278159
+        unknown: /local/floorplan/basement_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: state-icon
+      entity: sensor.floorplan_basement_level
+      tap_action: &id001
+        action: more-info
+        entity: sensor.floorplan_basement_power
+      style:
+        left: 43.6%
+        top: 37.4%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_basement_power
+      prefix: 'Basement '
+      tap_action: *id001
+      style:
+        left: 43.6%
+        top: calc(37.4% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+- type: grid
+  cards:
+  - type: heading
+    heading: First floor
+  - type: picture-elements
+    image: /local/floorplan/1st_floor_base.jpg?v=1797278159
+    elements:
+    - type: image
+      image: /local/floorplan/1st_floor_unmetered.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_kitchen_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/kitchen_low.png?v=1797278159
+        medium: /local/floorplan/kitchen_medium.png?v=1797278159
+        high: /local/floorplan/kitchen_high.png?v=1797278159
+        unavailable: /local/floorplan/kitchen_nodata.png?v=1797278159
+        unknown: /local/floorplan/kitchen_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_dining_room_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/dining_room_low.png?v=1797278159
+        medium: /local/floorplan/dining_room_medium.png?v=1797278159
+        high: /local/floorplan/dining_room_high.png?v=1797278159
+        unavailable: /local/floorplan/dining_room_nodata.png?v=1797278159
+        unknown: /local/floorplan/dining_room_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_living_room_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/living_room_low.png?v=1797278159
+        medium: /local/floorplan/living_room_medium.png?v=1797278159
+        high: /local/floorplan/living_room_high.png?v=1797278159
+        unavailable: /local/floorplan/living_room_nodata.png?v=1797278159
+        unknown: /local/floorplan/living_room_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_garage_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/garage_low.png?v=1797278159
+        medium: /local/floorplan/garage_medium.png?v=1797278159
+        high: /local/floorplan/garage_high.png?v=1797278159
+        unavailable: /local/floorplan/garage_nodata.png?v=1797278159
+        unknown: /local/floorplan/garage_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: state-icon
+      entity: sensor.floorplan_kitchen_level
+      tap_action: &id002
+        action: more-info
+        entity: sensor.floorplan_kitchen_power
+      style:
+        left: 28.6%
+        top: 28.8%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_kitchen_power
+      prefix: 'Kitchen '
+      tap_action: *id002
+      style:
+        left: 28.6%
+        top: calc(28.8% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_dining_room_level
+      tap_action: &id003
+        action: more-info
+        entity: sensor.floorplan_dining_room_power
+      style:
+        left: 20.3%
+        top: 54.0%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_dining_room_power
+      prefix: 'Dining '
+      tap_action: *id003
+      style:
+        left: 20.3%
+        top: calc(54.0% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_living_room_level
+      tap_action: &id004
+        action: more-info
+        entity: sensor.floorplan_living_room_power
+      style:
+        left: 62.9%
+        top: 29.9%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_living_room_power
+      prefix: 'Living '
+      tap_action: *id004
+      style:
+        left: 62.9%
+        top: calc(29.9% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_garage_level
+      tap_action: &id005
+        action: more-info
+        entity: sensor.floorplan_garage_power
+      style:
+        left: 66.6%
+        top: 71.9%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_garage_power
+      prefix: 'Garage '
+      tap_action: *id005
+      style:
+        left: 66.6%
+        top: calc(71.9% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+- type: grid
+  cards:
+  - type: heading
+    heading: Second floor
+  - type: picture-elements
+    image: /local/floorplan/2nd_floor_base.jpg?v=1797278159
+    elements:
+    - type: image
+      image: /local/floorplan/2nd_floor_unmetered.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_laundry_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/laundry_low.png?v=1797278159
+        medium: /local/floorplan/laundry_medium.png?v=1797278159
+        high: /local/floorplan/laundry_high.png?v=1797278159
+        unavailable: /local/floorplan/laundry_nodata.png?v=1797278159
+        unknown: /local/floorplan/laundry_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_bedroom_2_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/bedroom_2_low.png?v=1797278159
+        medium: /local/floorplan/bedroom_2_medium.png?v=1797278159
+        high: /local/floorplan/bedroom_2_high.png?v=1797278159
+        unavailable: /local/floorplan/bedroom_2_nodata.png?v=1797278159
+        unknown: /local/floorplan/bedroom_2_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_office_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/office_low.png?v=1797278159
+        medium: /local/floorplan/office_medium.png?v=1797278159
+        high: /local/floorplan/office_high.png?v=1797278159
+        unavailable: /local/floorplan/office_nodata.png?v=1797278159
+        unknown: /local/floorplan/office_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_bedroom_4_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/bedroom_4_low.png?v=1797278159
+        medium: /local/floorplan/bedroom_4_medium.png?v=1797278159
+        high: /local/floorplan/bedroom_4_high.png?v=1797278159
+        unavailable: /local/floorplan/bedroom_4_nodata.png?v=1797278159
+        unknown: /local/floorplan/bedroom_4_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: image
+      entity: sensor.floorplan_primary_bedroom_level
+      image: /local/floorplan/blank.png?v=1797278159
+      state_image:
+        idle: /local/floorplan/blank.png?v=1797278159
+        low: /local/floorplan/primary_bedroom_low.png?v=1797278159
+        medium: /local/floorplan/primary_bedroom_medium.png?v=1797278159
+        high: /local/floorplan/primary_bedroom_high.png?v=1797278159
+        unavailable: /local/floorplan/primary_bedroom_nodata.png?v=1797278159
+        unknown: /local/floorplan/primary_bedroom_nodata.png?v=1797278159
+      tap_action:
+        action: none
+      hold_action:
+        action: none
+      style:
+        left: 50%
+        top: 50%
+        width: 100%
+        pointer-events: none
+    - type: state-icon
+      entity: sensor.floorplan_laundry_level
+      tap_action: &id006
+        action: more-info
+        entity: sensor.floorplan_laundry_power
+      style:
+        left: 57.7%
+        top: 48.5%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_laundry_power
+      prefix: 'Laundry '
+      tap_action: *id006
+      style:
+        left: 57.7%
+        top: calc(48.5% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_bedroom_2_level
+      tap_action: &id007
+        action: more-info
+        entity: sensor.floorplan_bedroom_2_power
+      style:
+        left: 20.3%
+        top: 56.2%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_bedroom_2_power
+      prefix: 'Bed 2 '
+      tap_action: *id007
+      style:
+        left: 20.3%
+        top: calc(56.2% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_office_level
+      tap_action: &id008
+        action: more-info
+        entity: sensor.floorplan_office_power
+      style:
+        left: 21.3%
+        top: 25.9%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_office_power
+      prefix: 'Office '
+      tap_action: *id008
+      style:
+        left: 21.3%
+        top: calc(25.9% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_bedroom_4_level
+      tap_action: &id009
+        action: more-info
+        entity: sensor.floorplan_bedroom_4_power
+      style:
+        left: 65.2%
+        top: 26.1%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_bedroom_4_power
+      prefix: 'TV room '
+      tap_action: *id009
+      style:
+        left: 65.2%
+        top: calc(26.1% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-icon
+      entity: sensor.floorplan_primary_bedroom_level
+      tap_action: &id010
+        action: more-info
+        entity: sensor.floorplan_primary_bedroom_power
+      style:
+        left: 60.9%
+        top: 76.8%
+        --mdc-icon-size: 30px
+        color: white
+        filter: drop-shadow(0 0 3px black)
+    - type: state-label
+      entity: sensor.floorplan_primary_bedroom_power
+      prefix: 'Primary '
+      tap_action: *id010
+      style:
+        left: 60.9%
+        top: calc(76.8% + 4%)
+        color: white
+        font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
