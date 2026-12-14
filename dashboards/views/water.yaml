@@ -1,0 +1,136 @@
+type: sections
+max_columns: 3
+title: Water
+path: water
+icon: mdi:water
+header:
+  card:
+    type: markdown
+    text_only: true
+    content: |
+      # Water — use and cost
+      CWC bill only (sewer not included). Tariff from the 11-11-2026 invoice.
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Today and this month
+      - type: tile
+        entity: sensor.water_daily
+        name: Used today
+      - type: tile
+        entity: sensor.water_cost_today
+        name: Cost today
+      - type: tile
+        entity: sensor.water_monthly
+        name: Used this month
+      - type: tile
+        entity: sensor.water_cost_this_month
+        name: Cost this month
+      - type: markdown
+        content: >-
+          {% set m = 'sensor.water_cost_this_month' %}
+          {% set n = 'sensor.water_next_bill_estimate' %}
+          {% if states(m) not in ['unknown', 'unavailable'] %}
+          Month projected at **${{ state_attr(m, 'projected_month_usd') }}**
+          (scales use so far; noisy in the first days).
+          {% endif %}
+          Every 1,000 gal costs **${{ state_attr(n, 'usd_per_kgal_all_in')
+          or ((states('input_number.water_volume_usd_per_kgal') | float(0))
+          * (1 + (states('input_number.water_wica_pct') | float(0)
+          + states('input_number.water_wra_pct') | float(0)
+          + states('input_number.water_wqta_pct') | float(0)) / 100)) | round(2) }}**
+          with surcharges; the basic charge is fixed whatever you use.
+  - type: grid
+    cards:
+      - type: heading
+        heading: Next CWC bill
+      - type: tile
+        entity: sensor.water_next_bill_estimate
+        name: If read today
+      - type: markdown
+        content: >-
+          {% set e = 'sensor.water_next_bill_estimate' %}
+          {% if states(e) in ['unknown', 'unavailable'] %}
+          {% if states('input_number.water_last_read_kgal') | float(0) <= 0
+                or states('input_datetime.water_meter_read_date') in ['unknown', 'unavailable', ''] %}
+          **No estimate: enter the last meter read and its date from the latest CWC bill below.**
+          {% elif states('sensor.water_meter_volume') in ['unknown', 'unavailable'] %}
+          **No estimate: the water meter is not being heard (SDR).**
+          {% else %}
+          **No estimate: the last read ({{ states('input_datetime.water_meter_read_date') }})
+          is over 45 days old, in the future, or above the meter. Enter the newest bill below.**
+          {% endif %}
+          {% else %}
+          {{ state_attr(e, 'days') }} days since the read,
+          {{ state_attr(e, 'billed_kgal') }} × 1,000 gal billed so far.
+          The next 1,000-gal step is **{{ state_attr(e, 'gal_to_next_kgal') }} gal** away
+          (${{ state_attr(e, 'usd_per_kgal_all_in') }}).
+          {% endif %}
+      - type: entities
+        title: After each bill, enter
+        entities:
+          - entity: input_datetime.water_meter_read_date
+            name: Read date (end of Billing Period)
+          - entity: input_number.water_last_read_kgal
+            name: Meter Reading (thousands)
+  - type: grid
+    cards:
+      - type: heading
+        heading: History
+      - type: statistics-graph
+        title: Daily use (gal)
+        entities:
+          - entity: sensor.water_meter_volume
+            name: Water
+        stat_types:
+          - change
+        period: day
+        days_to_show: 30
+        chart_type: bar
+        grid_options:
+          columns: full
+      - type: statistics-graph
+        title: Monthly use (gal)
+        entities:
+          - entity: sensor.water_meter_volume
+            name: Water
+        stat_types:
+          - change
+        period: month
+        days_to_show: 365
+        chart_type: bar
+        grid_options:
+          columns: full
+  - type: grid
+    cards:
+      - type: heading
+        heading: Leaks (details on SDR Meters)
+      - type: tile
+        entity: binary_sensor.water_overnight_leak_suspected
+        name: Overnight leak suspected
+      - type: tile
+        entity: sensor.water_overnight_min_mean_7d
+        name: Overnight minimum, 7-day mean
+      - type: tile
+        entity: sensor.water_meter_leak_now
+        name: Meter LeakNow
+      - type: tile
+        entity: binary_sensor.water_meter_stale
+        name: Meter not heard
+  - type: grid
+    cards:
+      - type: heading
+        heading: Tariff (from the bill; YAML initial:)
+      - type: entities
+        entities:
+          - entity: input_number.water_basic_daily_usd
+            name: Daily basic service
+          - entity: input_number.water_volume_usd_per_kgal
+            name: Usage per 1,000 gal
+          - entity: input_number.water_wica_pct
+            name: WICA
+          - entity: input_number.water_wra_pct
+            name: WRA
+          - entity: input_number.water_wqta_pct
+            name: WQTA

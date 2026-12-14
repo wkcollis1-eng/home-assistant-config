@@ -1,0 +1,215 @@
+# packages/water_cost.yaml
+# Water COST from the Connecticut Water (CWC) tariff and the SDR water meter
+# (added 2026-12-14). Usage itself is not computed here (R10): it is
+# sensor.water_meter_volume / water_daily / water_monthly in utility_meters.yaml.
+#
+# THE UNATTENDED MOMENT: a month after a bill nobody entered, or the SDR deaf
+# after a restart. Then the estimate must read UNAVAILABLE, and the Water view
+# says why - never a plausible dollar figure (R8).
+#
+# HOW CWC BILLS [S: CWC invoice 11-11-2026, "Current Charges"; same five lines
+# on all 24 invoices 12-20-2024..11-11-2026]:
+#   Daily Basic Service   days x $0.463
+#   Water Usage           billed kgal x $10.941 ($.010941/gal)
+#   WICA / WRA / WQTA     % of (basic + usage): 9.9 / 5.7 / 0.5 on that bill
+# Billed kgal is the difference of the TRUNCATED thousands register: the bill
+# prints the read as e.g. 170 for 170,xxx gal. So the next bill is fixed by the
+# last read (thousands, printed on the bill), the read date and the live
+# register. No history lookup is needed, unlike billing_overview.yaml's noon
+# lookup for gas and electric, which are not billed on a truncated register.
+# Checked against the 11-11-2026 bill: 25 d, 2 kgal -> $38.84 vs $38.85 billed
+# [D]; the cent is CWC rounding each rider line separately.
+#
+# THE SDR REGISTER IS THE BILLING METER: bill reads 165 / 168 / 170 k on
+# 09/09, 10/12, 11/06/26 against SDR 165,606 / 168,417 / 170,298 gal those days
+# [M, InfluxDB gal/water_meter_volume, 2026-12-14].
+#
+# TARIFF HELPERS carry initial: from the bill, so a restart puts them back to
+# the YAML. The riders moved 3 times in 24 bills (WICA 3.43 -> 4.9 -> 7.47 ->
+# 9.9; WRA from 04/2025; WQTA from 04/2026) [S, the invoices]. A tariff change
+# is a YAML edit of initial: AND the live helper, together.
+#
+# LAST-READ HELPERS have NO initial: they change every bill and must survive a
+# restart. Never-set reads 0 / no date, and the estimate is UNAVAILABLE until
+# both are entered (R8). It is also unavailable once the read is more than 45 d
+# old: the longest of the 24 periods was 38 d [S, invoice 01-13-2026], so past
+# 45 d a newer bill has almost certainly been issued and not entered, and the
+# figure would span two bills.
+#
+# NOT IN HERE: sewer. Whether sewer is billed on water use is an open question
+# (open_questions.yaml, asked 2026-12-14). Until it is answered, every cost
+# here is the CWC bill only.
+# ANSWERED 2026-12-14 (Bill): the town bills sewer twice a year at a fixed
+# cost per house, not on water use - so it changes no marginal $/gal here,
+# and every cost in this package stays the CWC bill only.
+
+input_number:
+  water_basic_daily_usd:
+    name: "Water tariff: daily basic service"
+    min: 0
+    max: 5
+    step: 0.001
+    mode: box
+    initial: 0.463
+    unit_of_measurement: "$/d"
+    icon: mdi:cash
+  water_volume_usd_per_kgal:
+    name: "Water tariff: usage per 1000 gal"
+    min: 0
+    max: 100
+    step: 0.001
+    mode: box
+    initial: 10.941
+    unit_of_measurement: "$/kgal"
+    icon: mdi:cash
+  water_wica_pct:
+    name: "Water tariff: WICA surcharge"
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    initial: 9.9
+    unit_of_measurement: "%"
+    icon: mdi:percent
+  water_wra_pct:
+    name: "Water tariff: WRA surcharge"
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    initial: 5.7
+    unit_of_measurement: "%"
+    icon: mdi:percent
+  water_wqta_pct:
+    name: "Water tariff: WQTA surcharge"
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    initial: 0.5
+    unit_of_measurement: "%"
+    icon: mdi:percent
+  # Thousands of gallons exactly as printed under "Meter Reading" on the bill.
+  water_last_read_kgal:
+    name: "Water: last CWC meter read"
+    min: 0
+    max: 9999
+    step: 1
+    mode: box
+    unit_of_measurement: "kgal"
+    icon: mdi:counter
+
+input_datetime:
+  # The END date of "Billing Period" on the bill, not the invoice date.
+  water_meter_read_date:
+    name: "Water: last CWC meter read date"
+    has_date: true
+    has_time: false
+    icon: mdi:calendar
+
+template:
+  - sensor:
+      # All-in cost of today's water: usage so far plus the whole day's basic
+      # charge, both with the riders. Sum over a month = the month's bill share.
+      - name: "Water Cost Today"
+        unique_id: water_cost_today
+        unit_of_measurement: "$"
+        icon: mdi:cash
+        availability: >
+          {{ states('sensor.water_daily') not in ['unknown', 'unavailable', 'none', '']
+             and states('input_number.water_volume_usd_per_kgal') | float(0) > 0
+             and states('input_number.water_basic_daily_usd') | float(0) > 0 }}
+        state: >
+          {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                        + states('input_number.water_wra_pct') | float(0)
+                        + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+          {{ ((states('sensor.water_daily') | float(0) / 1000
+               * states('input_number.water_volume_usd_per_kgal') | float(0)
+               + states('input_number.water_basic_daily_usd') | float(0)) * r) | round(2) }}
+        attributes:
+          usage_usd: >
+            {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                          + states('input_number.water_wra_pct') | float(0)
+                          + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+            {{ (states('sensor.water_daily') | float(0) / 1000
+                * states('input_number.water_volume_usd_per_kgal') | float(0) * r) | round(2) }}
+          fixed_usd: >
+            {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                          + states('input_number.water_wra_pct') | float(0)
+                          + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+            {{ (states('input_number.water_basic_daily_usd') | float(0) * r) | round(2) }}
+
+      # Calendar month to date: sensor.water_monthly plus basic for every day
+      # begun this month (today counted whole, as in Water Cost Today).
+      # projected_month_usd scales the usage so far to the whole month; it is
+      # noise in the first days of a month and says nothing until then.
+      - name: "Water Cost This Month"
+        unique_id: water_cost_this_month
+        unit_of_measurement: "$"
+        icon: mdi:cash-multiple
+        availability: >
+          {{ states('sensor.water_monthly') not in ['unknown', 'unavailable', 'none', '']
+             and states('input_number.water_volume_usd_per_kgal') | float(0) > 0
+             and states('input_number.water_basic_daily_usd') | float(0) > 0 }}
+        state: >
+          {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                        + states('input_number.water_wra_pct') | float(0)
+                        + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+          {{ ((states('sensor.water_monthly') | float(0) / 1000
+               * states('input_number.water_volume_usd_per_kgal') | float(0)
+               + states('input_number.water_basic_daily_usd') | float(0) * now().day) * r) | round(2) }}
+        attributes:
+          projected_month_usd: >
+            {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                          + states('input_number.water_wra_pct') | float(0)
+                          + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+            {% set n = now() %}
+            {% set nm = n.replace(day=28) + timedelta(days=4) %}
+            {% set dim = (nm - timedelta(days=nm.day)).day %}
+            {{ ((states('sensor.water_monthly') | float(0) / n.day * dim / 1000
+                 * states('input_number.water_volume_usd_per_kgal') | float(0)
+                 + states('input_number.water_basic_daily_usd') | float(0) * dim) * r) | round(2) }}
+
+      # What the next CWC bill will be if it were read today, computed the way
+      # CWC computes it (see header). Unavailable until the last read is
+      # entered, if the register reads below it, or once the read is > 45 d old.
+      - name: "Water Next Bill Estimate"
+        unique_id: water_next_bill_estimate
+        unit_of_measurement: "$"
+        icon: mdi:receipt-text
+        availability: >
+          {% set reg = states('sensor.water_meter_volume') %}
+          {% set k0 = states('input_number.water_last_read_kgal') | int(0) %}
+          {% set d0 = strptime(states('input_datetime.water_meter_read_date'), '%Y-%m-%d', none) %}
+          {% set days = (now().date() - d0.date()).days if d0 is not none else -1 %}
+          {{ reg not in ['unknown', 'unavailable', 'none', '']
+             and k0 > 0
+             and (reg | float(0) / 1000) | int(0) >= k0
+             and 0 <= days <= 45
+             and states('input_number.water_volume_usd_per_kgal') | float(0) > 0
+             and states('input_number.water_basic_daily_usd') | float(0) > 0 }}
+        state: >
+          {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                        + states('input_number.water_wra_pct') | float(0)
+                        + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+          {% set kgal = (states('sensor.water_meter_volume') | float(0) / 1000) | int(0)
+                        - states('input_number.water_last_read_kgal') | int(0) %}
+          {% set d0 = strptime(states('input_datetime.water_meter_read_date'), '%Y-%m-%d', none) %}
+          {% set days = (now().date() - d0.date()).days if d0 is not none else 0 %}
+          {{ ((days * states('input_number.water_basic_daily_usd') | float(0)
+               + kgal * states('input_number.water_volume_usd_per_kgal') | float(0)) * r) | round(2) }}
+        attributes:
+          days: >
+            {% set d0 = strptime(states('input_datetime.water_meter_read_date'), '%Y-%m-%d', none) %}
+            {{ (now().date() - d0.date()).days if d0 is not none else none }}
+          billed_kgal: >
+            {{ (states('sensor.water_meter_volume') | float(0) / 1000) | int(0)
+               - states('input_number.water_last_read_kgal') | int(0) }}
+          gal_to_next_kgal: >
+            {% set reg = states('sensor.water_meter_volume') | float(0) %}
+            {{ (1000 - (reg - (reg / 1000) | int(0) * 1000)) | round(1) }}
+          usd_per_kgal_all_in: >
+            {% set r = 1 + (states('input_number.water_wica_pct') | float(0)
+                          + states('input_number.water_wra_pct') | float(0)
+                          + states('input_number.water_wqta_pct') | float(0)) / 100 %}
+            {{ (states('input_number.water_volume_usd_per_kgal') | float(0) * r) | round(2) }}

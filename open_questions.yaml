@@ -4473,3 +4473,18 @@
     Santa Fe was putting out water, so this cannot settle the 181-574 kWh
     [D]; the frosted-coil explanation for 2025 stays [I] with no falsifying
     observation available, and may not justify a config change (R15).
+- asked: 2026-12-14
+  question: >-
+    Is the house on municipal sewer billed by water use (and by whom), or
+    on septic? None of the 24 CWC invoices carries a sewer charge [M: 0 of
+    24 parsed charge blocks mention sewer, 2026-12-14].
+  blocks: >-
+    Adding sewer to packages/water_cost.yaml. The water cost cards
+    exclude sewer, so if sewer is billed on water use, the true
+    marginal cost per gallon is above the $12.70/kgal [D: 10.941 x
+    1.161] they show.
+  answered: >-
+    Bill, 2026-12-14: sewer is billed by the town twice a year at a fixed
+    cost per house. It does not vary with water use, so the cards'
+    $12.70/kgal marginal cost stands and nothing is unblocked; adding
+    sewer as a fixed cost would need the amount, which has not been given.

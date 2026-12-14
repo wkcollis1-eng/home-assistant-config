@@ -616,6 +616,21 @@ binary_sensor.watchdog_influxdb_writes_stale  on unless the points count is a po
 sensor.influxdb_points_last_15_min            rest, 5 min; numeric points Influx holds from the last 15 min; text = Influx error body, unavailable = no answer
 ```
 
+## WATER COST (packages/water_cost.yaml)
+
+```
+input_datetime.water_meter_read_date    CWC bill's meter-read date (service-period end), Bill enters; no initial value
+input_number.water_basic_daily_usd      CWC basic service charge $/day, initial from invoice 11-11-2026; tariff change edits YAML AND live helper
+input_number.water_last_read_kgal       CWC billed register at the last read, thousands of gal (truncated); no initial value
+input_number.water_volume_usd_per_kgal  CWC volume charge $/1000 gal, initial from invoice 11-11-2026
+input_number.water_wica_pct             CWC WICA rider %, on basic+volume
+input_number.water_wqta_pct             CWC WQTA rider %, on basic+volume
+input_number.water_wra_pct              CWC WRA rider %, on basic+volume
+sensor.water_cost_this_month            $ month-to-date, sensor.water_monthly x tariff + basic x day, riders; attr projected_month_usd
+sensor.water_cost_today                 $ today, sensor.water_daily x tariff + basic, riders; excludes sewer
+sensor.water_next_bill_estimate         $ next CWC bill, truncated kgal since last read; unavailable if no read, read > 45 d old, or SDR deaf
+```
+
 ## WATER SOFTENER (packages/water_softener.yaml)
 
 ```

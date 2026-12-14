@@ -124,6 +124,65 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.14] - 2026-12-14
+
+### Water cost: new package `water_cost.yaml`, Water view, and a false positive fixed in `chart-window-exceeds-recorder`
+
+- **Bill** (2026-12-14): clean up the CWC invoice folder, analyse water use, and add dashboard cards for water use
+  and cost. Folder: 44 PDFs held 24 distinct invoices, 11/14/24..11/06/26, with no gaps [M, SHA256 + pypdf]. 20
+  byte-identical copies went to the Recycle Bin, and 3 keepers were renamed to CWC's own pattern because each of the
+  last 4 base names held the NEXT month's invoice [M].
+- **`packages/water_cost.yaml` (new).**
+  - Tariff helpers with `initial:` taken from the 11-11-2026 invoice: basic $0.463/day, volume $10.941/kgal, and
+    riders WICA 9.9 % + WRA 5.7 % + WQTA 0.5 % on basic + volume [S: CWC invoice 11-11-2026, Current Charges].
+    A tariff change must edit the YAML AND the live helper.
+  - Last-read helpers with no `initial:`; Bill enters them from each bill.
+  - Templates, each with an `availability:` guard: `sensor.water_cost_today`, `sensor.water_cost_this_month`
+    (attribute `projected_month_usd`), and `sensor.water_next_bill_estimate`. The estimate uses CWC's truncated
+    thousands register, as the bill does. Replaying the 11-11-2026 bill gives $38.84 against $38.85 billed [M,
+    POST /api/template].
+  - The estimate is unavailable when no read is entered, the SDR is deaf, or the read is over 45 d old, in the
+    future, or above the meter. The longest of the 24 periods was 38 d [S: invoice 01-13-2026].
+  - The SDR meter is CWC's billing meter: bill reads 165k / 168k / 170k against SDR 165,606 / 168,417 / 170,298 gal
+    [M].
+  - Sewer is excluded, and open_questions.yaml asks about it (R14). **Answered the same day** (Bill): the town bills
+    sewer twice a year at a fixed cost per house, so the marginal $12.70/kgal stands and the package is unchanged
+    apart from its header comment.
+  - After Bill's reload [M, /api/states]: `sensor.water_cost_today` 0.83 = usage 0.30 + fixed 0.54, matching
+    23.3 gal x 10.941/1000 x 1.161 and 0.463 x 1.161 [D]. `sensor.water_next_bill_estimate` is unavailable as
+    designed: `input_number.water_last_read_kgal` is 0 until a read is entered.
+  - The new 12-11-2026 invoice (11/06/26 to 12/10/26, 34 d, read 173, 3,000 gal, $56.38) replays exactly in the
+    estimate's formula: (34 x 0.463 + 3 x 10.941) x 1.161 = 56.38 [D from S: CWC invoice 12-11-2026].
+  - Bill authorised setting the last read from that invoice: `input_number.water_last_read_kgal` 0.0 -> 173,
+    `input_datetime.water_meter_read_date` 2026-12-14 -> 2026-12-10 (prior values recorded so they can be restored).
+    Read back [M, /api/states]: `sensor.water_next_bill_estimate` 2.15, with days 4, billed_kgal 0,
+    gal_to_next_kgal 506.6. The expected value is 4 x 0.463 x 1.161 = 2.15 [D].
+- **Fixtures (Bill, 2026-12-14), added to docs/house.md**: toilets ~1.2 gpf, Samsung front-load washer.
+  - This falsifies my in-session [I] that the 1-2.5 gal draws (n=1564, mean 1.59 gal [M]) were 1.6 gpf flushes,
+    and withdraws the 1.28 gpf toilet-swap saving I offered from it (R13).
+  - The draw size cannot tell a ~1.2 gpf flush plus a handwash, both inside one 5-min split, from anything else
+    [I, untested].
+  - The washer is already the efficient type, so the remaining consumption levers are negligible. The cost is
+    set mostly by the fixed charge and the riders.
+- **`dashboards/views/water.yaml` (new)**: today and this month, next CWC bill with read entry, `statistics-graph`
+  history (30 d daily, 365 d monthly), leaks, tariff. Bill pasted it and reloaded on 2026-12-14.
+- **CWC folder renamed** to `CWC_YYYY-MM-DD.pdf` by the Invoice Date printed on each bill (Bill's request): 25
+  files, re-parsed afterwards, 0 name/date mismatches, hashes unchanged [M].
+- **`ha_audit.py` `chart-window-exceeds-recorder`, a false positive fixed (R7, R13).**
+  - The `days_to_show` / `hours_to_show` half was a whole-file regex, so it flagged the Water view's
+    `statistics-graph` cards. That card reads long-term statistics, which `purge_keep_days` does not purge: daily LTS
+    for `sensor.water_meter_volume` came back for 45 days against keep 14 [M, recorder/statistics_during_period,
+    2026-12-14].
+  - The check is now parsed and scoped per card, with `statistics-graph` exempt.
+  - The rule had no fixture. `f_chart_window_exceeds_recorder` (a 720 h `history-graph`) now proves it fires, and
+    the clean tree's 365 d `statistics-graph` proves it stays silent.
+- **Analysis, headline only** (the full report was given to Bill in-session).
+  - Last 12 bills: 31,000 gal over 366 d, $581.53 [D: sum of 12 invoices]. About a third of that is fixed
+    [D: $196/yr basic + riders].
+  - Marginal cost is $12.70/kgal [D: 10.941 x 1.161].
+  - SDR daily use, n=114 (08-22..12-13): mean 83.5, sd 39.9 gal/d [M]. Days of near-zero occupancy read 1.5-1.7
+    gal/d [M, n=3], so there is no standing leak.
+
 ## [2026.12.13] - 2026-12-13
 
 ### Context hygiene and token efficiency, 4 weeks 2026-11-15..12-13: rescore, tier C row scored (no HA config change)

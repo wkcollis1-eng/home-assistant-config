@@ -43,6 +43,10 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
   [S: 2025 Annual Water Quality Report pp.3,5,7]. All main-meter water passes through a 10" Big
   Blue filter, Pentek NCP-BB, just ahead of the softener, for chlorine and softener resin
   protection (Bill, 2026-11-01). Count: `packages/water_softener.yaml`
+- Water fixtures (Bill, 2026-12-14; no rating plate or model number read): toilets ~1.2 gpf;
+  washer is a Samsung front loader (the "120V washer" above). Sewer is billed by the town twice a
+  year at a fixed cost per house, not on water use, so it adds nothing to the marginal $/gal in
+  `packages/water_cost.yaml`.
 - Softener: quoted as "Lantis Pro 10x54 Metered Softener with 16x16 brine tank", to treat iron,
   hardness and manganese, with a separate 4x10 pre carbon filter for chlorine (dealer quote,
   undated, file stamp 2022-04-20; rating plate not read). Lantis is a Blake Water Solutions line
