@@ -63,7 +63,7 @@ template:
         dining_room: 5
         living_room: 25
         garage: 5
-        laundry: 25
+        laundry: 10       # = bedroom_2: both read ch1, so they light together. Washer+dryer standby 0 W [M, P95 0.0, 0 W in 96.5% of n=243,840 min, 2026-06-27..12-14] (was 25 to 2026-12-14)
         bedroom_2: 10
         office: 50
         bedroom_4: 50     # = office: same circuit ch4 (was 40, Kasa-plug P95 38.5, before 2026-12-14 answer)
@@ -291,6 +291,14 @@ template:
       # Unavailable whenever its _power is: the view draws that as NO DATA.
       # `lit` (basement only) raises idle to low while the lights witness is on;
       # an unavailable witness is ignored rather than blanking the zone.
+      # SMOOTHED (2026-12-14, Bill: "10 second smoothing"): the band is taken
+      # from <src>_10s (statistics, below), not src. Raw ch1 arrives every ~2 s
+      # with 10-20 W sample-to-sample noise, so a zone near its floor flipped
+      # level every few seconds: laundry 313 changes, bedroom 2 176, median 4 s
+      # in a state [M, /api/history, 2026-12-14 08:04-16:04]. Availability
+      # stays on the RAW src (it carries watchdog_sem_stale), and a _10s that
+      # is not numeric falls back to raw: a smoothing fault can bring the
+      # flicker back, never a false NO DATA and never a false idle.
       - name: "Floorplan Kitchen Level"
         unique_id: floorplan_kitchen_level
         variables:
@@ -299,11 +307,13 @@ template:
           lit: ""
         availability: &fp_level_ok "{{ has_value(src) }}"
         state: &fp_level >-
-          {% set x = states(src) | float(0) - fp_floor_w[zone] %}
+          {% set s = src ~ '_10s' if is_number(states(src ~ '_10s')) else src %}
+          {% set x = states(s) | float(0) - fp_floor_w[zone] %}
           {% set band = 'idle' if x <= 0 else 'low' if x < fp_low_w else 'medium' if x < fp_high_w else 'high' %}
           {{ 'low' if band == 'idle' and lit != '' and is_state(lit, 'on') else band }}
         icon: &fp_level_icon >-
-          {% set x = states(src) | float(0) - fp_floor_w[zone] %}
+          {% set s = src ~ '_10s' if is_number(states(src ~ '_10s')) else src %}
+          {% set x = states(s) | float(0) - fp_floor_w[zone] %}
           {% set on = lit != '' and is_state(lit, 'on') %}
           {{ 'mdi:lightbulb-outline' if x <= 0 and not on
              else 'mdi:lightbulb-on-30' if x < fp_low_w
@@ -414,3 +424,137 @@ template:
         attributes:
           last_none_step: >-
             {{ now().isoformat() if fp_none_step else this.attributes.get('last_none_step') }}
+
+# ---- 10-SECOND SMOOTHING of each zone's watts (2026-12-14) -----------------
+# Bill: 60 s "will be too long. maybe a 10 second smoothing." The zone _level
+# sensors and the view's watt labels read these; tapping a room still opens the
+# raw _power sensor. Read from HA 2026.12.2 statistics/sensor.py [S]:
+#   - source 'unavailable' -> this goes unavailable (line 813): SEM stale still
+#     reaches the view as NO DATA. The level's availability is on the raw sum
+#     anyway, so NO DATA never depends on this sensor.
+#   - keep_last_sample: a sum that stops changing (garage at 0 W for hours, no
+#     new state written) keeps its last value instead of emptying and going
+#     unknown when the 10 s window passes it (lines 959-1000).
+#   - startup: the buffer refills only from source CHANGES in the last 10 s
+#     (include_start_time_state=False, line 1086). The template sums first
+#     render at async_at_start (template_entity.py:653), after this platform
+#     has subscribed, so it sees that first render. If not, the level falls
+#     back to raw (see SMOOTHED above).
+# average_linear (time-weighted), not mean: the sums write only on change, at
+# uneven intervals (see backup_sizing.yaml for the same choice).
+# sampling_size 40: the busiest sum wrote 11 times in its busiest 10 s [M,
+# /api/history, 24 h to 2026-12-14 16:13, laundry]; 40 = 3.6x headroom [D], so
+# the buffer cap never shortens the window.
+# LAG: a load switching off reads partway down for up to 10 s, then 0.
+# Statistics is a YAML platform: a change here needs a RESTART.
+sensor:
+  - platform: statistics
+    name: "Floorplan Kitchen Power 10s"
+    unique_id: floorplan_kitchen_power_10s
+    entity_id: sensor.floorplan_kitchen_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Dining Room Power 10s"
+    unique_id: floorplan_dining_room_power_10s
+    entity_id: sensor.floorplan_dining_room_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Living Room Power 10s"
+    unique_id: floorplan_living_room_power_10s
+    entity_id: sensor.floorplan_living_room_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Garage Power 10s"
+    unique_id: floorplan_garage_power_10s
+    entity_id: sensor.floorplan_garage_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Laundry Power 10s"
+    unique_id: floorplan_laundry_power_10s
+    entity_id: sensor.floorplan_laundry_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Bedroom 2 Power 10s"
+    unique_id: floorplan_bedroom_2_power_10s
+    entity_id: sensor.floorplan_bedroom_2_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Office Power 10s"
+    unique_id: floorplan_office_power_10s
+    entity_id: sensor.floorplan_office_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Bedroom 4 Power 10s"
+    unique_id: floorplan_bedroom_4_power_10s
+    entity_id: sensor.floorplan_bedroom_4_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Primary Bedroom Power 10s"
+    unique_id: floorplan_primary_bedroom_power_10s
+    entity_id: sensor.floorplan_primary_bedroom_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan Basement Power 10s"
+    unique_id: floorplan_basement_power_10s
+    entity_id: sensor.floorplan_basement_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0
+  - platform: statistics
+    name: "Floorplan AC Power 10s"
+    unique_id: floorplan_ac_power_10s
+    entity_id: sensor.floorplan_ac_power
+    state_characteristic: average_linear
+    max_age:
+      seconds: 10
+    keep_last_sample: true
+    sampling_size: 40
+    precision: 0

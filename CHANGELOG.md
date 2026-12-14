@@ -126,6 +126,51 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.14] - 2026-12-14
 
+### Floor-plan power: 10 s smoothing + one floor for the shared ch1 circuit (view Rev 0.4 NOT live until pasted)
+
+- Bill: laundry / bedroom 2 zones flicker, and bedroom 2 does not go low/off with laundry.
+  Cause 1: the levels ran on raw SEM readings. ch1 updates ~2 s with 10-20 W sample noise
+  [M, /api/history 14:45-14:51]. Over 8 h (08:04-16:04) the laundry level changed 313 times
+  (231 lasted <= 10 s) and bedroom 2 changed 176 times (141 <= 10 s); median ~4 s per level
+  [M]. Cause 2: both zones read ch1 but had different floors, laundry 25 W and bedroom 2 10 W.
+  In that 8 h, ch1 sat in the 10-25 W gap for 32.9 min, 7% time-weighted [M], with bed 2 low
+  and laundry idle.
+- Smoothing (Bill chose 10 s; 60 s too long): 11 `statistics` sensors,
+  `sensor.floorplan_<zone>_power_10s`, `average_linear`, `max_age` 10 s, `keep_last_sample`,
+  `sampling_size` 40. The busiest 10 s held 11 laundry writes [M, 24 h]; 40/11 = 3.6 [D].
+  The `*fp_level` / `*fp_level_icon` anchors read `_10s` when it is numeric, else the raw sum.
+  Availability is still `has_value(src)` on the raw sum, which carries the stale-SEM watchdog.
+  Behaviour [S: HA 2026.12.2 `statistics/sensor.py`]: an unavailable source makes `_10s`
+  unavailable (l.813), so the level falls back to raw, never a false NO DATA. There is no
+  `statistics.reload`, so it needed a RESTART (done 16:24 with Bill's OK). After the restart
+  all 11 were numeric, including the steady-0 W zones [M, 16:25].
+- Floor: laundry 25 -> 10 W, equal to bedroom 2. Washer + dryer standby is 0 W: P95 0.0 each,
+  both 0 W in 96.5% of n=243,840 one-minute values, > 1 W only during runs [M, Influx,
+  `fill(previous)`, 2026-06-27..2026-12-14]. So floor = 10 + 0 [D]. Template-only change,
+  `template.reload` 16:28. First read after it: ch1 24.2 W, washer/dryer 0.0, laundry low
+  and bedroom 2 low [M, one read 16:28]. Under the old floor laundry would have read idle.
+  With the dryer running, laundry still goes higher than bedroom 2: the dryer is on its own
+  meter and counts toward laundry only.
+- View Rev 0.4 (generator `floorplan_view.py`, l.~202): the 10 watt labels read `_10s`; tap /
+  more-info stays on the raw `_power`. Only those 10 lines and the header note differ from Rev 0.3.
+- Tests: `tpl_test.py` against live `/api/template`, 15 PASS, 0 FAIL. A shape-preserving fault
+  in the `_10s` guard failed 5 checks, all of them fallback checks [M].
+- Gate (H:): 1. SYNTAX PASS (parse-clean); 2. SEMANTIC 0 FAIL, 1 WARN, 3 INFO across 18
+  pipelines. The WARN is `dashboard-not-pasted` and clears on paste + export. 2c 0 WARN;
+  check_config `valid`, errors null, warnings null (before the restart and again before the reload).
+- Live: Bill pasted Rev 0.4 the same day. Export: the live view parses identical to the source
+  (ignoring HA's empty `cards: []`), with 10 `_10s` label entities. Audit after the export: 0 FAIL,
+  0 WARN, 3 INFO across 18 pipelines (session-start baseline: 0 NEW).
+- First 20.9 min after the floor reload (21:28:40Z-) [M, /api/history, scratchpad `flicker.py`]:
+  laundry and bedroom 2 showed the SAME level for 1253 of 1253 s. Each changed level 3 times,
+  1 of them lasting <= 10 s. Replaying the raw watts through the old floors over the same
+  minutes gives laundry 8 changes and bedroom 2 3. The circuit was quiet in that window
+  (n=52 raw samples, against ~5.5/min over the 08:04-16:04 window [D: 2641 / 480 min]).
+  So this shows the shared floor works. It does NOT yet show that smoothing cuts flicker:
+  bedroom 2's count was the same with or without smoothing. That needs a busy window like
+  this morning's 0 <-> 20 W stepping.
+- Open: the 11 `_10s` sensors are recorded, roughly doubling floor-plan recorder rows (not excluded).
+
 ### Floor-plan view Rev 0.3: gas burners, occupancy, dehumidifier, Ecobee temps (NOT live until pasted + template reload)
 
 - New in `packages/floorplan_power.yaml` (GAS BURNERS): `binary_sensor.floorplan_furnace_firing`

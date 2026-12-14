@@ -11,6 +11,9 @@
 # each appliance's model position, mmWave occupancy, the dehumidifier and the
 # Ecobee temperatures. A burner whose meter is stale shows the rose "?" - never
 # the grey "not burning" icon. Sensors: GAS BURNERS in floorplan_power.yaml.
+# Rev 0.4 (2026-12-14): each room's watt label shows the 10-second average
+# (each zone's _power_10s statistics sensor) - raw SEM watts jumped 10-20 W every
+# ~2 s. Tapping a room still opens the raw _power sensor's history.
 # -----------------------------------------------------------------------------
 # THE UNATTENDED MOMENT: the SEM goes stale at 3 a.m. while Bill is away. Then
 # every SEM zone shows the rose CROSS-HATCH (no data), never a dark "idle" room:
@@ -113,7 +116,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_basement_power
+      entity: sensor.floorplan_basement_power_10s
       prefix: 'Basement '
       tap_action: *id001
       style:
@@ -415,7 +418,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_kitchen_power
+      entity: sensor.floorplan_kitchen_power_10s
       prefix: 'Kitchen '
       tap_action: *id005
       style:
@@ -437,7 +440,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_dining_room_power
+      entity: sensor.floorplan_dining_room_power_10s
       prefix: 'Dining '
       tap_action: *id006
       style:
@@ -459,7 +462,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_living_room_power
+      entity: sensor.floorplan_living_room_power_10s
       prefix: 'Living '
       tap_action: *id007
       style:
@@ -481,7 +484,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_garage_power
+      entity: sensor.floorplan_garage_power_10s
       prefix: 'Garage '
       tap_action: *id008
       style:
@@ -801,7 +804,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_laundry_power
+      entity: sensor.floorplan_laundry_power_10s
       prefix: 'Laundry '
       tap_action: *id012
       style:
@@ -823,7 +826,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_bedroom_2_power
+      entity: sensor.floorplan_bedroom_2_power_10s
       prefix: 'Bed 2 '
       tap_action: *id013
       style:
@@ -845,7 +848,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_office_power
+      entity: sensor.floorplan_office_power_10s
       prefix: 'Office '
       tap_action: *id014
       style:
@@ -867,7 +870,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_bedroom_4_power
+      entity: sensor.floorplan_bedroom_4_power_10s
       prefix: 'TV room '
       tap_action: *id015
       style:
@@ -889,7 +892,7 @@ sections:
         color: white
         filter: drop-shadow(0 0 3px black)
     - type: state-label
-      entity: sensor.floorplan_primary_bedroom_power
+      entity: sensor.floorplan_primary_bedroom_power_10s
       prefix: 'Primary '
       tap_action: *id016
       style:

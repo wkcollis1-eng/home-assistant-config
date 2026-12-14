@@ -15,7 +15,7 @@ packages/billing_overview.yaml          689 lines   automation:1, input_datetime
 packages/dehumidifier.yaml             2635 lines   automation:17, counter:1, input_boolean:1, input_datetime:7 +5 more
 packages/electricity.yaml               531 lines   automation:1, input_button:1, input_datetime:1, input_number:34 +1 more
 packages/energy_export_package.yaml      32 lines   automation:1, shell_command:1
-packages/floorplan_power.yaml           417 lines   template:2
+packages/floorplan_power.yaml           561 lines   sensor:11, template:2
 packages/gas_dhw.yaml                  1263 lines   automation:4, input_button:2, input_datetime:3, input_number:110 +1 more
 packages/grafana.yaml                   105 lines   automation:1, shell_command:1
 packages/hvac_performance.yaml         5893 lines   automation:48, input_boolean:4, input_button:1, input_datetime:15 +3 more
