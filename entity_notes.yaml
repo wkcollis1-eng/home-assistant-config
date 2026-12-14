@@ -81,6 +81,18 @@ binary_sensor.dehumidifier_watts_out_of_control:
 binary_sensor.floorplan_basement_lights:
   group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
   note: basement TH node display_on, delay_off 10 s; witness for unmetered panel 19 (Bill); daylight can trip it (2026-12-14)
+binary_sensor.floorplan_fireplace_burning:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: INFERRED from gas steps no electric load explains (>=3 in a run); ~15-20 min lag on and off; unavailable if gas meter or SEM stale (2026-12-14)
+binary_sensor.floorplan_furnace_firing:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: furnace_blower_running on AND ac_compressor_running off (fan-only 126-134 W stays under 300 W); unavailable if SEM stale (2026-12-14)
+binary_sensor.floorplan_navien_firing:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: Kasa HWH plug > 20 W (navien_xcheck --fire-w; change both); unavailable if the plug is (2026-12-14)
+binary_sensor.floorplan_oven_on:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: SEM Counter 1 (Island/Range/Hood) > 300 W (navien_xcheck --oven-w); cooktop NOT seen; >300 W on island outlets reads as oven (2026-12-14)
 binary_sensor.fridge_compressor_running:
   group: SPC — FRIDGE (packages/spc.yaml)
   note: ''
@@ -815,6 +827,9 @@ sensor.floorplan_dining_room_level:
 sensor.floorplan_dining_room_power:
   group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
   note: zone W = SEM dining/kitchen lights (shared with kitchen); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_fireplace_gas_run:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: trigger entity; count of gas-meter steps with furnace/Navien/oven quiet >=300 s, joined within 20 min; attr last_none_step (2026-12-14)
 sensor.floorplan_garage_level:
   group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
   note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)

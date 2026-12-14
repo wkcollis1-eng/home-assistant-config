@@ -7,6 +7,10 @@
 # dashboards/views/. Pasted into the per-view YAML editor (how Bill pastes) it
 # was stored as {'0': {type: sections, ...}} and the view rendered BLANK
 # (exported lovelace.yaml, 2026-12-14). Now a mapping, like the others.
+# Rev 0.3 (2026-12-14): gas-burner markers (furnace, Navien, oven, fireplace) on
+# each appliance's model position, mmWave occupancy, the dehumidifier and the
+# Ecobee temperatures. A burner whose meter is stale shows the rose "?" - never
+# the grey "not burning" icon. Sensors: GAS BURNERS in floorplan_power.yaml.
 # -----------------------------------------------------------------------------
 # THE UNATTENDED MOMENT: the SEM goes stale at 3 a.m. while Bill is away. Then
 # every SEM zone shows the rose CROSS-HATCH (no data), never a dark "idle" room:
@@ -38,7 +42,16 @@ sections:
       **Faint grey hatch** = not metered: no meter covers that room, so it can never light.
 
 
-      Tap a room''s bulb for its watts and history.'
+      Tap a room''s bulb for its watts and history.
+
+
+      **Orange flame** = that gas appliance is burning; grey = not burning; **rose ?** = NO DATA (its meter is stale).
+      Each is read from the appliance''s own electric signature, not the gas meter. The **fireplace** has none,
+      so it is inferred from the gas meter: it lights ~15-20 min after the fire starts and clears ~20 min after
+      it goes out. The oven shows the oven only; the cooktop cannot be seen.
+
+
+      **Person** = someone detected (mmWave office, family room, upstairs hall).'
   - type: tile
     entity: sensor.floorplan_ac_level
     name: Air conditioner
@@ -108,6 +121,192 @@ sections:
         top: calc(37.4% + 4%)
         color: white
         font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_furnace_firing
+        state: 'on'
+      - entity: binary_sensor.floorplan_furnace_firing
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:fire
+        tap_action: &id002
+          action: more-info
+          entity: binary_sensor.floorplan_furnace_firing
+        style:
+          left: 15.8%
+          top: 43.4%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_furnace_firing
+        state: 'off'
+      - entity: binary_sensor.floorplan_furnace_firing
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:fire
+        tap_action: *id002
+        style:
+          left: 15.8%
+          top: 43.4%
+          --mdc-icon-size: 24px
+          color: '#9e9e9e'
+          opacity: '0.75'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_furnace_firing
+        state_not: 'on'
+      - entity: binary_sensor.floorplan_furnace_firing
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id002
+        style:
+          left: 15.8%
+          top: 43.4%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: binary_sensor.floorplan_furnace_firing
+      prefix: 'Furnace '
+      tap_action: *id002
+      style:
+        left: 15.8%
+        top: calc(43.4% + 3.5%)
+        color: white
+        font-size: 11px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_navien_firing
+        state: 'on'
+      - entity: binary_sensor.floorplan_navien_firing
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:water-boiler
+        tap_action: &id003
+          action: more-info
+          entity: binary_sensor.floorplan_navien_firing
+        style:
+          left: 12.1%
+          top: 30.5%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_navien_firing
+        state: 'off'
+      - entity: binary_sensor.floorplan_navien_firing
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:water-boiler
+        tap_action: *id003
+        style:
+          left: 12.1%
+          top: 30.5%
+          --mdc-icon-size: 24px
+          color: '#9e9e9e'
+          opacity: '0.75'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_navien_firing
+        state_not: 'on'
+      - entity: binary_sensor.floorplan_navien_firing
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id003
+        style:
+          left: 12.1%
+          top: 30.5%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: binary_sensor.floorplan_navien_firing
+      prefix: 'Navien '
+      tap_action: *id003
+      style:
+        left: 12.1%
+        top: calc(30.5% + 3.5%)
+        color: white
+        font-size: 11px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state: 'on'
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:air-humidifier
+        tap_action: &id004
+          action: more-info
+          entity: binary_sensor.dehumidifier_compressor_active
+        style:
+          left: 13.9%
+          top: 36.9%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state: 'off'
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:air-humidifier
+        tap_action: *id004
+        style:
+          left: 13.9%
+          top: 36.9%
+          --mdc-icon-size: 24px
+          color: '#9e9e9e'
+          opacity: '0.75'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state_not: 'on'
+      - entity: binary_sensor.dehumidifier_compressor_active
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id004
+        style:
+          left: 13.9%
+          top: 36.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: binary_sensor.dehumidifier_compressor_active
+      prefix: 'Dehumidifier '
+      tap_action: *id004
+      style:
+        left: 13.9%
+        top: calc(36.9% + 3.5%)
+        color: white
+        font-size: 11px
         white-space: nowrap
         text-shadow: 0 0 3px black, 0 0 3px black
 - type: grid
@@ -206,7 +405,7 @@ sections:
         pointer-events: none
     - type: state-icon
       entity: sensor.floorplan_kitchen_level
-      tap_action: &id002
+      tap_action: &id005
         action: more-info
         entity: sensor.floorplan_kitchen_power
       style:
@@ -218,7 +417,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_kitchen_power
       prefix: 'Kitchen '
-      tap_action: *id002
+      tap_action: *id005
       style:
         left: 28.6%
         top: calc(28.8% + 4%)
@@ -228,7 +427,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_dining_room_level
-      tap_action: &id003
+      tap_action: &id006
         action: more-info
         entity: sensor.floorplan_dining_room_power
       style:
@@ -240,7 +439,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_dining_room_power
       prefix: 'Dining '
-      tap_action: *id003
+      tap_action: *id006
       style:
         left: 20.3%
         top: calc(54.0% + 4%)
@@ -250,7 +449,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_living_room_level
-      tap_action: &id004
+      tap_action: &id007
         action: more-info
         entity: sensor.floorplan_living_room_power
       style:
@@ -262,7 +461,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_living_room_power
       prefix: 'Living '
-      tap_action: *id004
+      tap_action: *id007
       style:
         left: 62.9%
         top: calc(29.9% + 4%)
@@ -272,7 +471,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_garage_level
-      tap_action: &id005
+      tap_action: &id008
         action: more-info
         entity: sensor.floorplan_garage_power
       style:
@@ -284,12 +483,197 @@ sections:
     - type: state-label
       entity: sensor.floorplan_garage_power
       prefix: 'Garage '
-      tap_action: *id005
+      tap_action: *id008
       style:
         left: 66.6%
         top: calc(71.9% + 4%)
         color: white
         font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_oven_on
+        state: 'on'
+      - entity: binary_sensor.floorplan_oven_on
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:stove
+        tap_action: &id009
+          action: more-info
+          entity: binary_sensor.floorplan_oven_on
+        style:
+          left: 13.0%
+          top: 25.9%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_oven_on
+        state: 'off'
+      - entity: binary_sensor.floorplan_oven_on
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:stove
+        tap_action: *id009
+        style:
+          left: 13.0%
+          top: 25.9%
+          --mdc-icon-size: 24px
+          color: '#9e9e9e'
+          opacity: '0.75'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_oven_on
+        state_not: 'on'
+      - entity: binary_sensor.floorplan_oven_on
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id009
+        style:
+          left: 13.0%
+          top: 25.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: binary_sensor.floorplan_oven_on
+      prefix: 'Oven '
+      tap_action: *id009
+      style:
+        left: 13.0%
+        top: calc(25.9% + 3.5%)
+        color: white
+        font-size: 11px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state: 'on'
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:fireplace
+        tap_action: &id010
+          action: more-info
+          entity: binary_sensor.floorplan_fireplace_burning
+        style:
+          left: 84.0%
+          top: 29.8%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state: 'off'
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:fireplace
+        tap_action: *id010
+        style:
+          left: 84.0%
+          top: 29.8%
+          --mdc-icon-size: 24px
+          color: '#9e9e9e'
+          opacity: '0.75'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state_not: 'on'
+      - entity: binary_sensor.floorplan_fireplace_burning
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id010
+        style:
+          left: 84.0%
+          top: 29.8%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: binary_sensor.floorplan_fireplace_burning
+      prefix: 'Fireplace '
+      tap_action: *id010
+      style:
+        left: 84.0%
+        top: calc(29.8% + 3.5%)
+        color: white
+        font-size: 11px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.family_mmwave_presence
+        state: 'on'
+      - entity: binary_sensor.family_mmwave_presence
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:account
+        tap_action: &id011
+          action: more-info
+          entity: binary_sensor.family_mmwave_presence
+        style:
+          left: 71.9%
+          top: 37.9%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.family_mmwave_presence
+        state_not: 'on'
+      - entity: binary_sensor.family_mmwave_presence
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id011
+        style:
+          left: 71.9%
+          top: 37.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.family_mmwave_presence
+        state: unavailable
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id011
+        style:
+          left: 71.9%
+          top: 37.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: sensor.main_floor_current_temperature
+      prefix: 'Main-floor Ecobee '
+      tap_action:
+        action: more-info
+        entity: sensor.main_floor_current_temperature
+      style:
+        left: 50%
+        top: 4%
+        color: white
+        font-size: 14px
         white-space: nowrap
         text-shadow: 0 0 3px black, 0 0 3px black
 - type: grid
@@ -407,7 +791,7 @@ sections:
         pointer-events: none
     - type: state-icon
       entity: sensor.floorplan_laundry_level
-      tap_action: &id006
+      tap_action: &id012
         action: more-info
         entity: sensor.floorplan_laundry_power
       style:
@@ -419,7 +803,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_laundry_power
       prefix: 'Laundry '
-      tap_action: *id006
+      tap_action: *id012
       style:
         left: 57.7%
         top: calc(48.5% + 4%)
@@ -429,7 +813,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_bedroom_2_level
-      tap_action: &id007
+      tap_action: &id013
         action: more-info
         entity: sensor.floorplan_bedroom_2_power
       style:
@@ -441,7 +825,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_bedroom_2_power
       prefix: 'Bed 2 '
-      tap_action: *id007
+      tap_action: *id013
       style:
         left: 20.3%
         top: calc(56.2% + 4%)
@@ -451,7 +835,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_office_level
-      tap_action: &id008
+      tap_action: &id014
         action: more-info
         entity: sensor.floorplan_office_power
       style:
@@ -463,7 +847,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_office_power
       prefix: 'Office '
-      tap_action: *id008
+      tap_action: *id014
       style:
         left: 21.3%
         top: calc(25.9% + 4%)
@@ -473,7 +857,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_bedroom_4_level
-      tap_action: &id009
+      tap_action: &id015
         action: more-info
         entity: sensor.floorplan_bedroom_4_power
       style:
@@ -485,7 +869,7 @@ sections:
     - type: state-label
       entity: sensor.floorplan_bedroom_4_power
       prefix: 'TV room '
-      tap_action: *id009
+      tap_action: *id015
       style:
         left: 65.2%
         top: calc(26.1% + 4%)
@@ -495,7 +879,7 @@ sections:
         text-shadow: 0 0 3px black, 0 0 3px black
     - type: state-icon
       entity: sensor.floorplan_primary_bedroom_level
-      tap_action: &id010
+      tap_action: &id016
         action: more-info
         entity: sensor.floorplan_primary_bedroom_power
       style:
@@ -507,11 +891,120 @@ sections:
     - type: state-label
       entity: sensor.floorplan_primary_bedroom_power
       prefix: 'Primary '
-      tap_action: *id010
+      tap_action: *id016
       style:
         left: 60.9%
         top: calc(76.8% + 4%)
         color: white
         font-size: 13px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.mmw_office_occupied
+        state: 'on'
+      - entity: binary_sensor.office_mmwave_presence
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:account
+        tap_action: &id017
+          action: more-info
+          entity: binary_sensor.mmw_office_occupied
+        style:
+          left: 13.3%
+          top: 29.9%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.mmw_office_occupied
+        state_not: 'on'
+      - entity: binary_sensor.mmw_office_occupied
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id017
+        style:
+          left: 13.3%
+          top: 29.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.office_mmwave_presence
+        state: unavailable
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id017
+        style:
+          left: 13.3%
+          top: 29.9%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.hallway_mmwave_presence
+        state: 'on'
+      - entity: binary_sensor.hallway_mmwave_presence
+        state_not: unavailable
+      elements:
+      - type: icon
+        icon: mdi:account
+        tap_action: &id018
+          action: more-info
+          entity: binary_sensor.hallway_mmwave_presence
+        style:
+          left: 77.6%
+          top: 41.0%
+          --mdc-icon-size: 34px
+          color: '#ff7a1a'
+          filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.hallway_mmwave_presence
+        state_not: 'on'
+      - entity: binary_sensor.hallway_mmwave_presence
+        state_not: 'off'
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id018
+        style:
+          left: 77.6%
+          top: 41.0%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: conditional
+      conditions:
+      - entity: binary_sensor.hallway_mmwave_presence
+        state: unavailable
+      elements:
+      - type: icon
+        icon: mdi:help-circle-outline
+        tap_action: *id018
+        style:
+          left: 77.6%
+          top: 41.0%
+          --mdc-icon-size: 26px
+          color: '#e8a0b4'
+          filter: drop-shadow(0 0 2px black)
+    - type: state-label
+      entity: sensor.upstairs_current_temperature
+      prefix: 'Upstairs Ecobee '
+      tap_action:
+        action: more-info
+        entity: sensor.upstairs_current_temperature
+      style:
+        left: 50%
+        top: 4%
+        color: white
+        font-size: 14px
         white-space: nowrap
         text-shadow: 0 0 3px black, 0 0 3px black

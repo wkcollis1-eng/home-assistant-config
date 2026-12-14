@@ -126,6 +126,42 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.14] - 2026-12-14
 
+### Floor-plan view Rev 0.3: gas burners, occupancy, dehumidifier, Ecobee temps (NOT live until pasted + template reload)
+
+- New in `packages/floorplan_power.yaml` (GAS BURNERS): `binary_sensor.floorplan_furnace_firing`
+  (`furnace_blower_running` on AND `ac_compressor_running` off; heat 569-602 W, fan-only
+  126-134 W [M]), `floorplan_navien_firing` (Kasa HWH plug > 20 W; 20-70 W burned
+  29.9 ft3/h, 12-20 W 0.76 ft3/h [M, Sept]), `floorplan_oven_on` (SEM Counter 1 > 300 W;
+  oven 350-700 W [M]), `floorplan_fireplace_burning` (>= 3 gas-meter steps that no
+  electric load explains, joined within 20 min). The counter is a trigger entity
+  `sensor.floorplan_fireplace_gas_run` on `sensor.gas_meter_volume` + a 1-min tick.
+  Each is unavailable (view draws rose "?", never grey "off") when its meter is stale.
+- KNOWN COPY (R10): the 20 W and 300 W thresholds repeat `navien_xcheck.py --fire-w /
+  --oven-w`; noted at both the package and entity_notes.
+- Limits: the cooktop has no electric signature, so it is not shown. Island-outlet loads over 300 W
+  read as the oven. The fireplace lights ~13-20 min late [D: 3 steps x 6.47 min, sd 0.68,
+  n=20] and clears 20 min after the last step. It misses a burn while the furnace or Navien
+  fires within 300 s of each step, and a furnace call > 20 min breaks the run. The rule has
+  NOT been replayed on the October burns.
+- View (generator `floorplan_view.py` Rev 0.3): markers placed by projecting each
+  appliance's SH3D model position through the render camera; positions checked on a
+  composite of the base renders (office occupancy icon moved inside the room). mmWave
+  person markers: office (P24-filtered `mmw_office_occupied`), family, upstairs hall.
+  The dehumidifier is a chip below the basement plan, because it is not in the model and its location is
+  Bill's to say. Ecobee labels on the 1st and 2nd floors; the basement has no Ecobee.
+- Tests: 33 template checks against live `/api/template`, 0 failed [M]; each fault
+  fired and each clean case was silent (availability, thresholds, settle, join/reset,
+  attribute keep). Edits insert-only: 0 lines removed from the package or the notes.
+- Gate: PASS (parse-clean); audit 0 FAIL 1 WARN 3 INFO, the WARN `dashboard-not-pasted`
+  (clears on paste + export); 2c 0 WARN; check_config valid, warnings null.
+- Live: Bill reloaded templates and pasted Rev 0.3 the same day. Export: the live view
+  parses identical to the source except for HA's own empty `cards: []`. The five entities
+  read off/off/off/off/0, consistent with their sources (blower off, Navien plug 8.4 W,
+  Counter 1 0 W) [M, one read, 2026-12-14 ~15:55].
+- Dehumidifier: Bill, 2026-12-14, it is between the furnace and the Navien. The chip is replaced by
+  a marker at the midpoint of those two model pieces (open question answered). This needs
+  a RE-PASTE of the view (8 lines differ: the marker position).
+
 ### Floor-plan power view: blank after paste (my error, R13); Bedroom 4 on ch4
 
 - **Blank view, my error:** Rev 0.1 of `dashboards/views/view-floorplan-power.yaml`

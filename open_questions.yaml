@@ -4525,3 +4525,15 @@
     Bill, 2026-12-14: yes - "bedroom/office includes bedroom 4 the tv room".
     Bedroom 4's zone is now ch4, shared with the office; the two Kasa plugs
     are on ch4 and are no longer summed in.
+- asked: 2026-12-14
+  question: >-
+    Where in the basement does the dehumidifier (Aprilaire E080) stand - which
+    wall or corner, near the furnace/Navien or elsewhere? It is not in the
+    SH3D model.
+  blocks: >-
+    A dehumidifier marker ON the basement plan of the floor-plan view; until
+    answered it is a chip below the plan (floorplan_view.py DEHUMIDIFIER).
+  answered: >-
+    Bill, 2026-12-14: "between the furnace and the navien". The marker now sits
+    at the midpoint of the two model pieces (13.9%, 36.9% of the basement
+    render); still not a piece in the SH3D model.

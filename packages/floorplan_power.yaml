@@ -72,6 +72,10 @@ template:
         ac: 5
       fp_low_w: 150     # excess below this = low
       fp_high_w: 600    # excess at or above this = high
+      # gas burners (2026-12-14) - see GAS BURNERS below for each source
+      fp_navien_fire_w: 20   # Kasa plug W above which the Navien fires [M]
+      fp_oven_w: 300         # range CT W above which the oven burns [M]
+      fp_fireplace_run: 3    # unattributed gas steps that make a burn [M]
     binary_sensor:
       # Panel 19 (basement lights) has no meter. Witness: the basement TH node
       # wakes its display at >= 15 lx (Bill, 2026-12-14: "when the panel is on
@@ -87,6 +91,71 @@ template:
         delay_off:
           seconds: 10
         icon: "{{ 'mdi:lightbulb-on' if is_state('binary_sensor.basement_th_node_basement_display_on', 'on') else 'mdi:lightbulb-outline' }}"
+
+      # ---- GAS BURNERS: which gas appliance is burning (2026-12-14) --------
+      # The gas meter is ONE whole-house total in +2 ft3 steps, decoded every
+      # ~31 s median [M, sensor.gas_meter_volume, n=305, 2026-10-23], so it
+      # cannot say WHICH appliance burns. Each burner is read from its own
+      # electric signature instead: the same loads and thresholds that
+      # scripts/navien_xcheck.py uses to split the meter (its docstring).
+      # Unattended moment: a stale SEM or SDR at 3 a.m. Every burner then reads
+      # UNAVAILABLE (the view draws no-data), never "not burning".
+      # KNOWN COPY (R10): fp_navien_fire_w and fp_oven_w repeat navien_xcheck.py's
+      # --fire-w / --oven-w defaults; change both together.
+      - name: "Floorplan Furnace Firing"
+        unique_id: floorplan_furnace_firing
+        device_class: running
+        # Heat cycles 569-602 W, fan-only 126-134 W [M, navien_xcheck.py]. The
+        # line between them is input_number.furnace_power_threshold, applied by
+        # binary_sensor.furnace_blower_running (packages/spc.yaml) - read, not
+        # copied. Cooling runs the blower above it too, hence compressor off.
+        # Lags the flame by the blower's on/off delays (heat-speed blower only).
+        availability: >-
+          {{ is_number(states('sensor.sem_furnace_power')) and is_number(states('sensor.sem_ac_power'))
+             and is_state('binary_sensor.watchdog_sem_stale', 'off') }}
+        state: >-
+          {{ is_state('binary_sensor.furnace_blower_running', 'on')
+             and is_state('binary_sensor.ac_compressor_running', 'off') }}
+      - name: "Floorplan Navien Firing"
+        unique_id: floorplan_navien_firing
+        device_class: running
+        # Kasa plug on the Navien: 20-70 W burned 29.9 ft3/h, 12-20 W 0.76 ft3/h
+        # [M, September 2026, navien_xcheck.py --fire-w]. Above 70 W
+        # (input_number.hwh_recirc_power_threshold) the recirc pump runs as well;
+        # navien_xcheck counts that as Navien too, and so does this.
+        availability: "{{ is_number(states('sensor.hwh_current_consumption')) }}"
+        state: "{{ states('sensor.hwh_current_consumption') | float(0) > fp_navien_fire_w }}"
+      - name: "Floorplan Oven On"
+        unique_id: floorplan_oven_on
+        device_class: running
+        # The range is on the SEM Island/Range/Hood CT (Bill, 2026-10-02). Oven
+        # sessions read 350-700 W [M, September 2026: the glow-bar igniter, which
+        # draws while the oven burner is lit]; 300 W = navien_xcheck.py --oven-w.
+        # NOT seen: the cooktop (spark igniters draw only while clicking).
+        # FALSE ON: anything over 300 W on the island outlets (that CT is shared).
+        availability: >-
+          {{ is_number(states('sensor.sem_counter_1_power'))
+             and is_state('binary_sensor.watchdog_sem_stale', 'off') }}
+        state: "{{ states('sensor.sem_counter_1_power') | float(0) > fp_oven_w }}"
+      - name: "Floorplan Fireplace Burning"
+        unique_id: floorplan_fireplace_burning
+        device_class: running
+        # The fireplace has no signal of its own: its blower (~34 W, Family Room
+        # CT) cannot be told from that circuit's other 22-90 W steps [M,
+        # CHANGELOG, October navien_xcheck cross-check]. So, as there: a burn is
+        # a run of >= 3 gas steps with no other burner on, steps <= 20 min apart
+        # (sensor.floorplan_fireplace_gas_run below). 3 runs found that way in
+        # October matched the blower edges; the clocked burn within 10 s [M].
+        # LAG: one step per 6.47 min at 18.5 ft3/h [M, n=20], so it lights
+        # ~13-20 min after ignition and clears 20 min after the last step.
+        # MISSED: a furnace or Navien cycle claims the steps it overlaps; a
+        # furnace call lasting > 20 min mid-burn ends the run early.
+        availability: >-
+          {{ is_state('binary_sensor.gas_meter_stale', 'off')
+             and is_state('binary_sensor.watchdog_sem_stale', 'off')
+             and has_value('binary_sensor.floorplan_navien_firing')
+             and is_number(states('sensor.floorplan_fireplace_gas_run')) }}
+        state: "{{ states('sensor.floorplan_fireplace_gas_run') | int(0) >= fp_fireplace_run }}"
     sensor:
       # ---- zone power: sum of the zone's members, W -----------------------
       # Unavailable if ANY member is non-numeric or (SEM zones) the SEM is
@@ -299,3 +368,49 @@ template:
         availability: *fp_level_ok
         state: *fp_level
         icon: *fp_level_icon
+
+  # ---- FIREPLACE GAS RUN: the live form of navien_xcheck's 'none' class ----
+  # State = gas steps in the current run that no other burner can claim; 0
+  # once 20 min pass without one. binary_sensor.floorplan_fireplace_burning
+  # reads it. Run state lives in this entity (its own state + last_none_step),
+  # which a trigger-based template restores across a restart (trigger_entity.py
+  # async_added_to_hass, HA 2026.12.2). `this` exists in the entity templates
+  # but NOT in the block variables below (same file, _process_data), so the
+  # run arithmetic sits in the state template.
+  # A step counts when the three burner sensors are all 'off' and have been
+  # for fp_settle_s: navien_xcheck's settle 90 s [I] + the longest decode gap
+  # 152 s [M, n=305] = 242 s [D], rounded up to 300. A burner that is
+  # unavailable is not 'off', so its steps never count (no false fireplace).
+  - trigger:
+      - platform: state
+        entity_id: sensor.gas_meter_volume
+      - platform: time_pattern
+        minutes: "/1"
+    variables:
+      fp_join_s: 1200      # steps further apart than this start a new run [M, navien_xcheck 20 min]
+      fp_settle_s: 300
+      fp_none_step: >-
+        {%- set ns = namespace(quiet=true) -%}
+        {%- for e in ['binary_sensor.floorplan_furnace_firing', 'binary_sensor.floorplan_navien_firing',
+                      'binary_sensor.floorplan_oven_on'] -%}
+          {%- if not is_state(e, 'off') or (now() - states[e].last_changed).total_seconds() < fp_settle_s -%}
+            {%- set ns.quiet = false -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ trigger.platform == 'state'
+           and trigger.from_state is not none and trigger.to_state is not none
+           and is_number(trigger.from_state.state) and is_number(trigger.to_state.state)
+           and trigger.to_state.state | float(0) > trigger.from_state.state | float(0)
+           and ns.quiet }}
+    sensor:
+      - name: "Floorplan Fireplace Gas Run"
+        unique_id: floorplan_fireplace_gas_run
+        state: >-
+          {% set last = this.attributes.get('last_none_step') %}
+          {% set t = as_datetime(last) if last else none %}
+          {% set joined = t is not none and (now() - t).total_seconds() <= fp_join_s %}
+          {% set prev = this.state | int(0) if joined else 0 %}
+          {{ prev + 1 if fp_none_step else prev }}
+        attributes:
+          last_none_step: >-
+            {{ now().isoformat() if fp_none_step else this.attributes.get('last_none_step') }}
