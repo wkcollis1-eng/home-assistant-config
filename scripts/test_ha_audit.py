@@ -655,6 +655,23 @@ def f_dashboard_bare_boolean(root):
     )
 
 
+def f_chart_window_exceeds_recorder(root):
+    """A history-graph asking for 30 days of recorder states kept for 14.
+
+    Added 2026-12-14: the rule had no fixture, so it had never been proven to
+    fire. The statistics-graph exemption is proven by direction 2 - the clean
+    tree's dashboards/views/water.yaml asks for 365d on a statistics-graph.
+    """
+    _write(
+        root,
+        "dashboards/cards/audit_test_chart_window.yaml",
+        "type: history-graph\n"
+        "hours_to_show: 720\n"
+        "entities:\n"
+        "  - entity: sensor.water_meter_volume\n",
+    )
+
+
 def f_dashboard_boolean_key(root):
     """A live dashboard storing an annotation under `true` - the damage itself.
 
@@ -953,6 +970,7 @@ FAULTS = [
     ("dashboard-not-pasted", f_dashboard_not_pasted),
     ("dashboard-bare-boolean", f_dashboard_bare_boolean),
     ("dashboard-boolean-key", f_dashboard_boolean_key),
+    ("chart-window-exceeds-recorder", f_chart_window_exceeds_recorder),
     ("unparseable-yaml", f_unparseable_yaml),
     ("duplicate-automation-id", f_duplicate_automation_id),
     ("duplicate-pipeline-key", f_duplicate_pipeline_key),

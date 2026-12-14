@@ -1222,7 +1222,9 @@ def rule_chart_window_vs_recorder():
 
     Unless the card sets `statistics: true` it reads recorder states, which are
     purged. energy-month-30d.yaml asks for 30d against purge_keep_days: 14, so
-    over half of it has never had data to draw.
+    over half of it has never had data to draw. The same applies to any card's
+    days_to_show / hours_to_show, except statistics-graph, which reads only
+    long-term statistics.
     """
     keep = None
     for rel in ("configuration.yaml",):
@@ -1298,24 +1300,55 @@ def rule_chart_window_vs_recorder():
                 % (rel, title, m.group(1), keep, int(m.group(1)) - keep),
             )
 
+    # 2026-12-14, FALSE POSITIVE FIXED HERE. Until today this half was a
+    # whole-FILE regex on `days_to_show:` / `hours_to_show:` - the same shape as
+    # defect 2 above - so it could not tell which card asked. It flagged the
+    # new Water view's statistics-graph cards (30d, 365d) although that card
+    # reads long-term statistics (recorder/statistics_during_period), which
+    # purge_keep_days does not purge: daily LTS for sensor.water_meter_volume
+    # came back for 45 days, 2026-10-31..12-14, against keep 14 [M, websocket,
+    # 2026-12-14]. A WARN on a chart that draws is the false alarm R7 names.
+    # Now parsed and scoped per card; statistics-graph is the one exemption.
+    # The rule had no fixture in test_ha_audit.py until the same day.
+    def _windowed(node, out):
+        """Every dict anywhere in a dashboard config that sets a window."""
+        if isinstance(node, dict):
+            if "days_to_show" in node or "hours_to_show" in node:
+                out.append(node)
+            for v in node.values():
+                _windowed(v, out)
+        elif isinstance(node, list):
+            for v in node:
+                _windowed(v, out)
+        return out
+
+    def _num(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
     for rel in _dashboard_files():
-        src = text(rel)
-        if not src:
+        cfg = load(rel)
+        if not cfg:
             continue
-        for m in re.finditer(r"^\s*days_to_show:\s*(\d+)\s*$", src, re.M):
-            if int(m.group(1)) > keep:
+        for card in _windowed(cfg, []):
+            if card.get("type") == "statistics-graph":
+                continue
+            days = _num(card.get("days_to_show"))
+            if days is not None and days > keep:
                 warn(
                     "chart-window-exceeds-recorder",
-                    "%s asks for %sd but recorder purge_keep_days is %s - the "
-                    "extra %dd can only ever be blank"
-                    % (rel, m.group(1), keep, int(m.group(1)) - keep),
+                    "%s: %s card asks for %gd but recorder purge_keep_days is "
+                    "%s - the extra %gd can only ever be blank"
+                    % (rel, card.get("type", "?"), days, keep, days - keep),
                 )
-        for m in re.finditer(r"^\s*hours_to_show:\s*(\d+)\s*$", src, re.M):
-            if int(m.group(1)) > keep * 24:
+            hours = _num(card.get("hours_to_show"))
+            if hours is not None and hours > keep * 24:
                 warn(
                     "chart-window-exceeds-recorder",
-                    "%s asks for %sh but recorder keeps %dh"
-                    % (rel, m.group(1), keep * 24),
+                    "%s: %s card asks for %gh but recorder keeps %dh"
+                    % (rel, card.get("type", "?"), hours, keep * 24),
                 )
 
 
