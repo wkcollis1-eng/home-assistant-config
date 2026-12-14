@@ -78,6 +78,9 @@ binary_sensor.dehumidifier_spc_capture_stale:
 binary_sensor.dehumidifier_watts_out_of_control:
   group: SPC — DEHUMIDIFIER (packages/spc.yaml)
   note: ''
+binary_sensor.floorplan_basement_lights:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: basement TH node display_on, delay_off 10 s; witness for unmetered panel 19 (Bill); daylight can trip it (2026-12-14)
 binary_sensor.fridge_compressor_running:
   group: SPC — FRIDGE (packages/spc.yaml)
   note: ''
@@ -782,6 +785,72 @@ sensor.family_room_peak_watts:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
   note: replaced Counter 2 (coffee maker) 2026-09-11; source is the SEM Family
     Room CT channel, per Bill (corrected from a single Kasa plug same day)
+sensor.floorplan_ac_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_ac_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM AC; drawn as a tile, not a room; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_basement_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_basement_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM furnace + Kasa HWH + Kasa dehumidifier; lights witness lifts idle to low; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_bedroom_2_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_bedroom_2_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM laundry & bedroom circuit (shared with laundry); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_bedroom_4_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_bedroom_4_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM ch4 Bedroom/office, shared with the office (Bill 2026-12-14; was Kasa TV Room + UPS Outlet plugs); unavailable if ch4 is, or SEM stale (2026-12-14)
+sensor.floorplan_dining_room_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_dining_room_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM dining/kitchen lights (shared with kitchen); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_garage_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_garage_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM garage circuit; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_kitchen_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_kitchen_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM counters 1+2, microwave, fridge, DW/disposal, dining/kitchen lights; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_laundry_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_laundry_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM washer + dryer + laundry & bedroom circuit; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_living_room_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_living_room_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM family room circuit (= model Living room); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_office_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_office_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM bedroom/office circuit (model Bedroom 3); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_primary_bedroom_level:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_primary_bedroom_power:
+  group: FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+  note: zone W = SEM master suite (bedroom + WICs); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
 sensor.fridge_peak_watts:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
   note: inrush 18-21x running [D, 2277.4/111.9 = 20.4 on the one start recorded; the 18 is not traced], caught by luck

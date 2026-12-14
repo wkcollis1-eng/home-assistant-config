@@ -4488,3 +4488,40 @@
     cost per house. It does not vary with water use, so the cards'
     $12.70/kgal marginal cost stands and nothing is unblocked; adding
     sewer as a fixed cost would need the amount, which has not been given.
+- asked: 2026-12-14
+  question: >-
+    Room map for the floor-plan power view, against the model's room names:
+    (1) which room(s) does "Bedroom/office" (panel 20, SEM ch4) feed - Bedroom
+    2, 3 or 4, and is the office that bedroom or a separate room? (2) which
+    bedroom shares "Laundry rm & Bedroom" (panel 10, ch1)? (3) does "Master
+    suite" (panel 12, ch2) include His/Her WIC, or the Primary bedroom only?
+    (4) are the washer and dryer in the 2nd-floor Laundry the model shows?
+    (5) is anything on panel 7 besides the Navien controller and the
+    dehumidifier outlet? (6) which rooms hold the TV Room and Computer Outlet
+    plugs? (7) is the furnace air handler in the basement?
+  blocks: >-
+    The zone masks and zone template sensors of the floor-plan power view
+    (House_A101_preview.sh3d rooms -> SEM circuits). Bill, 2026-12-14, gave the
+    panel directory and "family room is living room"; Other is excluded by his
+    decision.
+  answered: >-
+    Bill, 2026-12-14: (1) Bedroom 3 is the office (computer outlet, office
+    lamp); Bedroom 4 is the TV room. (2) Bedroom 2 is on Laundry & Bedroom.
+    (3) the WICs are part of the Primary bedroom. (4) washer and dryer are in
+    the 2nd-floor Laundry. (5) panel 7 ALSO feeds the condensate pump, so the
+    two Kasa plugs do NOT meter the whole circuit. (6) TV Room plug is in
+    Bedroom 4, which also holds the UPS Outlet Kasa plug; Computer Outlet is
+    in Bedroom 3. (7) the furnace air handler is in the basement. Not
+    answered: which circuit feeds Bedroom 4 - re-asked as its own entry.
+- asked: 2026-12-14
+  question: >-
+    Does the "Bedroom/office" circuit (panel 20, SEM ch4) feed Bedroom 4 (the
+    TV room) as well as Bedroom 3 (the office), or is Bedroom 4 on another
+    circuit?
+  blocks: >-
+    Bedroom 4's zone in the floor-plan power view: lit by circuit ch4 (shared
+    with the office), or only by its own TV Room + UPS Outlet plugs.
+  answered: >-
+    Bill, 2026-12-14: yes - "bedroom/office includes bedroom 4 the tv room".
+    Bedroom 4's zone is now ch4, shared with the office; the two Kasa plugs
+    are on ch4 and are no longer summed in.

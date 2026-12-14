@@ -1,0 +1,301 @@
+# ===============================================================
+# FLOOR-PLAN POWER VIEW — which rooms are drawing power, per zone
+# ===============================================================
+# Added 2026-12-14. Feeds the "Floor plan" dashboard view
+# (dashboards/views/view-floorplan-power.yaml), which stacks per-zone glow
+# overlays on renders of the Sweet Home 3D model. The images and the tool that
+# cuts them live OUTSIDE this repo (House Model\build\floorplan_masks.py) and
+# are served from www/floorplan/, which is gitignored: the renders show the
+# house layout and this repo is public.
+#
+# UNATTENDED MOMENT: the SEM goes stale at 3 a.m. while Bill is away. Working
+# means every SEM zone shows NO DATA (its _power goes unavailable, so its
+# _level does too, and the view draws the no-data cross-hatch) - never "idle",
+# which would read as "nothing is drawing power", a false all-clear.
+#
+# ZONE -> CIRCUIT MAP (Bill, 2026-12-14; panel directory + open_questions.yaml):
+#   kitchen         SEM ch6 Counter #1, ch7 Counter #2, ch10 Microwave, ch9 Fridge,
+#                   ch8 Dishwasher/Disp, ch0 Dining/Kitchen lights
+#   dining_room     ch0 Dining/Kitchen lights (shared with kitchen). Panel 14
+#                   "Dining room" is NOT metered, so outlets there are invisible.
+#   living_room     ch3 Family room (Bill: the model's Living room IS the family room)
+#   garage          ch12 Garage (panel 17). Panel 8 Bath & Garage lights not metered.
+#   laundry         ch5 Washer, ch14+15 Dryer, ch1 Laundry & Bedroom
+#   bedroom_2       ch1 Laundry & Bedroom (shared with laundry)
+#   office          ch4 Bedroom/office (model Bedroom 3)
+#   bedroom_4       ch4 Bedroom/office (shared with office; model Bedroom 4 = TV room).
+#                   ANSWERED (Bill, 2026-12-14): ch4 feeds Bedroom 4 as well as the
+#                   office. Before the answer this zone was the Kasa TV Room + UPS
+#                   Outlet plugs only; those plugs sit ON ch4, so they are dropped
+#                   as members - summing them with ch4 would count their W twice.
+#   primary_bedroom ch2 Master suite (bedroom + both WICs)
+#   basement        ch13 Furnace (air handler is in the basement) + Kasa HWH +
+#                   Kasa Dehumidifier (panel 7 ALSO feeds the condensate pump,
+#                   unmetered) + the basement-lights witness below (panel 19 is
+#                   not metered)
+#   ac              ch11 AC (outdoor; drawn as a badge, not a room)
+# Excluded: "Other" (SEM residual, a mix of circuits - Bill), and every circuit
+# with no meter: panels 5, 8, 11, 13, 14, 15, 16, 19 (bar, baths, dining outlets,
+# basement outlets and lights). Those rooms are drawn "not metered", never dark.
+# A plug on a metered circuit (Living Rm TV, Computer Outlet...) is a SUBSET of
+# that circuit and is not added: it would count the same watts twice.
+#
+# LEVELS: excess = zone W - idle floor; idle <= 0 < low < 150 <= medium < 600 <= high.
+# The floors are MEASURED: each sits just above the zone's own standing draw
+# [M, SEM + Kasa via Influx, 1-min last()-carried, 2026-06-27..2026-12-14,
+# summer n=137,280 min, winter n=107,736 min per zone; percentiles in
+# CHANGELOG 2026.12.14]. e.g. kitchen 140 W sits above the fridge's cycling
+# (kitchen P75 132 W summer, 111 W winter), so the fridge alone reads idle.
+# The 150 / 600 W band widths are a DESIGN CHOICE, not a measurement: roughly
+# "a few lights or a TV" / "an appliance" / "a heater, oven or dryer".
+# Change any number in the `variables:` block below; nothing else repeats them.
+#
+# Limits: the floors are from one summer and one winter; AC max seen 5,926 W,
+# P99 2,684 W [M, summer]; the dehumidifier sits at ~575 W when running [M,
+# P90 573 / P99 597 W, n=175,680 min], so the basement reads MEDIUM while it
+# runs, not high. One-minute means hide motor-start surges.
+
+template:
+  - variables:
+      # idle floor per zone, W - see header for the source of each
+      fp_floor_w:
+        kitchen: 140
+        dining_room: 5
+        living_room: 25
+        garage: 5
+        laundry: 25
+        bedroom_2: 10
+        office: 50
+        bedroom_4: 50     # = office: same circuit ch4 (was 40, Kasa-plug P95 38.5, before 2026-12-14 answer)
+        primary_bedroom: 15
+        basement: 45
+        ac: 5
+      fp_low_w: 150     # excess below this = low
+      fp_high_w: 600    # excess at or above this = high
+    binary_sensor:
+      # Panel 19 (basement lights) has no meter. Witness: the basement TH node
+      # wakes its display at >= 15 lx (Bill, 2026-12-14: "when the panel is on
+      # the basement lights are on"). Lights-on daily max 28-38 lx [M, Influx lx,
+      # 30 d to 2026-12-14]. It lags lights-off by the display blank delay
+      # (2 min) and its 30-min max-on probe blanks ~2 s, which delay_off bridges.
+      # Daylight through the basement windows can also cross 15 lx: if the
+      # basement glows on sunny afternoons with the lights off, that is why.
+      - name: "Floorplan Basement Lights"
+        unique_id: floorplan_basement_lights
+        availability: "{{ states('binary_sensor.basement_th_node_basement_display_on') in ['on', 'off'] }}"
+        state: "{{ is_state('binary_sensor.basement_th_node_basement_display_on', 'on') }}"
+        delay_off:
+          seconds: 10
+        icon: "{{ 'mdi:lightbulb-on' if is_state('binary_sensor.basement_th_node_basement_display_on', 'on') else 'mdi:lightbulb-outline' }}"
+    sensor:
+      # ---- zone power: sum of the zone's members, W -----------------------
+      # Unavailable if ANY member is non-numeric or (SEM zones) the SEM is
+      # stale: a partial sum would under-read and paint the zone too dark.
+      # Whole watts and no state_class: this is a view helper, and every
+      # member is already recorded and exported at full resolution.
+      # expand() de-duplicates: a member listed twice counts ONCE (found by the
+      # template test, 2026-12-14). No zone lists one twice; keep it that way.
+      - name: "Floorplan Kitchen Power"
+        unique_id: floorplan_kitchen_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_counter_1_power
+            - sensor.sem_counter_2_power
+            - sensor.sem_microwave_power
+            - sensor.sem_fridge_power
+            - sensor.sem_dishwasher_disposal_power
+            - sensor.sem_dining_kitchen_lights_power
+        device_class: power
+        unit_of_measurement: W
+        availability: &fp_sum_ok >-
+          {{ expand(members) | map(attribute='state') | select('is_number') | list | count == members | count
+             and (not sem or is_state('binary_sensor.watchdog_sem_stale', 'off')) }}
+        state: &fp_sum >-
+          {{ expand(members) | map(attribute='state') | map('float', 0) | sum | round(0) | int(0) }}
+      - name: "Floorplan Dining Room Power"
+        unique_id: floorplan_dining_room_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_dining_kitchen_lights_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Living Room Power"
+        unique_id: floorplan_living_room_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_family_room_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Garage Power"
+        unique_id: floorplan_garage_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_garage_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Laundry Power"
+        unique_id: floorplan_laundry_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_washer_power
+            - sensor.sem_dryer_power
+            - sensor.sem_laundry_bedroom_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Bedroom 2 Power"
+        unique_id: floorplan_bedroom_2_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_laundry_bedroom_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Office Power"
+        unique_id: floorplan_office_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_bedroom_office_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Bedroom 4 Power"
+        unique_id: floorplan_bedroom_4_power
+        variables:
+          sem: true      # ch4, shared with office (Bill 2026-12-14; was Kasa plugs only, sem: false)
+          members:
+            - sensor.sem_bedroom_office_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Primary Bedroom Power"
+        unique_id: floorplan_primary_bedroom_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_master_suite_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan Basement Power"
+        unique_id: floorplan_basement_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_furnace_power
+            - sensor.hwh_current_consumption
+            - sensor.dehumidifier_current_consumption
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+      - name: "Floorplan AC Power"
+        unique_id: floorplan_ac_power
+        variables:
+          sem: true
+          members:
+            - sensor.sem_ac_power
+        device_class: power
+        unit_of_measurement: W
+        availability: *fp_sum_ok
+        state: *fp_sum
+
+      # ---- zone level: idle / low / medium / high ---------------------------
+      # Unavailable whenever its _power is: the view draws that as NO DATA.
+      # `lit` (basement only) raises idle to low while the lights witness is on;
+      # an unavailable witness is ignored rather than blanking the zone.
+      - name: "Floorplan Kitchen Level"
+        unique_id: floorplan_kitchen_level
+        variables:
+          zone: kitchen
+          src: sensor.floorplan_kitchen_power
+          lit: ""
+        availability: &fp_level_ok "{{ has_value(src) }}"
+        state: &fp_level >-
+          {% set x = states(src) | float(0) - fp_floor_w[zone] %}
+          {% set band = 'idle' if x <= 0 else 'low' if x < fp_low_w else 'medium' if x < fp_high_w else 'high' %}
+          {{ 'low' if band == 'idle' and lit != '' and is_state(lit, 'on') else band }}
+        icon: &fp_level_icon >-
+          {% set x = states(src) | float(0) - fp_floor_w[zone] %}
+          {% set on = lit != '' and is_state(lit, 'on') %}
+          {{ 'mdi:lightbulb-outline' if x <= 0 and not on
+             else 'mdi:lightbulb-on-30' if x < fp_low_w
+             else 'mdi:lightbulb-on-70' if x < fp_high_w else 'mdi:lightbulb-on' }}
+      - name: "Floorplan Dining Room Level"
+        unique_id: floorplan_dining_room_level
+        variables: {zone: dining_room, src: sensor.floorplan_dining_room_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Living Room Level"
+        unique_id: floorplan_living_room_level
+        variables: {zone: living_room, src: sensor.floorplan_living_room_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Garage Level"
+        unique_id: floorplan_garage_level
+        variables: {zone: garage, src: sensor.floorplan_garage_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Laundry Level"
+        unique_id: floorplan_laundry_level
+        variables: {zone: laundry, src: sensor.floorplan_laundry_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Bedroom 2 Level"
+        unique_id: floorplan_bedroom_2_level
+        variables: {zone: bedroom_2, src: sensor.floorplan_bedroom_2_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Office Level"
+        unique_id: floorplan_office_level
+        variables: {zone: office, src: sensor.floorplan_office_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Bedroom 4 Level"
+        unique_id: floorplan_bedroom_4_level
+        variables: {zone: bedroom_4, src: sensor.floorplan_bedroom_4_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Primary Bedroom Level"
+        unique_id: floorplan_primary_bedroom_level
+        variables: {zone: primary_bedroom, src: sensor.floorplan_primary_bedroom_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan Basement Level"
+        unique_id: floorplan_basement_level
+        variables: {zone: basement, src: sensor.floorplan_basement_power, lit: binary_sensor.floorplan_basement_lights}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon
+      - name: "Floorplan AC Level"
+        unique_id: floorplan_ac_level
+        variables: {zone: ac, src: sensor.floorplan_ac_power, lit: ""}
+        availability: *fp_level_ok
+        state: *fp_level
+        icon: *fp_level_icon

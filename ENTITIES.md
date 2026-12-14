@@ -189,6 +189,34 @@ sensor.hvac_filter_blower_runtime_today   history_stats of hvac_filter_blower_ru
 sensor.hvac_filter_hours_remaining
 ```
 
+## FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)
+
+```
+binary_sensor.floorplan_basement_lights  basement TH node display_on, delay_off 10 s; witness for unmetered panel 19 (Bill); daylight can trip it (2026-12-14)
+sensor.floorplan_ac_level                idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_ac_power                zone W = SEM AC; drawn as a tile, not a room; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_basement_level          idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_basement_power          zone W = SEM furnace + Kasa HWH + Kasa dehumidifier; lights witness lifts idle to low; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_bedroom_2_level         idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_bedroom_2_power         zone W = SEM laundry & bedroom circuit (shared with laundry); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_bedroom_4_level         idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_bedroom_4_power         zone W = SEM ch4 Bedroom/office, shared with the office (Bill 2026-12-14; was Kasa TV Room + UPS Outlet plugs); unavailable if ch4 is, or SEM stale (2026-12-14)
+sensor.floorplan_dining_room_level       idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_dining_room_power       zone W = SEM dining/kitchen lights (shared with kitchen); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_garage_level            idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_garage_power            zone W = SEM garage circuit; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_kitchen_level           idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_kitchen_power           zone W = SEM counters 1+2, microwave, fridge, DW/disposal, dining/kitchen lights; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_laundry_level           idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_laundry_power           zone W = SEM washer + dryer + laundry & bedroom circuit; unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_living_room_level       idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_living_room_power       zone W = SEM family room circuit (= model Living room); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_office_level            idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_office_power            zone W = SEM bedroom/office circuit (model Bedroom 3); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+sensor.floorplan_primary_bedroom_level   idle/low/medium/high = W over the zone's idle floor, bands 150/600 W; unavailable = view draws NO DATA (2026-12-14)
+sensor.floorplan_primary_bedroom_power   zone W = SEM master suite (bedroom + WICs); unavailable if any member is, or SEM stale (sem zones) (2026-12-14)
+```
+
 ## FURNACE CYCLE TRACKING
 
 ```
