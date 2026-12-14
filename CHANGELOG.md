@@ -183,6 +183,37 @@ question" —** the answer was one line away and settled it in one sentence.
   - SDR daily use, n=114 (08-22..12-13): mean 83.5, sd 39.9 gal/d [M]. Days of near-zero occupancy read 1.5-1.7
     gal/d [M, n=3], so there is no standing leak.
 
+### Runtime/CDD Low Alert: a winter 0 no longer reads as "below the band" (`packages/hvac_performance.yaml`)
+
+- **Bill** (2026-12-14): "Runtime/CDD Low Alert ... 0 min/CDD is below lower bound 9.9" in December; tie it to
+  outdoor temperature so it reasons before notifying.
+- **Cause.** `sensor.hvac_runtime_per_cdd_7_day` reads 0 when `sensor.cdd_rolling_7_day_auto` is 0 (no cooling
+  weather) or the AC never ran. That 0 is the "nothing to judge" sentinel: the buffer's mean, sigma and count all
+  drop it (`select('>', 0)`). `binary_sensor.hvac_runtime_per_cdd_low_alert` had no such guard. So it compared 0
+  against the band that the 4 summer slots still hold (25.0, 19.7, 42.9, 32.0 min/CDD; band 9.9-49.9 [M,
+  /api/states 2026-12-14]) and sat ON. The heating twin `hvac_runtime_per_hdd_low_alert` already has
+  `current > 0`.
+  - Observed [M]: 7-day CDD 0.0, `hvac_ac_runtime_week` 0.0. The alert went ON at the 14:38Z restart, and
+    the notification posted 2 h later (16:38Z). Its `to: "on"` trigger has no `from:`, so every restart in a
+    cooling-free week re-posted it.
+- **Change.** The state gains `val > 0`. No new threshold: the outdoor-temperature reasoning is the CDD sum
+  itself, and a week with no cooling-degree days, or no AC run, is not judged.
+- **Verified.**
+  - Old vs new template rendered through POST /api/template: live old=True, new=False.
+  - Injected cases: winter 0 → new off; 5.0 and 9.8 against 9.9 → new ON (still fires in season); 21.2,
+    count 2, band 0 and unavailable → off in both.
+  - Diff is one hunk, 1 line → 7 (comment + guard). Rebuilding the old line into the new bytes gives H:
+    exactly.
+  - Sandbox `C:\sandbox\cdd_low_1214` first, then H:.
+- **Gates (H:).**
+  - gate.py: 1 SYNTAX PASS (parse-clean); 2 SEMANTIC 0 FAIL, 0 WARN, 3 INFO across 18 pipelines.
+  - 1b: gen_reference.py, where PACKAGES.md line count 5866 → 5872 is the only change.
+  - 2c check_provenance: 0 WARN.
+  - 3 check_config: `{"result":"valid","errors":null,"warnings":null}` → PASS (HA-certified).
+- **Left open.**
+  - Shoulder season: a week with a few CDD and a short AC run can still give a small positive ratio against the
+    summer band. No CDD floor was added, because any floor would be an invented number until it is measured.
+
 ## [2026.12.13] - 2026-12-13
 
 ### Context hygiene and token efficiency, 4 weeks 2026-11-15..12-13: rescore, tier C row scored (no HA config change)

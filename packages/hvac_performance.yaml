@@ -1331,7 +1331,13 @@ template:
             {% set val = raw | float(0) %}
             {% set lower = states('sensor.hvac_runtime_per_cdd_lower_bound') | float(0) %}
             {% set count = states('sensor.hvac_runtime_per_cdd_data_count') | int(0) %}
-            {{ val < lower and lower > 0 and count >= 3 }}
+            {# 2026-12-14 (Bill): val > 0 added. hvac_runtime_per_cdd_7_day reads 0
+               when the 7-day CDD sum is 0 (no cooling weather) or the AC never ran:
+               "nothing to judge", the same 0 the buffer's mean/sigma/count already
+               exclude (select('>', 0)). Without it this held ON all winter against
+               the summer band (0 < 9.9) and re-belled on every restart. Mirrors
+               hvac_runtime_per_hdd_low_alert's current > 0. #}
+            {{ val > 0 and val < lower and lower > 0 and count >= 3 }}
           {% endif %}
 
       # ===============================================================
