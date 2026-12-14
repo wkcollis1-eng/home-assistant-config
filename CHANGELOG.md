@@ -260,6 +260,24 @@ question" —** the answer was one line away and settled it in one sentence.
     `✗` for anything not `ok`, so `idle` shows `✗` under a green status. Bill asked for the fix the same day; see
     the next entry.
 
+### HVAC Diagnostic Analysis card: AC MPC shows `⚪ idle`, not `✗`, under a green status (`dashboards/cards/diagnostics/hvac-diagnostic-analysis.yaml`; not live until pasted)
+
+- **Bill** (2026-12-14): "fix HVAC Diagnostic Analysis card, AC MPC shows ✗ for idle under a green status".
+- **Change.** The Data Pipeline row now renders `'✓' if ampc_ok == 'ok' else ('⚪ idle' if ampc_ok == 'idle'
+  else '✗')`. That reuses the neutral ⚪ the card already gives the furnace "did not run" case. `stale` is still
+  `✗`. A dated header comment records it.
+- **Base.** Before the edit the snippet's `content` was identical to the one live copy (main dashboard, view 7
+  `hvac-diagnostics`, section 1, card 4 in the `dashboards/lovelace/lovelace.yaml` mirror) [M, YAML parse].
+- **Verified.**
+  - Whole card content (HEAD vs new) rendered through POST /api/template.
+  - Live, the old card gives `AC MPC ✗` and the new one `AC MPC ⚪ idle`.
+  - Injected `idle` → `⚪ idle`, `stale` → `✗` in both, `ok` → `✓` in both.
+- **Gates.** gate.py on the snippet: 1 SYNTAX PASS (parse-clean); 2 SEMANTIC 0 FAIL, 0 WARN, 3 INFO across 18
+  pipelines.
+- **Not live until Bill pastes it.** In HVAC Diagnostics, open the HVAC Diagnostic Analysis card's code editor and
+  replace it with the snippet below the header comments. Then re-run `export_dashboards.py` so the mirror
+  follows.
+
 ## [2026.12.13] - 2026-12-13
 
 ### Context hygiene and token efficiency, 4 weeks 2026-11-15..12-13: rescore, tier C row scored (no HA config change)
