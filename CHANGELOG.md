@@ -156,6 +156,42 @@ pairs), every other zone, burner, dehumidifier, hallway and Ecobee element untou
 Install: Floor plan view > pencil > view pencil > three dots > Edit in YAML, select all,
 paste the file; then `scripts/export_dashboards.py`.
 
+### Battery bank charger: AC amps from the SEM (analysis only, no HA config change)
+
+Bill asked the LiTime 80 A charger's maximum AC amps from the SEM. Every bank session > 50 A in
+InfluxDB since 2026-07-14: three, 07-16, 09-30, 11-13 [M: `battery_bank_monitor_battery_current`,
+1-min max]. The charger is on leg A only (no branch CT moves; leg B steps -3.4 to -0.1 W) [M].
+- **Turn-on step, 70 s either side of the 5 A edge:** 1329.2 W / 119.2 V = 11.2 A; 1359.5 W / 121.2 V
+  = 11.2 A; 1251.9 W / 120.8 V = 10.4 A [D: `sem_main_a_power` step / `sem_line_voltage`]. The
+  after-window includes the soft-start ramp (DC step +975 to +1019 W against ~1061 W in the first
+  full minute [M]), so these read low.
+- **End of CC, the highest DC power, 1105.7 W on 07-16 19:31Z** [M]: leg A less the session's
+  background, 1409.3 W, 11.9 A [D: background 267 W, mean of 273.9 before and 260.8 after, M];
+  or 1462.6 W / 118.2 V = 12.4 A on the 11-13 efficiency 0.756 [D: 1105.7 / 0.756].
+- **Limits:** amps are real-power amps (W / V). The SEM's own mains current (`sense[16][1]`)
+  is not mapped into HA, so RMS amps = these / power factor, PF unknown, and RMS is at least
+  as high. Leg A carries other loads: background drift of 50-80 W [M: 11-13 before 302.1, after 380.6] is
+  +/-0.5 A [D: 60 / 120.8]; 1-min peaks of 13.8 to 19.9 A (11-13 16:04-16:05Z) and the 09-30
+  20:08-20:25Z plateau (12.9 A) include another load, not the charger [D: AC/DC 0.45-0.68 against 0.756].
+  A 2 s sampler cannot see switch-on inrush (R18). n = 3 sessions.
+
+### Generator: essentials + bank charger on the Champion 4500 W inverter (analysis only, no HA config change)
+
+Bill asked whether he must shed load while charging on his Champion 200991 / 201319 through the
+30 A interlock breaker. Spec, both models identical [S: 200991 OM p37, 201319 OM p38, Champion
+operator's manuals]: 4500 W starting / 3500 W running on gasoline, 3150 W running on LPG,
+120 V only, 29.2 A; neutral floating. Replay of `backup_essentials_load` from the 09-21 peak
+reset to 12-15 [M: n = 122,354 minutes, 4.12 M points; one 8.5 h gap]:
+- Essentials 1-min mean p50 168 W, p99 770 W, max 1490 W (10-07 ~15:00 EDT, the Family Room
+  1365 W peak) [M]. Plus the charger at 1463 W [D, entry above]: 2953 W worst minute, under 3150 W
+  LPG by 197 W and under 3500 W gasoline by 547 W [D]. 0 minutes over either running limit [M].
+- Surge: the latched essentials peak 3023 W [M, 10-23 06:59 EDT] + 1463 W = 4486 W, 14 W under the
+  4500 W starting rating [D]; 0 one-minute maxima + charger over 4500 W [M]. The 3023 W is a 2 s
+  lucky catch, a LOWER bound on the true surge (R18), so the surge margin is unproven.
+- Not covered: the charger's and essentials' power factor (the 29.2 A limit is amps, the SEM
+  figures are watts); any circuit outside the essentials sum; deep-winter furnace duty.
+- Bill (2026-12-15): the generator inlet bridges both legs, so the 120 V output feeds the whole panel.
+
 ## [2026.12.14] - 2026-12-14
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)
