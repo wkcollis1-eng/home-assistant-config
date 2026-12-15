@@ -426,6 +426,8 @@ sensor.water_overnight_min_mean_7d              the TREND - this is the instrume
 sensor.sem_ac_current
 sensor.sem_family_room_power       Family Room circuit; carries the fireplace blower, ~34 W on low [D], on 3 min after ignition and off 12 min after flame-out, plus 6-8 W [D] while lit (2026-10-23, open_questions.yaml); the ~110 W [M] base is other loads, unidentified
 sensor.sem_line_voltage
+sensor.sem_main_a_current          leg A RMS amps, sense[16][1] x0.01 (2026-12-15); PF = main_a_power / (line_voltage x this) read 0.86-0.87 at ~290 W [M, n=6]; bank charger is on leg A; CTs above the main breaker, so ~0 on the generator
+sensor.sem_main_b_current          leg B RMS amps, sense[17][1] x0.01 (2026-12-15); PF = main_b_power / (line_voltage x this) read 0.92-0.95 at ~210 W [M, n=6]; CTs above the main breaker, so ~0 on the generator
 sensor.sem_other_power             whole_home minus branch sum
 sensor.sem_whole_home_power_10min  matched partner for utility_electric_power_clean
 ```

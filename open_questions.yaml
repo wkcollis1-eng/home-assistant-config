@@ -4537,3 +4537,18 @@
     Bill, 2026-12-14: "between the furnace and the navien". The marker now sits
     at the midpoint of the two model pieces (13.9%, 36.9% of the basement
     render); still not a piece in the SH3D model.
+- asked: 2026-12-15
+  question: >-
+    Where do the SEM's two mains CTs (ch16/ch17) clamp: on the service
+    conductors above the main breaker, or below it on the panel side? With
+    the interlock the main is off on generator, so CTs above it read near 0.
+  blocks: >-
+    Reading generator runs from sensor.sem_main_a_current / sem_main_*_power
+    (charger power factor against the Champion's 29.2 A). Utility-side
+    readings do not depend on it.
+  answered: >-
+    Bill, 2026-12-15: "on the service wires above the main breaker". On the
+    generator both mains and sem_other_power read near 0; only the branch CTs
+    see a generator run, and the bank charger (no branch CT) is not seen at
+    all. The charger's power factor is measured on utility power instead.
+    Main B Current added the same day at Bill's "read both legs".

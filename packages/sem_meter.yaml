@@ -201,12 +201,40 @@ mqtt:
       state_class: measurement
       expire_after: 60
 
+    # Main A RMS current (Bill, 2026-12-15) - the bank charger is on leg A
+    # (CHANGELOG 2026.11.13); with Main A Power and SEM Line Voltage it gives
+    # leg-A power factor = P / (V x I), which the W-only mains could not, for
+    # the generator's 29.2 A limit. Same field/scale as SEM AC Current
+    # ([1] x0.01); the scale is checked on the live entity, not assumed.
+    - name: "SEM Main A Current"
+      unique_id: sem_main_a_current
+      state_topic: "SEMMETER/9070690B543A/HA"
+      value_template: "{{ ((value_json.sense[16][1] | float(0)) * 0.01) | round(2) }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+      expire_after: 60
+
     - name: "SEM Main B Power"
       unique_id: sem_main_b_power
       state_topic: "SEMMETER/9070690B543A/HA"
       value_template: "{{ ((value_json.sense[17][2] | float(0)) * 0.01) | round(1) }}"
       unit_of_measurement: "W"
       device_class: power
+      state_class: measurement
+      expire_after: 60
+
+    # Main B RMS current (Bill, 2026-12-15: "read both legs") - the leg B twin
+    # of Main A Current; same field and scale. BOTH mains CTs clamp the service
+    # wires ABOVE the main breaker (Bill, 2026-12-15), so on the generator
+    # (interlock, main off) both mains, and Other, read near 0: a generator
+    # run is visible only on the branch CTs, and the bank charger not at all.
+    - name: "SEM Main B Current"
+      unique_id: sem_main_b_current
+      state_topic: "SEMMETER/9070690B543A/HA"
+      value_template: "{{ ((value_json.sense[17][1] | float(0)) * 0.01) | round(2) }}"
+      unit_of_measurement: "A"
+      device_class: current
       state_class: measurement
       expire_after: 60
 

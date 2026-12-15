@@ -21,7 +21,7 @@ packages/grafana.yaml                   105 lines   automation:1, shell_command:
 packages/hvac_performance.yaml         5893 lines   automation:48, input_boolean:4, input_button:1, input_datetime:15 +3 more
 packages/influx_watchdog.yaml           167 lines   automation:1, rest:1, template:1
 packages/mmwave_presence.yaml          3372 lines   automation:30, input_boolean:12, input_datetime:6, input_number:12 +5 more
-packages/sem_meter.yaml                 636 lines   mqtt:1, sensor:1, utility_meter:34
+packages/sem_meter.yaml                 664 lines   mqtt:1, sensor:1, utility_meter:34
 packages/spc.yaml                      4096 lines   automation:11, input_datetime:13, input_number:49, script:3, sensor:14 +3 more
 packages/utility_meters.yaml           1548 lines   automation:6, input_boolean:1, input_datetime:2, input_number:25 +3 more
 packages/watchdog.yaml                 1009 lines   automation:11, input_boolean:5, input_datetime:5, input_number:6 +2 more

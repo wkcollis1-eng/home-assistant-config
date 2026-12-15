@@ -192,6 +192,32 @@ reset to 12-15 [M: n = 122,354 minutes, 4.12 M points; one 8.5 h gap]:
   figures are watts); any circuit outside the essentials sum; deep-winter furnace duty.
 - Bill (2026-12-15): the generator inlet bridges both legs, so the 120 V output feeds the whole panel.
 
+### SEM Main A Current added (packages/sem_meter.yaml) - NOT live until an MQTT reload
+
+Unattended moment: the SEM drops off MQTT mid generator run - the sensor goes unavailable after
+60 s (`expire_after`, as its siblings), never a held amp figure.
+- `sensor.sem_main_a_current` = `sense[16][1]` x 0.01, the field and scale of `sem_ac_current`. Purpose:
+  leg-A power factor, P / (V x I), so the charger's amps can be checked against the generator's
+  29.2 A (entry above). The scale is unverified until the live entity reads PF <= 1.
+- R2/R3: sandbox `C:\sandbox\sem_current_1215`; the audit FAILed `generated-doc-stale` on PACKAGES.md
+  until gen_reference.py ran, then 0 FAIL. Diff: one hunk, 14 lines added, 635 untouched [M];
+  H: byte-identical to the sandbox file [M: cmp]. PACKAGES.md regenerated (line count only).
+- Open: `entity_notes.yaml` annotation and ENTITIES.md wait for the entity to exist after the reload.
+  Where the SEM mains CTs sit is not known: on the service conductors, they read near 0 while the
+  interlock has the main breaker off, so this sensor would not see a generator run [I].
+- Answered the same day (Bill): the mains CTs ARE on the service wires above the main breaker. On
+  the generator both mains and Other read near 0; the bank charger (no branch CT) is invisible to the
+  SEM. Its power factor is to be read on utility power from a charge-start step on leg A.
+- **`sensor.sem_main_b_current` added** at Bill's "read both legs": `sense[17][1]` x 0.01, the leg-B
+  twin, for whole-home per-leg amps and PF. Same R2/R3 path: sandbox audit FAILed
+  `generated-doc-stale` until gen_reference.py, then 0 FAIL; 14 lines added, 0 removed [M]; H:
+  byte-identical to the sandbox [M: cmp]. open_questions.yaml entry answered.
+- **Live (Bill's go, 2026-12-15 16:02 EST):** `mqtt.reload` HTTP 200. R5: both ids in /api/states [M].
+  Scale verified: PF = power / (121.2 V x amps) read 0.860-0.874 leg A (2.74-2.90 A, 286-306 W) and
+  0.923-0.949 leg B (1.80-2.13 A, 207-238 W) [M: n=6 polls, 50 s]; x0.1 would give ~0.09 and x0.001 an
+  impossible ~8.6 [D]. One short window at a ~500 W house load; PF at the charger's 1.4 kW is not yet read.
+  entity_notes.yaml annotated, ENTITIES.md regenerated (+2 lines; 497 annotated).
+
 ## [2026.12.14] - 2026-12-14
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)
