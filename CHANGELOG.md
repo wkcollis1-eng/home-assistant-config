@@ -218,6 +218,96 @@ Unattended moment: the SEM drops off MQTT mid generator run - the sensor goes un
   impossible ~8.6 [D]. One short window at a ~500 W house load; PF at the charger's 1.4 kW is not yet read.
   entity_notes.yaml annotated, ENTITIES.md regenerated (+2 lines; 497 annotated).
 
+### Generator sizing for two bank-charge sessions a day (analysis only, no HA config change)
+
+Bill asked what generator would carry the essentials and recharge the 500 Ah bank in two sessions a
+day, the bank carrying the essentials between them, inside the 30 A interlock breaker, dual fuel;
+and whether 50-70 % of running watts is the efficient band. Scripts: session scratchpad, not kept.
+- **Daily essentials energy**, deltas of `sensor.backup_essentials_energy` 2026-09-22..12-14 local
+  [M: n = 82 days; 11-24 and 11-25 excluded, day-edge reading stale 2100 s]: max 6.62 kWh (12-06);
+  the five highest 6.21-6.62 kWh, all December. Against the forward-filled daily mean of
+  `sensor.outdoor_temp_live`: kWh = 8.00 - 0.0684 x Tmean, R2 0.58, slope t = -10.5 [D]. Fitted on
+  Tmean 33.9-70.5 degF only. 8.8 kWh, the 95 % prediction upper bound at Tmean 5 degF, is 29 degF
+  below the data [I: falsified by a day near Tmean 5 degF reading above 8.8 kWh].
+- **Hourly shape**, 12-06..12-13 [M: n = 8 days per hour]: peaks 05-08 h (327-418 W mean) and
+  17-21 h (337-467 W); overnight 111-186 W. Sessions starting 05:00 and 17:00 sit on the peaks.
+- **Charger rate**, 07-16 session [M: `battery_bank_monitor_battery_current`, longest hold 4 s]:
+  115.4 Ah in 1.63 h, 105.0 Ah of it above 70 A in 1.33 h, CC about 79 A [D: 105.0 / 1.33].
+- **Schedule model** (inverter 0.88 [I, unsourced, P31]; 13.1 V [I]), one 80 A charger: cold week,
+  2 x 2.5 h sessions balance, bank dip 175 Ah, generator load about 1.86 kW [D: essentials in
+  session ~400 W + charger 1463 W]. Design day (8.8 kWh [I]): 2 x 3.5 h, dip 226 Ah, about 2.08 kW [D].
+- **One missed session** leaves the bank 20.5 h: 413 Ah on the cold-week profile, past the 397 Ah
+  window [D]; 612 Ah on the design day, past 500 Ah [D on the I above]. No generator size fixes this.
+- **Breaker**: the 120 V TT-30 path tops out at 3600 W [D: 30 A x 120 V], 2880 W continuous at
+  80 % loading [D]. Two 80 A chargers need about 3.3-3.5 kW sustained [D], so they need a
+  120/240 V generator on an un-bridged path, one charger per leg.
+- **Existing Champion 200991** (dual fuel inverter; 3150 W LPG running, 4500 W starting, electric
+  start 23-104 degF, recoil 5-104 degF [S: 200991 OM p37]): design-day session load 2078 W is 66 %
+  of LPG running [D: 2078 / 3150]; worst minute 2953 W is 94 % [D: 2953 / 3150]; surge at least
+  4486 W against 4500 W [D, lower bound, R18]. Running: fits. Surge: unproven.
+- **The 50-70 % band** is a headroom and engine-life band, not the fuel optimum: fuel per kWh
+  keeps improving with load toward full rating on engine generators [I: no fuel curve for the 200991;
+  falsified by a weighed-cylinder test on his unit showing fewer lb per kWh at ~2 kW than at ~3 kW].
+- **Open (R14, open_questions.yaml)**: where the inlet's leg bridge is made and the inlet type;
+  blocks any 120/240 V generator and a second charger.
+- **Answered the same day (Bill):** the leg bridge is in the plug, so it leaves with the
+  generator; the 30 A breaker is 2-pole, 120 V to each leg; fuel is gasoline + propane, not natural
+  gas. His drawing `Transfer Switch Requirements.odg` (2025-08-26) shows an L14-30 inlet, 15 ft
+  10/3 SOOW, then **10/2 NM-B** to a 6-circuit manual transfer switch (Furnace 9, Refrigerator 2,
+  Basement Outlets 11, Bedroom/Office 20, Master Bedroom 12, Family Room 18). That is not the
+  interlock he described today; which is built, and 10/2 or 10/3, is a new open question.
+- **New limit from the bridge:** bridged, both legs return on the one neutral, which carries the SUM
+  of the two legs while each breaker pole sees only its own leg [D: Kirchhoff, in-phase legs]. A
+  120 V-only generator through that plug must not exceed 30 A total (3600 W) [D], or the 10 AWG
+  neutral can be overloaded with neither pole tripping. The Champion's 29.2 A [S: OM p37] is under it.
+- **Answered (Bill):** the 2-pole interlock breaker replaced the drawing's transfer switch; the cable
+  is 10/3. He will use ONE charger, so the 120/240 V option is dropped by choice.
+- **Can the generator be smaller? No, on the data.** Session windows only (05:00-08:30, 17:00-20:30
+  local, 09-22..12-14) [M: `backup_essentials_load`, n = 35,103 time-weighted 1-min means]: p50 201 W,
+  p99 845 W, max 1294 W (11-25 08:03). Worst minute with the charger 2757 W [D: 1294 + 1463], 88 % of
+  the 200991's 3150 W LPG running [D: 2757 / 3150]. Surge: the latched 3023 W essentials peak fell
+  inside the morning window (10-23 06:59:12) [M, lower bound, R18], 4486 W with the charger [D]; the
+  fridge peak alone is 2452 W [M, lower bound]. A smaller unit needs at least 2.76 kW LPG running and
+  4.49 kW starting [D], i.e. the 200991's own class; anything below would trip on the worst minute.
+- **Christmas lights (Bill: up since Dec 1, off in an outage) inflate December.** Family Room circuit
+  (`sem_family_room_power`, time-weighted, holds > 120 s not filled): 0.813 kWh/day before Dec 1
+  [M: n = 69, sd 0.197] vs 1.303 Dec 1-14 [M: n = 14, sd 0.438]; +0.491 kWh/day, Welch t = 4.1 [D].
+  The excess is evening: 17-20 h Dec 114-230 W vs Nov 53-106 W hourly means [M].
+  - Refit with each day's Family Room replaced by the pre-Dec mean [D]: kWh = 7.385 - 0.0576 x Tmean,
+    R2 0.66, slope t = -12.5, n = 82; highest day 5.81 kWh (was 6.62). Design day at Tmean 5 degF,
+    95 % prediction upper bound: **7.9 kWh (was 8.8)** [I: same 33.9-70.5 degF fit range, same falsifier].
+  - Schedule, cold-week profile less the hourly lights excess [D]: design day 2 x 3.25 h (was 3.5),
+    generator about 1.96 kW, 62 % of 3150 W LPG [D: 1964 / 3150]; dip 220 Ah. A missed session:
+    371 Ah cold week (now inside the 397 Ah window; was 413) [D], 538 Ah design day (still past 500) [D on I].
+  - **Generator size unchanged:** the binding session-window figures, worst minute 1294 W (11-25 08:03)
+    and surge 3023 W (10-23 06:59), both predate the lights [M].
+- **Morning coffee maker OR microwave on the generator, ~30 min, before the charger (Bill).**
+  Mornings 05:00-10:00, 09-22..12-14, time-weighted, holds > 120 s not filled:
+  - Coffee maker (`sem_counter_2_power`): on-level p50 1066 W, p99 1097 W [M: n = 25,687 samples];
+    2 s max 1442 W [M]; per morning p50 14.2 min on, 255 Wh, max 17.7 min, 311 Wh [M: n = 79 mornings].
+  - Microwave (`sem_microwave_power`): on-level p50 1256 W, p99 1300 W [M: n = 12,200]; 2 s max 1317 W
+    [M]; per morning p50 7.0 min, 146 Wh, max 12.6 min, 258 Wh [M: n = 72].
+  - With the charger: 1294 + 1300 + 1463 = 4057 W [D], over 3150 W LPG running. Sequenced, appliance
+    phase worst minute 2594 W with the microwave [D: 1294 + 1300], 82 % of LPG running [D: 2594 / 3150];
+    2391 W with the coffee maker [D]; surge at least 4340 W [D: 3023 + 1317] against 4500 W. Never
+    both appliances at once: 1294 + 1097 + 1300 = 3691 W [D].
+  - Schedule: the charge time is unchanged, so the morning session grows by the appliance phase,
+    design day 3.25 h -> 3.75 h, 7.0 generator hours a day [D].
+- **Correction (R13, Bill, 2026-12-15): the 200991 is chosen, not owned yet.** "Existing Champion
+  200991" and "on his unit" above are wrong; every 200991 figure here is [S] from the owner's
+  manual, none is measured on a unit. On delivery, one test session before any outage: fridge start
+  with the charger running (surge margin), the cylinder or gas can weighed before and after (fuel per
+  kWh), and whether a 3.75 h morning session fits the 2.25 gal tank [S: OM p37]. Full write-up:
+  an HTML report on Bill's desktop, not in the repo.
+- **Report schedule supersedes the session figures above [D on the [I] inputs].** The 220 Ah dip and
+  2 x 3.25 h assumed equal 05:00 + 17:00 sessions; the report models each session charging to full,
+  with the morning session opening on the 30-min appliance phase, which lengthens the overnight gap.
+  Design-day peak draw by evening start: 17:00 320 Ah, 18:00 244 Ah, 19:00 261 Ah [D]; 18:00 is the plan.
+  At 18:00: charger 4.7 h/day cold week, 6.2 h design day; generator 5.2 / 6.7 h [D]; peak draw 189 Ah
+  cold week, 244 Ah design day [D: 49 % = 244 / 500]; load while charging 1718-1947 W [D: 55-62 % of
+  3150 W LPG]. A missed morning session: 411 Ah cold week (past 397), 566 Ah design day (past 500);
+  a missed evening session: 281 / 391 Ah [D on I].
+
 ## [2026.12.14] - 2026-12-14
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)
