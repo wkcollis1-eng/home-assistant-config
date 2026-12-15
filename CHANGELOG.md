@@ -124,6 +124,38 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.15] - 2026-12-15
+
+### Floor-plan view Rev 0.5: basement temp + RH, two occupancy icons moved (NOT live until pasted)
+
+Unattended moment: the Basement TH node drops off Wi-Fi at 3 a.m. - its two labels read
+"Unavailable", never a frozen number; the moved occupancy icons keep the rose "?" no-data state.
+
+Bill's three asks, in the generator `floorplan_view.py` (House Model build folder, outside
+this repo; backup `floorplan_view.py.bak-20261215`), regenerated into
+`dashboards/views/view-floorplan-power.yaml`:
+- Basement plan: `sensor.basement_th_node_basement_temperature` and
+  `sensor.basement_th_node_basement_humidity` as state-labels at the Ecobee labels' place
+  (50%, 4%; humidity stacked at 4% + 3.5%). Node offline -> each reads "Unavailable".
+  Both ids from the entity registry and live /api/states (58.0 degF, 59.4 % [M, 2026-12-15
+  18:30Z]); neither is in ENTITIES.md (unannotated), already read by packages/dehumidifier.yaml.
+- Family occupancy: the living room's east side, mid-way (was the zone centroid nudged right and down).
+- Office occupancy: Bedroom 3's SW corner (Bill first said NW, corrected to SW the same
+  session; was the zone centroid nudged left and down). With down = north that is the room's top-right.
+  Both now placed by a new "room" locator: fractions of the model room's plan bounding box,
+  60 cm inside the walls, projected with the render camera - they follow a re-render.
+- Directions (Bill, 2026-12-15): "down is north" - the model compass (171 deg). Image
+  left = east, right = west. R13: a draft read the reverse from
+  `A101_2021-02-16_dimensions.md`, whose wording (Navien "on the west wall" at x 37, the
+  left wall; "north" = -y in the duct notes) uses plan-up directions; Bill's answer
+  overrides it. That file's direction words are now suspect - not edited this session.
+
+R3: the unchanged generator reproduced the H: view byte-identically first; the new
+output differs by exactly 41 added / 12 removed lines (3 header, 26 label, 6 position
+pairs), every other zone, burner, dehumidifier, hallway and Ecobee element untouched.
+Install: Floor plan view > pencil > view pencil > three dots > Edit in YAML, select all,
+paste the file; then `scripts/export_dashboards.py`.
+
 ## [2026.12.14] - 2026-12-14
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)

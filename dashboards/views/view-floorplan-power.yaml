@@ -14,6 +14,9 @@
 # Rev 0.4 (2026-12-14): each room's watt label shows the 10-second average
 # (each zone's _power_10s statistics sensor) - raw SEM watts jumped 10-20 W every
 # ~2 s. Tapping a room still opens the raw _power sensor's history.
+# Rev 0.5 (Bill, 2026-12-15): Basement TH node temperature + humidity at the
+# Ecobee labels' place; Family occupancy at the living room's east side, mid-way;
+# Office occupancy in Bedroom 3's SW corner (Bill: down is north; left = east).
 # -----------------------------------------------------------------------------
 # THE UNATTENDED MOMENT: the SEM goes stale at 3 a.m. while Bill is away. Then
 # every SEM zone shows the rose CROSS-HATCH (no data), never a dark "idle" room:
@@ -310,6 +313,32 @@ sections:
         top: calc(36.9% + 3.5%)
         color: white
         font-size: 11px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-label
+      entity: sensor.basement_th_node_basement_temperature
+      prefix: 'Basement '
+      tap_action:
+        action: more-info
+        entity: sensor.basement_th_node_basement_temperature
+      style:
+        left: 50%
+        top: 4%
+        color: white
+        font-size: 14px
+        white-space: nowrap
+        text-shadow: 0 0 3px black, 0 0 3px black
+    - type: state-label
+      entity: sensor.basement_th_node_basement_humidity
+      prefix: 'Basement RH '
+      tap_action:
+        action: more-info
+        entity: sensor.basement_th_node_basement_humidity
+      style:
+        left: 50%
+        top: calc(4% + 3.5%)
+        color: white
+        font-size: 14px
         white-space: nowrap
         text-shadow: 0 0 3px black, 0 0 3px black
 - type: grid
@@ -631,8 +660,8 @@ sections:
           action: more-info
           entity: binary_sensor.family_mmwave_presence
         style:
-          left: 71.9%
-          top: 37.9%
+          left: 49.7%
+          top: 31.0%
           --mdc-icon-size: 34px
           color: '#ff7a1a'
           filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
@@ -647,8 +676,8 @@ sections:
         icon: mdi:help-circle-outline
         tap_action: *id011
         style:
-          left: 71.9%
-          top: 37.9%
+          left: 49.7%
+          top: 31.0%
           --mdc-icon-size: 26px
           color: '#e8a0b4'
           filter: drop-shadow(0 0 2px black)
@@ -661,8 +690,8 @@ sections:
         icon: mdi:help-circle-outline
         tap_action: *id011
         style:
-          left: 71.9%
-          top: 37.9%
+          left: 49.7%
+          top: 31.0%
           --mdc-icon-size: 26px
           color: '#e8a0b4'
           filter: drop-shadow(0 0 2px black)
@@ -915,8 +944,8 @@ sections:
           action: more-info
           entity: binary_sensor.mmw_office_occupied
         style:
-          left: 13.3%
-          top: 29.9%
+          left: 29.7%
+          top: 21.2%
           --mdc-icon-size: 34px
           color: '#ff7a1a'
           filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
@@ -931,8 +960,8 @@ sections:
         icon: mdi:help-circle-outline
         tap_action: *id017
         style:
-          left: 13.3%
-          top: 29.9%
+          left: 29.7%
+          top: 21.2%
           --mdc-icon-size: 26px
           color: '#e8a0b4'
           filter: drop-shadow(0 0 2px black)
@@ -945,8 +974,8 @@ sections:
         icon: mdi:help-circle-outline
         tap_action: *id017
         style:
-          left: 13.3%
-          top: 29.9%
+          left: 29.7%
+          top: 21.2%
           --mdc-icon-size: 26px
           color: '#e8a0b4'
           filter: drop-shadow(0 0 2px black)
