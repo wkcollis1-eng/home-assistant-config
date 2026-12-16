@@ -1,0 +1,96 @@
+# Temperature & Heating — 48h - Heating HVAC Diagnostics view (lovelace,
+# path heating-hvac-diagnostics). Copied from the live mirror 2026-12-14;
+# paste into that card's code editor. Only change: header_actions on the
+# 1F/2F Heat series.
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Temperature & Heating — 48h
+  show_states: true
+  colorize_states: true
+graph_span: 48h
+span:
+  end: hour
+yaxis:
+  - id: temp
+    min: ~10
+    max: ~80
+    apex_config:
+      tickAmount: 5
+      title:
+        text: °F
+  - id: hvac
+    opposite: true
+    min: 0
+    max: 1.5
+    show: false
+apex_config:
+  chart:
+    height: 280
+  legend:
+    show: false
+    position: bottom
+  stroke:
+    curve: smooth
+  tooltip:
+    shared: true
+series:
+  - entity: sensor.pirate_weather_temperature
+    name: Outdoor
+    color: '#E91E63'
+    stroke_width: 3
+    yaxis_id: temp
+    show:
+      in_header: true
+  - entity: climate.main_floor
+    attribute: current_temperature
+    name: 1F Indoor
+    color: '#00CA8B'
+    stroke_width: 2
+    yaxis_id: temp
+  - entity: climate.upstairs
+    attribute: current_temperature
+    name: 2F Indoor
+    color: '#F7D88B'
+    stroke_width: 2
+    yaxis_id: temp
+  - entity: sensor.pirate_weather_feels_like
+    name: Feels Like
+    color: '#FF9800'
+    stroke_width: 1
+    opacity: 0.6
+    yaxis_id: temp
+  - entity: binary_sensor.hvac_1f_call_for_heat
+    name: 1F Heat
+    type: area
+    color: '#F97316'
+    yaxis_id: hvac
+    transform: 'return x === ''on'' ? 1 : 0;'
+    opacity: 0.25
+    stroke_width: 0
+    header_actions:
+      # apexcharts-card 2.3.0 (82498e4, 2026-12-08) defaults to layout: modern,
+      # where a header tap is toggle-series (hide/show) and hold is more-info.
+      # A 0.25-opacity area toggling looks like a dead chip; tap opens the
+      # zone's call-for-heat history again, as it did on 2.2.3.
+      tap_action:
+        action: more-info
+    show:
+      legend_value: false
+  - entity: binary_sensor.hvac_2f_call_for_heat
+    name: 2F Heat
+    type: area
+    color: '#FC937E'
+    yaxis_id: hvac
+    transform: 'return x === ''on'' ? 1 : 0;'
+    opacity: 0.25
+    stroke_width: 0
+    header_actions:
+      # apexcharts-card 2.3.0 (82498e4, 2026-12-08) defaults to layout: modern,
+      # where a header tap is toggle-series (hide/show) and hold is more-info.
+      # A 0.25-opacity area toggling looks like a dead chip; tap opens the
+      # zone's call-for-heat history again, as it did on 2.2.3.
+      tap_action:
+        action: more-info
+    show:
+      legend_value: false

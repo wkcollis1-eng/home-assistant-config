@@ -1,0 +1,20 @@
+# Filter Runtime Hours - Mushroom Entity Card
+# Always-visible furnace filter hour counter for the Home view, beside the
+# conditional "Filter Due!" tile (conditional/filter-alert.yaml).
+# Same card config as the live HVAC Performance > Filter Status "Runtime Hrs"
+# tile; only grid_options differ (sized to the Filter Due! tile). Reads the
+# counter helper directly - no second definition of filter hours (R10).
+# Dashboard: Overview > Home (first section), HVAC Performance
+#
+# 2026-12-10: Bill reported the counter missing from the Home view. No saved
+# copy shows one there: 21 mirror exports 2026-08-24..12-05, the 12-09 export
+# and live .storage all hold only the conditional Filter Due! tile on Home.
+type: custom:mushroom-entity-card
+entity: input_number.hvac_filter_runtime_hours
+name: Runtime Hrs
+icon: mdi:counter
+fill_container: true
+layout: vertical
+grid_options:
+  columns: 3
+  rows: 2

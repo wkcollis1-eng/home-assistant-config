@@ -67,6 +67,7 @@
 # chaining-index.yaml             - Zone overlap efficiency
 # recovery-status-*.yaml          - Setback recovery state
 # daily-cost-*.yaml               - Daily HVAC costs
+# filter-runtime-hours.yaml       - Furnace filter hour counter (Home view)
 #
 # === Climate (4 cards) ===
 # thermostat-1f.yaml              - Full 1F thermostat control
