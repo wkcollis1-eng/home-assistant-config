@@ -4554,6 +4554,38 @@
     Main B Current added the same day at Bill's "read both legs".
 - asked: 2026-12-15
   question: >-
+    Where is the generator inlet's bridge between the two panel legs made -
+    in the cord or an adapter that leaves with the generator, or wired
+    permanently in the inlet box or panel - and is the inlet a TT-30, L5-30
+    or L14-30?
+  blocks: >-
+    Any 120/240 V generator and any second bank charger in the 2026-12-15
+    generator sizing (CHANGELOG): a permanent bridge shorts L1 to L2 the
+    moment a 240 V generator is plugged in.
+  answered: >-
+    Bill, 2026-12-15: "the bridge is the plug" - it leaves with the
+    generator, so a 120/240 V generator on a straight L14-30 cord is not
+    shorted by it. "the 30a breaker is 2 pole so 120v to each leg". Inlet:
+    L14-30, per his drawing "Transfer Switch Requirements.odg" (2025-08-26),
+    not stated in the reply; whether that drawing is as built is the next
+    entry. Fuel: gasoline + propane, not natural gas (Bill, same day).
+- asked: 2026-12-15
+  question: >-
+    Is the 2025-08-26 "Transfer Switch Requirements" drawing as built (a
+    6-circuit manual transfer switch fed from the L14-30 inlet by 10/2 NM-B),
+    or was it replaced by the 2-pole 30 A interlock breaker - and is the
+    cable from the inlet to the panel or switch 10/2 or 10/3?
+  blocks: >-
+    Any 120/240 V generator and a second bank charger (2026-12-15 generator
+    sizing, CHANGELOG): 10/2 carries one hot, so a 240 V path needs 10/3
+    end to end.
+  answered: >-
+    Bill, 2026-12-15: "the 2-pole interlock breaker replaced it. 10/3." The
+    6-circuit transfer switch in the 2025-08-26 drawing is NOT built; the
+    inlet feeds the panel interlock over 10/3. He will use ONE charger, so
+    the 120/240 V option is dropped by choice, not by the wiring.
+- asked: 2026-12-15
+  question: >-
     With the transfer switch gone (interlock instead, entry above), how does
     the bank inverter's 120 V output reach the house in an outage today: a
     cord from the inverter into the generator inlet (with its own leg

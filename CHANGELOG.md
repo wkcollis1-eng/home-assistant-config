@@ -88,14 +88,15 @@ is calibrated against.
 | 2026-11-25 | **Top-off charger V0.9 (option B), first boot and first DONE** (written before the flash). (a) The version sensor reads config hash 0xcce30219. (b) The first V0.9 session to end in DONE publishes Time Remaining at Voltage = 0 s at that moment. [D: host harness test09.py 8a on the 2026.11.1 codegen, DONE at 43,200 s with t_remain 0; V0.8 left 9.752 s on the device [M].] Falsified by another hash, or by any value above 0 s at DONE. Void if that session ends in FAULT or a Stop instead. | yes, before the flash | pending (b), the first V0.9 DONE. (a) as predicted, read 2026-11-26 04:13:31Z [M, /api/states]: "2026.11.1 (config hash 0xcce30219, built 2026-11-25 23:09:28 -0500)" |
 | 2026-11-29 | **CLAUDE.md tier C** (-1,292 B, applied 2026-11-29 21:20 EST). From 2026-11-30 to 2026-12-13, on any harness version with at least 5 fresh main-thread sessions on each side of the install, the median first-call context of that version's sessions started after it is **0.25-0.50K tokens** below its sessions in the 11-15..11-29 baseline [D: 1,292 B x 0.235-0.35 tok/B = 0.30-0.45K, widened 0.05K each way; 0.235 is the /usage screen's 6k for 25,527 B, 0.35 the re-cut plus tier B fall, 1.62K / 4,582 B], after subtracting MEMORY.md growth past 6,491 B at 0.35 tok/B. Baseline [M, `C:/sandbox/claude_md_1129/baseline_1129.py`, which reproduces the tier B row's n = 24 median 38,588 from the 11-08 snapshot; the rows are kept in `baseline_1129.json` because the 30-day purge removes the 11-15 transcripts about 12-15]: n = 48, median 40,858, quartiles 40,346 and 41,757; 2.1.330 n = 16 median 41,668, 2.1.332 n = 14 median 40,591. That untested version gap is larger than the predicted effect, hence the same-version rule. Falsified by a fall under 0.1K. VOID if no version qualifies. The effect sits inside the baseline quartiles, so a HIT or MISS is written with its Mann-Whitney z. | yes | **MISS**, favourable, by 48 tokens - scored 2026-12-13. Only 2.1.332 qualifies: baseline n=14 median 40,591, after the install n=10 median 40,042, fall 548 tokens, MWU z=4.10 p=4.2e-05 [M, `C:/sandbox/token_replay/score_tierc_1213.py` on the stored 48 rows, identity n=48 median 40,858]. Not falsified (fall above 0.1K). MEMORY.md 6,488 B today [M]; any growth subtraction would only widen the fall, so the MISS stands either way. |
 | 2026-12-02 | **Bedroom CO2 furnace-cycle effect, out of sample.** Over 2026-11-01T13:52Z to 2026-12-02T12:00Z: a cycle is an off->on edge of `binary_sensor.hvac_furnace_running`; its change is CO2 25 min after the start minus CO2 at the start (1-min means, max hold 180 s); clear windows are non-overlapping 25 min windows with the furnace off through the window and the 25 min before; the statistic is median(cycles) - median(clear), one-sided, shuffled within 2 h local-clock blocks, 20,000. Prediction: p < 0.05 AND a difference of -5 to -25 ppm [I: in-sample 10-27..11-01 gave -13.3, p 0.054 at 2 h, n = 25 cycles]. Falsified by p >= 0.05 (still not shown) or a difference outside the band (the size did not hold) | yes - stated in the session chat and the R20 checkpoint before the November furnace record was compared with CO2; NOT entered here first, but written here with the outcome (R13, see the 2026-12-02 entry) | **HIT** - 217 cycles against 1,246 windows; median -11.81 against +2.76 ppm; difference -14.57 ppm; p < 0.0001, 0 of 20,000 [D: furnace.py, C:\sandbox\co2_closeout_1202] |
-| 2026-12-10 | **Battery bank rest voltage after the 12-09 overshoot.** From 2026-12-10 13:00Z to 2026-12-17 00:00 local, VOID if `sensor.battery_bank_monitor_bank_state` leaves IDLE first: (a) no hourly LTS mean of `sensor.battery_bank_monitor_battery_voltage` reaches 13.3150 V; (b) the rise ends: the 12-16 local day mean is below the 12-14 day mean [I: rise rate 0.69, 0.41, 0.33 mV/h at +10, +14, +17 h after the load, extrapolated with tau 10-14 h to a 13.313-13.314 V top - a short-sample fit, the species that misses; the day mean fell on all 24 day-to-day steps 11-14..12-08 [M]]. Falsified by an hourly mean >= 13.3150 V, or a 12-16 day mean at or above 12-14's | yes - written 12-10 ~13:30Z, before any data after 13:02Z was read | |
+| 2026-12-10 | **Battery bank rest voltage after the 12-09 overshoot.** From 2026-12-10 13:00Z to 2026-12-17 00:00 local, VOID if `sensor.battery_bank_monitor_bank_state` leaves IDLE first: (a) no hourly LTS mean of `sensor.battery_bank_monitor_battery_voltage` reaches 13.3150 V; (b) the rise ends: the 12-16 local day mean is below the 12-14 day mean [I: rise rate 0.69, 0.41, 0.33 mV/h at +10, +14, +17 h after the load, extrapolated with tau 10-14 h to a 13.313-13.314 V top - a short-sample fit, the species that misses; the day mean fell on all 24 day-to-day steps 11-14..12-08 [M]]. Falsified by an hourly mean >= 13.3150 V, or a 12-16 day mean at or above 12-14's | yes - written 12-10 ~13:30Z, before any data after 13:02Z was read | **VOID** - same day, by its own clause: `bank_state` left IDLE at 2026-12-10 17:39:02Z, the inverter-idle discharge in the second 2026.12.10 entry. Not scored, for the record [M: LTS hourly means]: 13Z-16Z read 13.3098 / 13.3100 / 13.3102 / 13.3104 V, none at 13.3150 V, the rise down to 0.2 mV/h; (a) had not failed and (b) never came due. Re-registered for the new event as the next row |
+| 2026-12-10 | **Battery bank level 24 h after the 12-10 load.** The LTS hourly mean of `sensor.battery_bank_monitor_battery_voltage` for 2026-12-11 18:00Z (+23.4 to +24.4 h after the load ended at 18:37:33Z) lies in **13.3080-13.3150 V** [I: the 12-09 discharge already released the post-charge state, so this load leaves no new overshoot. The pre-event level 13.3105 V was rising toward the 13.313-13.314 V top the row above extrapolated, less 1.6 mV for the 1.06 Ah removed (1.51 mV/Ah [D: §5.3 plateau slope]); 12-09 regained its pre-event level at +6.65 h from a 24.0 mV sag, n = 1]. Falsified at or above 13.3150 V (12-09's +6.5 mV overshoot repeated), or below 13.3080 V (recovery slower than 12-09's, or a lower level than the removed charge explains). VOID if `sensor.battery_bank_monitor_bank_state` leaves IDLE before 2026-12-11 19:00Z | yes - written 12-10 19:30Z, from data to 19:27Z (+49.5 min after the load, 13.2889 V) | pending |
 | 2026-12-10 | **MCP client entry "ESPHome Device Builder" survives a host reboot unattended.** The add-on starts at stage `services`, before HA core, `boot: auto`, `watchdog: True` [M: `ha apps info`, 2026-12-10], so after the next host reboot the `mcp` entry reads `loaded` within 10 min of core start and `system_log/list` holds no record naming mcp (no "not ready yet" retry, no coordinator UpdateFailed). FALSIFIED by any such record or by the entry in `setup_retry`/`setup_error` 10 min after core start. VOID if the add-on is stopped or updated within 10 min of the reboot | yes - written 12-10, before any reboot with the entry present | pending |
 | 2026-12-10 | **Builder compile of `mmwave-family-node.yaml` reports config_hash 0xfe632b09**, the builder's own `expected_config_hash` for it [I: the YAML and its common package are unchanged since 2026-10-02 and that expected hash came from the builder itself]. Falsified by any other hash or a failed build | yes - written in chat and in the R20 checkpoint before the compile started | **FALSIFIED** - exit_code 0, config_hash 0x7c0f4570 (job e90728633de5). The hash is FNV-1a over the dump of the VALIDATED config, defaults filled in [S: esphome 2026.8.2 `core/__init__.py:771-799`; the deployed 2026.11.2 source not read], so the same YAML can hash differently on another ESPHome version; the run that wrote fe632b09 is of unknown date and version. Second entry under 2026.12.10 |
 | 2026-12-11 | **`bashOutputMaxChars: 8000` saves input tokens net over 2026-12-12 to 12-18.** Saving: the chars removed from successful outputs that were persisted (length minus the 2,224-char preview). Cost: for each persisted output, any later Read of its `tool-results` file, counted as its content plus the extra call. Break-even is a re-read share f* of 0.43 [D: `C:/sandbox/token_replay/bash_cap_sweep.py`; M input: 365 sessions, 2026-09-18 to 12-12]. Falsified if the measured cost is at least the measured saving. Void if fewer than 30 `<persisted-output>` results fall in the window. Counted but not scored: `bash_cut_guard.py` fires, expected about one a week [D: 10 failing outputs over 8,000 chars / 12.1 weeks], excluding the live tests of 2026-12-11 | yes - written here and in the R20 checkpoint before the window opens | pending, due 2026-12-19 |
 | 2026-12-12 | **Opus 5.5 at effort `high` spends fewer output tokens per main-thread call than at `xhigh`.** Baseline [M: 2026-11-28 to 12-12, main thread, calls deduped by message.id, effort from each assistant record's `effort` field, `C:/sandbox/token_replay/effort_1212.py`]: 9,768 calls at `xhigh` in 110 sessions; output per call median 743, mean 1,369, p90 3,176; per session median 76,350, mean 121,578. Window: the first call recorded at `high` through 2026-12-19, scored with `effort_1212.py <first high call time>`, calls at `high` only. Predicted: the `high` median per call is below 743, with a Mann-Whitney test on per-call output at p < 0.05 [I: the docs order the levels by token spend, `model-config.md` L751-761, fetched 12-12; size not stated]. Falsified if the `high` median is 743 or more, or the test does not reach p < 0.05. Void if fewer than 1,000 calls at `high`. Not scored here: the quality of the results, which Bill judges, and the per-session figure, which follows the work mix | yes - written here and in the R20 checkpoint before the first `high` call | pending, due 2026-12-19 |
 | 2026-12-13 | **`scripts/git-ship.py` cuts the git calls of a committing session below 10.** Baseline [M: 2026-11-13 to 12-13, main sessions, `C:/sandbox/token_replay/git_cost_1213.py`]: 18.6 git calls and $1.14 of git spend per committing session, n=42. Window: sessions that commit through `git-ship.py`, from its install to 2027-01-03, scored with `git_cost_1213.py` on those sessions. Predicted: mean git calls per such session below 10, and a Mann-Whitney test on per-session git calls against the baseline at p < 0.05 [I: about 7 calls per commit become 1 to 2, `CHANGELOG` 2026-12-13]. Falsified if the mean is 10 or more, or the test does not reach p < 0.05. Void if fewer than 10 such sessions | yes - written here and in the R20 checkpoint before the first live use | pending, due 2027-01-03 |
 
-**Running score: 36 hits, 8 misses, 10 falsified, 5 withdrawn, 4 void.** (Until 2026-12-13 this read 7 misses; that day scored the 2026-11-29 CLAUDE.md tier C row MISS, favourable.) (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
+**Running score: 36 hits, 8 misses, 10 falsified, 5 withdrawn, 5 void.** (Until 2026-12-13 this read 7 misses; that day scored the 2026-11-29 CLAUDE.md tier C row MISS, favourable.) (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-10 this read 4 void; that day voided the 2026-12-10 rest-voltage row by its own clause.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
 (Until 2026-11-29 this read 22 hits; that
 day scored the 2026-10-25 doc_guard row HIT.) (Until 2026-11-17 this read 20 hits; that
@@ -457,6 +458,25 @@ manual 64-0007 Rev C pp.15-16, 38-39, 46-48.
   Bill]. 105 C meets the 90 C copper both manuals ask for, so the insulation item is closed.
 
 ## [2026.12.14] - 2026-12-14
+
+### Heating HVAC Diagnostics, "Temperature & Heating — 48h": 1F/2F Heat chips open history again (card NOT live until pasted)
+
+- Bill: tapping the 1F Heat / 2F Heat header states does not open the graph. Cause, read in the
+  shipped JS (apexcharts-card 2.3.0, `82498e4`, 2026-12-08): the card's own default config is
+  now `layout: "modern"`, where a header tap with no `header_actions` is `toggle-series` and
+  only HOLD opens more-info. On 2.2.3 a tap opened more-info. Every chip on every apexcharts
+  card changed the same way; the heat chips look dead because they toggle a 0.25-opacity area.
+- Fix: `header_actions: tap_action: more-info` on the two heat series only, in new snippet
+  `dashboards/cards/apexcharts/heating-diag-temperature-heating-48h.yaml`, cut from the live
+  mirror (export: every dashboard "same"). Reversing the edit gives back the 78 mirror lines
+  exactly; 14 lines added.
+- Proven headless on the real card JS against live HA [M, 1 run per config]: control (live
+  config) tap on 1F/2F Heat fires no action, opens no dialog, only hides the series; fixed
+  config opens more-info for `binary_sensor.hvac_1f_call_for_heat` / `..._2f_...`; Outdoor
+  still toggles in both. Heat calls in the last 48 h: 1F 6, 2F 12 on-spans [M, history API].
+- Open: not live until Bill pastes it into that card's code editor, then re-run
+  `export_dashboards.py`. The same series on HVAC Diagnostics "Temperature & HVAC — 48h"
+  are unchanged.
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)
 
@@ -884,6 +904,62 @@ change would have confounded it.
 - Built in a sandbox with `spanedit.py`: 4 lines changed, 474 lines; reversal is byte-identical to the original.
   Startup context +0 lines, -13 bytes [M].
 
+### Top-off charger firmware V0.10 DRAFT, Profile P2 (500 Ah bank hold): written and gated, NOT flashed (no HA config change)
+
+- **Bill** (2026-12-13): "update the top off charger firmware for P2. save the firmware in the repo",
+  from `DIY-LiFePO4-UPS/Top-Off-Charger/bank-hold-p2-design-edits.md` §4 with his decisions D1-D5.
+  Built on V0.9 B, the build on the charger (`esphome/top-off-charger.yaml` sha1 2b3773664dc8,
+  unchanged). Generator `C:\sandbox\topoff_v010\mk_v010.py`: 49 anchored edits; its R3 check undoes
+  every edit and gets V0.9 B back byte for byte ("R3 reverse == base: True"). Output sha1
+  b4dbe4bfae5e, 2,583 lines [M].
+- **What it adds:**
+  - A Profile select (P1 UPS 10 Ah / P2 Bank 500 Ah). It changes only in IDLE and not while armed.
+  - A per-profile table read through the profile chosen at Start. That choice is a restored global,
+    so a mid-session change, a reboot or a FAULT keeps the session's profile (R10).
+  - D2's single 14.58 V ceiling.
+  - D5 = B's armed start: Arm Start, then a start on the first tick inside 14.30-14.40 V after VBUS
+    held >= 14.55 V for 2 s. It lapses after 30 min. Stop, leaving IDLE, or VBUS falling through the
+    window also disarm it.
+  - A separate 10.0 V charging floor. P2's 14.30 V Start floor would FAULT "sensor" in the PSU's CC
+    phase.
+  - "charge path open" for a P2 BMS trip or open path.
+  - The Armed LED mode and three new entities (Arm Status, Last Session Profile, Sessions Started P2).
+  - The recovery reboot now skips while armed.
+- **Where it departs from the doc, and why:**
+  - **Arm qualifies on >= 14.55 V, not "above `v_start_max`".** On 07-16 the taper steps started from
+    14.3828 and 14.4482 V [M], so the doc's rule could qualify mid-taper. From 14.55 V a step would need
+    more than 23 A to reach 14.40 V [D: 0.15 V / 6.355 mOhm, the steepest CV fit]. The largest step
+    measured was 14.23 A [M]. VBUS was >= 14.55 V for 12-222 s before each stop [M, n = 3].
+  - **§4.8's "Start above 14.58 V -> FAULT, as now" is wrong.** V0.9 B refuses that Start, and V0.10
+    is tested as refusing it.
+  - **Known limit [I]:** a load or a step that pulls VBUS into the window after Arm has qualified would
+    start a session early. Falsified if a T19 trace shows no such dip.
+- **Gate:**
+  - **Host replay** (`C:\sandbox\topoff_v010\harness\test010.py`, real lambdas, zig c++ -Wall
+    -Wextra, 0 warnings): "TESTS 73, FAILED 0" / "SUITE PASSED".
+  - **Planted faults (R7):** "MUTANTS CAUGHT 20 of 20".
+  - **P1 regression:** P1 is identical to V0.9 B (built with the 14.58 V ceiling) on 16 streams. The
+    check fires on the flashed V0.9 B (ceil) and on a 9.0 V floor (low_floor).
+  - **Stop edges:** §4.3a's three edges are built from its table values, not replayed from the 2 s rows.
+  - **ESPHome 2026.11.3** (the add-on's version), PowerShell: `esphome config` "Configuration is
+    valid!". Compile: EXIT=0, main.cpp.obj and firmware.ota.bin both newer than the start, 0 errors,
+    0 compiler warnings. RAM 34.1%, Flash 55.2% (as the build reported them). A planted undeclared
+    identifier gives EXIT=1, "error: 'PL_UNDECLARED' was not declared".
+  - **Secrets:** a dummy secrets.yaml, generated, not copied.
+- **Saved:** `Top-Off-Charger/firmware/top-off-charger-v0.10-p2-draft.yaml` (same sha1), plus a status
+  line in the design-edits doc. Committed and pushed to DIY-LiFePO4-UPS `main` as e448a00 at Bill's
+  ask ("commit and push to the main branch"), so V0.9 B's content is now public as part of V0.10.
+- **R13, mine:** the V0.9 and V0.9 B headers said "V0.8" on line 2 (now noted in V0.10's header).
+  Two test bugs were fixed before the suite passed: a hard-coded edge tick, and an unplug before the
+  record flush.
+- **Open:**
+  - Six PLACEHOLDER values.
+  - Design-edits §8's blockers (O24, O25, O28, O29, O31's T19, T18).
+  - L6: O34 assumes an L6 timer, but P27 l says there is none (Bill, 2026-11-25).
+  - §4.3a's precondition: the switch-OFF charger mated to a bus the LiTime is driving is untested. A
+    current through the shunt while OFF FAULTs and disarms, which is the safe direction [I].
+  - The recovery interval is not in the harness.
+
 ### Tools: `scripts/git-ship.py`, one gated call for a session's commits and push (no HA config change)
 
 - **Bill** (2026-12-13) asked whether committing and pushing every session costs more than batching
@@ -924,6 +1000,43 @@ change would have confounded it.
 - **Open:** whether it pays is a prediction, registered in the ledger above the same day.
 
 ## [2026.12.12] - 2026-12-12
+
+### Review: LiTime 80 A bank charger, the "balancing at ~14.5 V / ~20 A" read (analysis only, no config change)
+
+- **Bill** (2026-12-12) asked for a review from Grafana snapshot `wcrYute8...` (Battery Bank, 2026-11-13
+  11:21:35-11:31:08 EST, the taper of full charge #3): "balancing occurs at around 14.5 V and ~20 A".
+- **Sessions**: the three LiTime charges in Influx, 2026-07-16, 09-30, 11-13 (daily max current > 70 A since
+  06-01 [M]), raw 2 s rows of `battery_bank_monitor_battery_current` / `_battery_voltage`, paired within 1 s.
+- **In CV the bus voltage is the charger's source line, nothing more.** OLS of V on I through CV: V = 14.6286 -
+  6.355 mohm x I (07-16, n=525, R^2 0.99960); 14.6242 - 5.466 mohm (09-30, n=62, R^2 0.99998); 14.6183 - 5.424 mohm
+  (11-13, n=414, R^2 0.99968) [M]. The intercept is the bus voltage at zero current, consistent with the "14.6V" in
+  the charger's name in the wiring summary (no LiTime document read, so not [S]). The bank never sees it: peak bus
+  14.5842 / 14.5846 / 14.5811 V [M] is the intercept less cutoff current x R [D: 14.6183 - 6.29 A x 5.424 mohm =
+  14.584 V].
+- **Every step in the taper moves along that line**: dV/dI -5.99..-6.28 (07-16, 11 steps), -5.34..-5.55 (09-30, 16),
+  -5.21..-5.32 mohm (11-13, 12) [M]. A charger-side change would move along the bank's own line, with V and I rising
+  together; none does. So the cause of the steps is in the bank [D]; the charger only holds its setpoint.
+- **The "183 mV pk-pk" in the Lifepo4 repo is the current swing times the lead resistance.** Rows at or above 14.4 V,
+  07-16: V pk-pk 183.0 mV, I pk-pk 29.75 A x 6.355 mohm = 189.1 mV [D]; 09-30: 177.1 against 178.1 mV; 11-13: 179.5
+  against 184.5 mV [D]. Most of it is the smooth taper (V rises as I falls), not cycling. The voltage trace has no
+  information about the batteries independent of the current. Affected in the public repo, not edited (Bill's
+  go needed): `figures/README.md` (charge profile), `reports/LiFePO4_Report_2026-08-26.md` (Figure 3 caption), the
+  commissioning report and README row "BMS Balancing ... 183 mV pk-pk above 14.4 V".
+- **The steps (11-13)**: up-steps of +7.1..+12.3 A in one 2 s row at 11:23:58, 11:25:00, 11:26:02, 11:27:06,
+  11:28:18, 11:29:40 (gaps 62, 62, 64, 72, 82 s), each followed 6-12 s later by a -2.6..-5.7 A step [M, n=6]. The
+  first starts from 18.35 A / 14.5197 V; on 09-30 from 18.25 A / 14.5238 V [M, n=2]; 07-16 differs: 39.07 A /
+  14.3828 V, then 28.49 A / 14.4482 V, gaps 292 and 198 s [M]. Bill's "14.5 V and ~20 A" is one condition, not
+  two: on the source line 14.52 V forces 18.4 A [D: (14.6183 - 14.52) / 5.424 mohm].
+- **Mechanism [I]: a pack BMS cycling on high-cell over-voltage, not the balance current.** On reconnect a pack
+  with relaxed OCV pulls ~10 A, its high cell trips again within ~10 s, it stays off ~50-70 s. Balance bleed in a
+  drop-in BMS is expected to be invisible at the shunt (models unrecorded, so no spec). Falsifier: a clamp on each
+  pack lead through the next taper. If one pack (or a subset) goes to ~0 A between up-steps and carries the ~10 A
+  spike, the [I] stands. If all five step together, or none goes to ~0 A, it is falsified.
+- **Charger termination**: last row above 2 A 6.37, 7.13, 6.29 A [M, n=3]. CV hold from the first drop below
+  95 % of CC to cutoff: about 18 min (07-16), about 2 min (09-30), about 14 min (11-13) [M]. So any top balancing
+  gets 2-6 cycles a charge [M].
+- **Not established**: which pack(s) cycle; whether the cycling balances anything; per-cell voltages; why R fell
+  0.9 mohm between 07-16 and 09-30 (n=3, cause unknown). No firmware or HA change proposed on this.
 
 ### Docs: off-host InfluxDB credentials now come from Windows env vars (no config change)
 
@@ -1447,6 +1560,27 @@ change would have confounded it.
 
 ## [2026.12.10] - 2026-12-10
 
+### Furnace filter hour counter for the Home view: card snippet written (`dashboards/cards/mushroom/filter-runtime-hours.yaml`, new; `dashboards/cards/README.yaml` +1 line; not live until pasted)
+
+- **Reported** (Bill): the filter hour counter was on the Overview Home page and is on no page now.
+- **Found** [M]: the counter is intact, 1,115.93 h (`input_number.hvac_filter_runtime_hours`, last
+  written 2026-12-10 04:58Z by the 23:58 accumulate). Live `.storage/lovelace.lovelace` has it on
+  HVAC Performance > Filter Status ("Runtime Hrs"), and on Energy Performance > Billing. A headless render
+  with the live card JS shows "1,115.93 hours" there. "Hours Left" reads 0 because 1,115.93 > the 1,000 h limit.
+- **Home view** [M]: every saved copy shows only the conditional "Filter Due!" tile, which has no hours.
+  That covers 21 mirror exports from 2026-08-24 to 12-05 (local clone), the 12-09 export and live `.storage`.
+  The snippet library header gives that tile "Dashboard: Home" and the hour cards "HVAC Performance". Between
+  12-05 and 12-09 the Overview changed in two places: the Filter Status section on HVAC Performance moved below
+  Daily Cost Estimates, and the Wi-Fi view was added. The 12-08 and 12-09 automatic backups would show
+  12-06..12-09, but they are encrypted (`protected: true`) and were not opened. Not established: whether a
+  card stood on Home between exports.
+- **Snippet**: the live "Runtime Hrs" tile's config, sized `columns: 3, rows: 2` to match "Filter Due!". It
+  reads the helper directly, with no second definition (R10). Rendered with the live JS at 122 px, the Home
+  tile's measured width, and at 161 px: text "Runtime Hrs / 1,115.93 hours", no overflow [M, n=1 render].
+  Paste path: Home > edit > first section > Add card > Manual.
+- `ha_audit` `dashboard-not-pasted` cannot catch a missing paste of this card, because the entity is
+  already in an export (that rule's stated union LIMIT).
+
 ### `esphome_builder.py` second live test: mmwave-family-node, a device two ESPHome versions behind (no file, YAML or firmware change; no install)
 
 - **Why.** Bill asked whether to try the builder MCP on the family mmWave node, which runs 2026.9.1. It is the first device whose deployed version differs from the add-on's and whose `has_pending_changes` was already true; the basement-th-node test below was a no-op build (deployed = built).
@@ -1471,6 +1605,58 @@ change would have confounded it.
 - **What it exposes.** 21 tools [M: live `tools/list`, HTTP 200, n=1; matches the 21 `@_tool` registrations in the 1.28.1 source]: read (`list_devices`, `get_config`, ...), build (`validate_config`, `compile`, `get_job`, `cancel_job`), YAML writes (`update_config`, `add_component`, `upsert_automation`, `delete_automation`, `create_device`), and `install` (OTA flash, "no undo"), `set_secret` (overwrite unrecoverable), `get_config` on `secrets.yaml`. The endpoint takes no token: the only gate is the ingress peer check (loopback or Supervisor) [S: 1.28.1 `helpers/auth.py:463-479`].
 - **What HA does with it.** Registers one LLM API, "ESPHome Device Builder", carrying ALL 21 tools: there is no per-tool filter [S: HA 2026.12.1 `mcp/__init__.py:113-121` and `async_get_api_instance`]. Re-lists tools every 30 min [S: `mcp/coordinator.py:45`]. No consumer exists today: no AI conversation agent (anthropic / openai_conversation / ollama / google_generative_ai_conversation) and no `mcp_server` entry [M: `core.config_entries`, 2026-12-10]. **Whoever later ticks this API on an agent, or exposes it through `mcp_server`, hands that agent OTA flashing and secrets.yaml.** Flashing is Bill's act (R12).
 - **Not done.** Claude Code is not wired to the endpoint. Proposed to Bill instead: a read/validate/compile-only wrapper over SSH, so the DoD step 6 compile runs on the add-on's own toolchain (R6, R10). Not decided.
+
+### Battery bank: a second inverter-idle discharge on 12-10 across a 9-min mains cut; the 12-09 findings at n = 2 (analysis only; no config or firmware change)
+
+- **Event** [M: HA history 2026-12-09T05:00Z..12-10T19:27Z with `end_time`, forward-filled on the 2 s cadence;
+  firmware `last_outage_*`]: the bank discharged 17:39:01Z-18:37:33Z (58.5 min), mean -1.091 A (sd 0.121 A);
+  firmware 1.0596 Ah, 14.08 Wh, 0.979 h, 14.38 W average, 14.68 W peak, outage #12. The mains cut sat inside it:
+  Kasa plugs lost 18:19:20Z, the UPS monitor logged 9.0 min on battery (0.1266 Ah, minimum 12.962 V), back by
+  18:29:12Z. HA lost the bank monitor 18:21:06-18:30:45Z (the network goes with mains), so minutes 42.1-51.7 of
+  the load are unseen [D].
+- **Same pattern as 12-09** [M]: there the discharge began 5.9 min before the cut (Kasa lost 18:27:12Z) and ended
+  14.7 min after mains returned; here 40.3 min before and 8.3 min after.
+- **No circuit was on the inverter during either cut** [M]: the firmware peak, 5 s samples from 30 s after onset (so
+  the inverter's own inrush is excluded), read 14.60 W on 12-09 and 14.68 W on 12-10. The bank's load-carrying
+  events read 905 and 925 W average (07-16), 706 W (09-30) and 441 W (the 11-13 hold) [M: firmware records,
+  InfluxDB, all 12 events]. With a manual transfer switch (Bill, 2026-09-18, `open_questions.yaml`), that is the
+  inverter running with no breaker moved [D]. Why it was on is not recorded; asked in chat, nothing blocks on it.
+- **Inverter no-load draw** [M, n = 2]: 14.35 and 14.38 W average, -1.095 and -1.091 A. The 09-28 21:42Z record
+  (13.50 W, 0.16 h) is in the same class, cause not recorded. Turn-on inrush matched: -4.243 / -4.227 A, dip 10.9 /
+  11.1 mV, 2.6 / 2.66 mOhm [D] against R0 2.63 mOhm [S: commissioning report §5.2]. Left on unloaded that is 26.0
+  Ah/day [D: 1.085 A x 24 h], 5.2 % of the 500 Ah bank a day [D]. No HA automation reads the bank's state, current
+  or the firmware's `voltage_warning` / `_critical` / `_emergency` [M: grep of packages/, automations.yaml,
+  configuration.yaml]; the only one is the stale-data watchdog. Stated, not changed. For P31: this is the DC
+  baseline the dryer step stands on.
+- **Sag repeats** [M: 60 s means against the 60-min pre-onset mean; the same code reproduces the entry below to
+  0.2 pp]:
+
+  | min after onset | 1 | 7 | 20 | 33 | 55 | end of load |
+  |---|---|---|---|---|---|---|
+  | 12-09, mV | -4.7 | -8.9 | -17.9 | -23.8 | - | -24.0 at 34.0 min |
+  | 12-10, mV | -4.7 | -10.3 | -18.8 | -25.5 | -33.9 | -35.0 at 58.5 min |
+
+  Over 20-55 min on 12-10 the sag deepened 15.1 mV for 0.636 Ah [D: 1.091 A x 35 min], 23.7 mV/Ah, against
+  1.51 mV/Ah from the plateau OCV slope [D: 6.0 mV/% / 3.97 Ah/%, §5.3, measured at 76-81 % SOC]: still not SOC.
+- **Fast part fixed, slow part grows** [M, n = 2 events, no test possible]: back from end of load, 6.9 / 7.4 mV at
+  10 min and 10.1 / 11.2 mV at 30 min (12-09 / 12-10). The same few millivolts return quickly whatever the depth;
+  what the longer load added sits in the slow part, so 30 min recovered 42.0 % of the sag on 12-09 and 31.9 % on
+  12-10 [M]. At +49.5 min 12-10 read 13.2889 V, -21.6 mV [M].
+- **Reference moved**: 12-10's pre-onset mean 13.3105 V (sd 0.08 mV) was still rising +0.21 mV/h over the 6 h
+  before it, the tail of the 12-09 overshoot [M], not a rest level. Small against a 35 mV sag.
+- **Firmware against HA** [D]: 1.091 A over the 58.53 min span is 1.0643 Ah against the firmware's 1.0596 Ah;
+  12-09 0.620 against 0.6148, the unseen minutes taken at the seen mean.
+- **Bank now** [M]: 19.52 Ah out since the last full-charge anchor, 96.1 % of 500 Ah [D: 1 - 19.52 / 500]; the two
+  events are 1.675 Ah of it [D].
+- **Ledger**: the 2026-12-10 rest-voltage row is VOID by its own clause, scored above, and re-registered for this
+  event. The entry below's mechanism falsifier, a small load after >= 3 days of rest, is not tested by this event:
+  22.7 h of rest [D: 12-09 18:55:18Z to 12-10 17:39:01Z].
+- **Dashboards** [M]: the Last Outage card and the essentials runtime tile ("outage was N W") now show this 14 W
+  event, where until 12-09 they showed the 11-13 hold's 441 W. They only display it; nothing computes runtime from
+  them (`dashboards/views/battery-bank-dashboard.yaml` 735-760 and 891, `dashboards/cards/backup/essentials-overview.yaml`
+  121). NO CHANGE.
+- **Limits**: n = 2 events at one load (the inverter at no load), pack 56.3-56.6 °F [M]; HA blind through both
+  cuts; 12-10's recovery in progress at +49.5 min; the plateau slope was measured about 15 SOC points lower.
 
 ### Battery bank: voltage recovery after the 12-09 SPD-day discharge (analysis only; no config or firmware change)
 

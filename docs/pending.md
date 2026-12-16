@@ -330,6 +330,12 @@ After the flash, in order:
    to esphome/ (sha1 2b3773664dc8) and flashed 2026-11-25 23:13 EST; the config
    hash reads 0xcce30219 [M]. Open: k at the next DONE (ledger row 2026-11-25),
    T17, then the design doc revision and the public copy at Bill's go.
+8. V0.10 DRAFT, Profile P2 (500 Ah bank hold), written 2026-12-13 at Bill's ask
+   (CHANGELOG [2026.12.13], first entry). Built on V0.9 B, host-tested, compiled on
+   2026.11.3, and pushed to DIY-LiFePO4-UPS main as e448a00 (Bill's go). NOT flashed.
+   V0.9 B's content is public inside it; firmware/top-off-charger.yaml is still V0.8.
+   OPEN: six PLACEHOLDERs; the
+   design-edits §8 blockers; L6 versus O34.
 ```
 
 ### P29 — battery bank `soc_offset_ma`: set it from the first all-Rev-2 bracket [LOW]
