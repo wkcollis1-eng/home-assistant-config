@@ -308,6 +308,154 @@ and whether 50-70 % of running watts is the efficient band. Scripts: session scr
   3150 W LPG]. A missed morning session: 411 Ah cold week (past 397), 566 Ah design day (past 500);
   a missed evening session: 281 / 391 Ah [D on I].
 
+### Bank inverter: shopping spec to replace the Giandel 1500 W (analysis only, no HA config change)
+
+Bill asked for the key specs of the inverter that carries the essentials between generator sessions.
+Inputs, all already on record: essentials worst 1-min mean 1490 W [M: CHANGELOG generator entry
+above, n = 122,354 min, 09-21..12-15]; latched coincident peak 3023 W, fridge 2452 W, furnace 743 W
+[M, live /api/states 2026-12-15, 2 s SEM, LOWER bounds per R18]; the Giandel 1500 W blew its fuses
+on a 3328 W fridge + coffee start [M, open_questions 2026-08-26]; efficiency 0.88 [I, P31].
+- **Continuous 2,000-2,500 W.** Floor 1863 W [D: 1490 / 0.8 loading]; the Giandel ran the worst
+  minute at 99 % of nameplate [D: 1490 / 1500]. Ceiling: the inlet's 30 A is 2880 W continuous at
+  80 % [D], and above ~2.5 kW the DC side needs 4/0, a 400 A fuse and a larger shunt.
+- **Surge >= 6,000 W with its duration stated (>= 1 s).** 2 x the 3023 W lower bound [D]; the 2 x is
+  a margin chosen because the true inrush is unmeasured, not a measured figure. Neither the SEM (2 s)
+  nor the INA228 (~1.58 s cycle, firmware V1.12 note) is faster than a compressor start (R18).
+  Low-frequency (transformer) type preferred for that reason [I: falsified by a high-frequency
+  unit starting fridge + furnace at its rating with no trip over a test week].
+- **Self-draw is where the bank margin is thinnest.** The inverter carries the house ~17-19 h/day
+  [D: 24 h - 5.2..6.7 generator h, report schedule above]; each 10 W of idle is 13-15 Ah/day [D:
+  10 W x 17..19 h / 12.8 V]. A missed morning session is already 411 Ah cold week, 14 Ah past the
+  397 Ah window [D on I, entry above]. Spec: no-load draw stated on the datasheet, <= 25 W, and
+  efficiency at 200 W stated (p50 load 168-201 W [M, entries above]); the model's flat 0.88 is not.
+- **DC side at 2,000-2,500 W:** 178-222 A at 12.8 V [D: W / (12.8 x 0.88)]. The existing ~18" 2 AWG
+  inverter cables (docs/house.md) carry 115 A [S: NEC Table 310.16, 75 C column; insulation rating
+  not on file, so the column is I] against 132 A at the 1490 W worst minute [D]: replace with the
+  gauge the chosen unit's manual names. **R13 (Bill, same day): WRONG - the inverter cables are
+  2/0 AWG; the 2 AWG leads are battery-to-busbar, five at 5.9", each with a 100 A MRBF, and the
+  inverter cable has a 250 A MEGA/AMG fuse. Superseded by the inverter-charger entry below.**
+  No main disconnect or inverter-lead fuse is on record
+  (memory, wiring summary v1.10): add a Class T fuse at the busbar, 250 A for 2 kW [D: 1.25 x 189 A
+  at 12.0 V] or per the manual, plus a disconnect. The DROK 200 A shunt sees the load, not the
+  rating: 132 A worst minute is 66 % of 200 A [D]; a surge above 250 A DC would latch the SUVL alert [D].
+- **DC input:** LVC adjustable (so the inverter, not five mixed BMSes, ends the discharge) and a
+  high-voltage cutoff above the charger's absorb voltage so it can stay connected while charging.
+- **Output:** pure sine, 120 V 60 Hz, hardwire terminals, neutral unbonded (or switchable) since the
+  panel holds the bond, UL 458 or UL 1741 listed. How it reaches the panel is an open R14 question
+  (open_questions.yaml, 2026-12-15); an inverter-charger with an AC input and transfer relay is
+  the option it gates (generator into the inverter, no plug swap, pick-up if the generator stalls).
+- Not done: no product datasheet read, so no model is named; the fridge's true inrush is unmeasured.
+
+### Bank inverter-charger: recommendation and the ATS question (analysis only, no HA config change)
+
+Bill (2026-12-15): the inverter feeds the generator inlet on its own bridged cord; asked for an
+inverter-charger against the spec above, then "is an inverter-charger really practical for ATS?"
+Sources read (R16: model numbers as printed in each document; nothing bought yet):
+Victron MultiPlus-II 120V tech-spec page, installation 4.3/4.4, configuration 5.1/5.2, and
+datasheet "MultiPlus-II 120V" p1-2; Sensata/Magnum "MS Series" datasheet (2020) p2-3 and owner's
+manual 64-0007 Rev C pp.15-16, 38-39, 46-48.
+- **Victron MultiPlus-II 12/3000/120-50 120V** [S: tech-spec page]: 2400 W at 25 C, 2200 W at
+  40 C; peak 5500 W (no duration given); zero load 13 W, AES 9 W, search 3 W; 120 A charger;
+  transfer switch 50 A; UL 458; PowerControl/PowerAssist [S: datasheet p1]; takeover "less than 20
+  milliseconds" [S: datasheet p1]; AC input current limit 9.5-50 A, "Dynamic current limiter"
+  for inverter generators, ground relay default on, can be disabled [S: configuration 5.1/5.2].
+  DC: **400 A fuse, 2x AWG 1/0 per terminal** (0-5 m) [S: installation 4.3] - Bill's 2/0 + 250 A
+  does not meet it. No charge soft-start and no low-battery shutdown range on the pages read.
+- **Magnum MS2012** [S: datasheet p2-3]: 2000 W; 5 s surge 3300 W, 100 ms 33 A AC (3960 W [D:
+  x 120 V]); no-load 25 W, search < 8 W; 100 A PFC charger, 15 A AC; transfer 16 ms, 30 A per
+  input; ETL to UL 458 and UL 1741. **#2/0 in free air, 300 A max fuse** [S: manual Table 2-1
+  p15] - fits the existing cable and 250 A fuse. N-G switching removable [S: manual 2.6.6 p39].
+  Shore Max backs the charger off; no battery assist [S: manual p48]. LBCO adjustable with the
+  remote, LBCI 12.5 V, HBCO 16.8 V [S: manual pp.46, 52].
+- **R13, my own spec above:** surge >= 6,000 W is beyond what the bank's fusing can feed [D]:
+  five 100 A MRBFs = 500 A, ~5760 W AC [D: 500 x 12.8 x 0.9, even sharing I]. Replace with "as far
+  above the 3023 W lower bound as possible, duration stated."
+- **Recommended: the Victron 12/3000/120-50**, with the DC rework its manual requires. Why: idle
+  13 W vs 25 W saves ~17 Ah/day over ~18 h inverting [D: 12 W x 18 h / 12.8 V], more than the
+  14 Ah a missed morning session overshoots by; 5500 W peak vs 3300 W / 5 s against a 3023 W lower
+  bound that a 1500 W unit already failed on; PowerAssist caps the generator's load. Runner-up:
+  MS2012 if the existing 2/0 + 250 A chain must stay (surge margin 9 % [D: 3300 / 3023]).
+- **ATS:** the bank picks up only the house load, the charger's load vanishes at the same instant;
+  in-session worst minute 1294 W [M] is ~112 A DC [D: / (12.8 x 0.9)], the load it carries all
+  night anyway. The generator's load is capped by the input current limit; the charger takes the
+  remainder. Risks: sync rejection of the Champion (configuration 5.2 names the settings), one
+  box for charger and inverter (fallback: generator cord straight into the inlet + the LiTime).
+  Untested: charge-current ramp on the Champion - test on delivery with the surge/fuel session.
+- **Bill's decision (same day): Victron on the existing 2/0 + 250 A MEGA, not Victron's 2x 1/0 +
+  400 A.** Sound for protection: 2/0 free air is 300 A at 90 C [S: Magnum manual Table 2-1 p15];
+  rated 2400 W is ~213 A DC [D: 2400 / (12.8 x 0.88)]; the fuse ceiling ~2820 W AC [D: 250 x 12.8
+  x 0.88] matches the inlet's 2880 W continuous [D]. Given up: 4.0 kW/1 h, 4.5 kW/30 min, most of
+  the 5500 W peak [S: tech-spec page]. Changes the failure mode: an overload opens the MEGA (needs
+  a hand and a spare) instead of tripping the inverter. Unread: the MEGA's time-current curve vs a
+  sub-second ~260-360 A compressor start [I]; the cable's insulation rating is not on file.
+- **Install read of the 2x120V model (Bill's PDFs: manual 32424 "MultiPlus-II 2x120V", datasheet
+  "MultiPlus-II 2x120 V"; R16 - a different model from the 120V page cited above).** Same 2400 W /
+  5500 W peak / 120 A charger; zero load 15 W, AES 10 W, search 4 W [S: datasheet p2]. Single-phase
+  input: L1-N and L2-N both 120 V, L1-L2 0 V [S: manual 2.1 p3 + power-flow p38]; L1 transfer
+  <18 ms, L2 ~40 ms [S: datasheet p1].
+  - **Neutral hazard:** AC-out-1 is rated 75 A = 50 A pass-through + 25 A PowerAssist [S: manual 4.4
+    p13]. Fed through a leg-bridged 10/3 cord, both legs return on one neutral: 30 A of generator plus
+    25 A of assist could put ~55 A on it [D: 30 + 25], and the panel's 2-pole 30 A breaker only
+    protects the hots. Fix: one single-pole 30 A breaker on AC-out-1 L1, L2 out left unused, bridge in
+    the plug as now. That caps the total current, and so the neutral, at 30 A and puts both legs on
+    the <18 ms transfer.
+  - Manual requirements: a DC disconnect between battery and fuse [S: 4.1 p10] (none on file); an
+    output breaker plus an earth-leakage device [S: 4.4 p13]; 90 C copper, ferrules, 18 mm strip; 12 Nm
+    on M8 [S: 4.3 p12]; 10 cm clearance [S: 4.5.7 p15]; battery cables not in closed conduit [S: 4.3].
+  - Configuration needs an MK3-USB [S: 5.3 p19]. The factory defaults are wrong for this house:
+    Gel charge curve, ground relay on, UPS feature on [S: 5.1 p16]. AC input limit defaults to 50 A in
+    the table but 30 A in the text [S: p16 vs p18]; set it explicitly.
+  - Not in either document: the low-battery shutdown voltage. Third-party lithium is referred to
+    victronenergy.com/live/battery_compatibility (not read).
+  - For an electrician: where the single N-G bond sits in each mode (Champion frame bond unknown;
+    the panel holds one), and the earth-leakage device ahead of a bonded panel.
+- **Correct model docs (Bill, same day): MultiPlus-II 120V manual Rev 16 11/2026 + 120V datasheet.**
+  12/3000/120: zero load 13 W, AES 9 W, search 3 W; 2400 W; 5500 W peak; 120 A charger; UL458
+  [S: datasheet]. AC-in and AC-out-1 are N/PE/L only, rated 50 A each, with M40 cable glands
+  [S: manual 4.4]. The output still reaches 50 + 25 = 75 A with PowerAssist, so the neutral finding
+  above stands: a 30 A output breaker on L, bridge kept in the plug. The manual requires a UL 943 RCCD
+  plus a breaker in series with the output, and a battery disconnect "rated for at least the DC fuse
+  current requirements specified in the table" - 400 A for this model [S: manual 4.3].
+- **Price check (retail listings 2026-12-15; R15 [S] = listing, not a quote):** inverter, UL listing
+  PMP122305122, $999.60-1,189; MK3-USB $68.85-75.65; Blue Sea m-Series 300 A switch $47.49-61.99, or
+  600 A HD BS-3000 $194.99; Square D QO130GFI 30 A GFCI $65.99-111.99; Cerbo GX $248.20 (optional);
+  VE.Bus Smart dongle $93.50-98.19 (optional). Core total $1,182-1,572 [D: sum of the low and high
+  ends of the four required items]; with the Cerbo $1,430-1,820 [D]. Not priced: RJ45 cable, an
+  enclosure for the GFCI breaker, 2/0 M8 lugs, ferrules.
+- **Bill is leaning to the Giandel PS-3000SAR ($340, his figure). Read of its manual V0.24.04:**
+  3000 W continuous; surge 6100 W for 2 s; overload trips after 2 s at 3200-6000 W; LFP mode, low-
+  voltage cutoff 10.4 V, adjustable 9.5-11.5 V; efficiency about 90%; no-load "MAX 2A (24watt)"
+  (read from a flattened table - confirm on the label) [S: PDF p2 spec table, p10 settings].
+  It is a plain inverter: no charger, no transfer switch, no PowerAssist. The manual names no
+  safety listing.
+  - DC: 285 A at 3000 W [S: battery table p7] is more than the 250 A MEGA, so about 2630 W is usable
+    [D: 3000 x 250/285]. The 6100 W surge needs about 580 A [D: 285 x 6100/3000], more than the
+    fuse or the five 100 A MRBFs, so the fuse curve decides a compressor start, as for the Victron.
+    It still covers the 1490 W worst minute [M].
+  - Idle 24 W against the Victron's 13 W costs about 14-17 Ah/day more [D: 1.1 x 13-15 Ah per 10 W].
+  - The AC is about 25 A at most [D: 3000/120], so the bridged-neutral hazard found for the Victron
+    does not arise.
+  - Unattended gaps: turn-on is a long press [S: PDF p9]. The manual does not say whether it restarts by
+    itself after a low-voltage cutoff - test on delivery by running the bank to the cutoff and then
+    recharging. Its internal fuses are not user-serviceable [S: p2] **R13 (Bill, same day): WRONG - manual
+    section 13 gives a user procedure: disconnect everything, remove the side and bottom plates,
+    pull the blade (car) fuse with pliers, fit the same rating. p2 says contact the seller first.
+    Keep spares of the rating found inside; replacing one still needs a hand.**; that is how the 08-24 1500 W unit
+    failed. Whether the neutral is bonded to ground inside the unit is unknown: meter N to ground at
+    the output terminals with the unit unpowered.
+  - Kept as now: plug swaps twice a day, the LiTime charger, and the generator alone starting the
+    fridge during a session. The manual advises against loading the inverter while the bank charges
+    [S: p7] - this plan already does not.
+- **DC parts identified (Bill, same day; R16):** the fuse is a Blue Sea 5107 250 A MEGA/AMG, 32 V DC,
+  2000 A interrupt at 32 V, time-delay type [S: bluesea.com/products/5107] **R13 (Bill's screenshot of
+  the live page, same day): WRONG - 70 V DC, 2500 A interrupt at 70 V; the 32 V figures came from a
+  search summary of development.bluesea.com.** Blow-delay curve (MEGA/AMG 100-300 A, read off the
+  image) [S]: levels off near 150% at 500 s or more, so a ~260-360 A compressor start (104-144%
+  [D: 260/250, 360/250]) does not trip it; 200% (500 A) trips in roughly 5-8 s; under 1 s only above
+  about 400%. The inverter's own 2 s overload (3200-6000 W) acts first, not the fuse. The cables are WindyNation
+  2/0, SAE J1127, 600 V, -50 to +105 C, tinned closed-end lugs [S: WindyNation listing, pasted by
+  Bill]. 105 C meets the 90 C copper both manuals ask for, so the insulation item is closed.
+
 ## [2026.12.14] - 2026-12-14
 
 ### Floor-plan power view: primary bath + WC join the Primary bedroom zone (view NOT live until re-pasted)

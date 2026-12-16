@@ -65,6 +65,10 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
   LiTime, 2 and 4 Cyclenbatt, each on a 6" 2 AWG lead to the busbar; the
   inverter's ~18" 2 AWG cables land at opposite ends of the busbar (Bill,
   2026-11-22). Models and purchase dates not recorded.
+  CORRECTED (Bill, 2026-12-15; R13): the inverter cables are **2/0 AWG**, not
+  2 AWG; the battery-to-busbar leads are 2 AWG, all five 5.9". Each battery has
+  a **100 A MRBF**; the inverter cable has a **250 A MEGA/AMG** fuse. Inverter
+  AC reaches the house through the generator inlet on its own leg-bridged cord.
 - **DIY LiFePO4 UPS**: powers the N100DC host via an 18 V U3V70A boost (fitted
   2026-08-29, EN/FET not installed). V1.20 firmware on ESPHome 2026.9.0
   (2026-09-16). 53.3 Wh; ~128 min [D] at 2.089 A / 26.80 W [M, 2026-08-29].

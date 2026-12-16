@@ -4552,3 +4552,23 @@
     see a generator run, and the bank charger (no branch CT) is not seen at
     all. The charger's power factor is measured on utility power instead.
     Main B Current added the same day at Bill's "read both legs".
+- asked: 2026-12-15
+  question: >-
+    With the transfer switch gone (interlock instead, entry above), how does
+    the bank inverter's 120 V output reach the house in an outage today: a
+    cord from the inverter into the generator inlet (with its own leg
+    bridge), or extension cords run to the appliances? The wiring summary
+    v1.10 still says "manual transfer switch, floating neutral bonded at the
+    main panel".
+  blocks: >-
+    The output half of the 2026-12-15 inverter shopping spec (CHANGELOG):
+    hardwire terminals vs outlets, whether the unit's neutral must be
+    unbonded, and whether an inverter-charger can take the generator on its
+    AC input. The continuous, surge and DC-side figures do not wait on it.
+  answered: >-
+    Bill, 2026-12-15: "inverter into the generator inlet (with its own leg
+    bridge" - a cord from the inverter's output, bridged in its plug, into
+    the same inlet. Same reply (R13 corrections to the spec): inverter cables
+    are 2/0 AWG, not 2 AWG; battery-to-busbar leads 2 AWG, all five 5.9";
+    each battery a 100 A MRBF; the inverter cable a 250 A MEGA/AMG fuse.
+    He asked for an inverter-charger recommendation against the spec.
