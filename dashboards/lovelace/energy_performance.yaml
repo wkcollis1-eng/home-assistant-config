@@ -2658,7 +2658,7 @@ views:
             features_position: bottom
             vertical: true
             grid_options:
-              columns: 12
+              columns: full
               rows: 2
           - type: custom:mushroom-template-card
             primary: '{%- set s = ''sensor.electric_bills_ytd'' -%} {{ ''${:,.2f}''.format(states(s) |
@@ -2676,7 +2676,7 @@ views:
             features_position: bottom
             vertical: true
             grid_options:
-              columns: 6
+              columns: full
               rows: 2
           - type: custom:mushroom-template-card
             primary: '{%- set s = ''sensor.electric_bills_ytd'' -%} {{ ''{:,.0f} kWh''.format(state_attr(s,
@@ -2691,7 +2691,7 @@ views:
             features_position: bottom
             vertical: true
             grid_options:
-              columns: 6
+              columns: full
               rows: 2
           - type: custom:mushroom-template-card
             primary: '{%- set s = ''sensor.gas_bills_ytd'' -%} {{ ''${:,.2f}''.format(states(s) | float(0))
@@ -2709,7 +2709,7 @@ views:
             features_position: bottom
             vertical: true
             grid_options:
-              columns: 6
+              columns: full
               rows: 2
           - type: custom:mushroom-template-card
             primary: '{%- set s = ''sensor.gas_bills_ytd'' -%} {{ ''{:,.0f} CCF''.format(state_attr(s,
@@ -2724,7 +2724,7 @@ views:
             features_position: bottom
             vertical: true
             grid_options:
-              columns: 6
+              columns: full
               rows: 2
     cards: []
 cards: []
