@@ -1062,6 +1062,27 @@ input_datetime:
     has_time: true
     icon: mdi:calendar-refresh
 
+  # P32 (2026-12-15): stamps written FIRST by Reset Yearly HDD/CDD and Reset
+  # Yearly AC Cost (the dehumidifier's is in dehumidifier.yaml). One per
+  # automation, never shared: the startup trigger fires all three resets
+  # together, and a shared stamp written by the first would close the other
+  # two. Each reset rolls on any day while its stamp's year is behind
+  # now().year. No initial: - it would overwrite the restored stamp at every
+  # start. A new helper starts at today 00:00:00 [S: HA 2026.12.2
+  # input_datetime/entity.py:113-117], so one created in Dec 2026 reads 2026
+  # and needs no seed write.
+  hdd_yearly_reset_last_ok:
+    name: "HDD Yearly Reset Last OK"
+    has_date: true
+    has_time: true
+    icon: mdi:calendar-refresh
+
+  ac_cost_yearly_reset_last_ok:
+    name: "AC Cost Yearly Reset Last OK"
+    has_date: true
+    has_time: true
+    icon: mdi:calendar-refresh
+
   hvac_1f_recovery_start:
     name: "1F Recovery Start Time"
     has_date: true
@@ -4386,7 +4407,7 @@ automation:
           level: info
   - id: reset_yearly_hdd
     alias: "Reset Yearly HDD/CDD"
-    description: "Resets year counters on Jan 1, with startup catch-up if HA was down"
+    description: "Resets year counters once per year: Jan 1 00:02, or the first 00:02/startup after it if HA was down"
     mode: single
     trigger:
       - platform: time
@@ -4396,11 +4417,20 @@ automation:
         event: start
         id: startup
     condition:
+      # P32 (2026-12-15): the Jan-1-only body below used to be the whole
+      # condition, so HA down for all of Jan 1 skipped this reset for a year and
+      # the old year's totals carried on as the new year's, silently. It now
+      # rolls on any day, from either trigger, while its own stamp's year is
+      # behind now().year. The old body is kept unchanged for an unset stamp.
       - condition: template
         value_template: >
+          {% set stamp = states('input_datetime.hdd_yearly_reset_last_ok') %}
+          {% set d = (stamp | as_datetime) if stamp not in ['unknown', 'unavailable', '1970-01-01 00:00:00'] else none %}
           {% set last_ok = states('input_datetime.hdd_capture_last_ok') %}
           {% set year_val = states('input_number.hdd_cumulative_year_auto')|float(0) %}
-          {% if not (now().month == 1 and now().day == 1) %}
+          {% if d is not none %}
+            {{ d.year < now().year }}
+          {% elif not (now().month == 1 and now().day == 1) %}
             false
           {% elif year_val == 0 %}
             {# Already reset, don't reset again #}
@@ -4416,6 +4446,12 @@ automation:
             false
           {% endif %}
     action:
+      # Stamp FIRST (P32): a failure part-way through cannot re-fire the reset.
+      - service: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.hdd_yearly_reset_last_ok
+        data:
+          datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
       - service: input_number.set_value
         target:
           entity_id: input_number.hdd_cumulative_year_auto
@@ -5850,10 +5886,12 @@ automation:
   # AC OPERATING COST — yearly reset (mirrors reset_yearly_dehumidifier_cost)
   # On Jan 1: snapshot season total to prev-year, then zero YTD. Scheduled +
   # startup catch-up so a reboot across midnight Jan 1 still resets exactly once.
+  # P32 (2026-12-15): and HA down for ALL of Jan 1 now resets at the first
+  # 00:06/startup after it, keyed on its own stamp (see reset_yearly_hdd).
   # ===============================================================
   - id: reset_yearly_ac_cost
     alias: "Reset Yearly AC Cost"
-    description: "Snapshot prior-year AC cost then zero YTD on Jan 1, with startup catch-up"
+    description: "Snapshot prior-year AC cost then zero YTD once per year: Jan 1 00:06, or the first 00:06/startup after it"
     mode: single
     trigger:
       - platform: time
@@ -5865,9 +5903,13 @@ automation:
     condition:
       - condition: template
         value_template: >
+          {% set stamp = states('input_datetime.ac_cost_yearly_reset_last_ok') %}
+          {% set d = (stamp | as_datetime) if stamp not in ['unknown', 'unavailable', '1970-01-01 00:00:00'] else none %}
           {% set last_ok = states('input_datetime.ac_cost_capture_last_ok') %}
           {% set year_val = states('input_number.ac_cost_year_acc') | float(0) %}
-          {% if not (now().month == 1 and now().day == 1) %}
+          {% if d is not none %}
+            {{ d.year < now().year }}
+          {% elif not (now().month == 1 and now().day == 1) %}
             false
           {% elif year_val == 0 %}
             false
@@ -5880,6 +5922,10 @@ automation:
             false
           {% endif %}
     action:
+      # Stamp FIRST (P32): a re-fire would snapshot the zeroed YTD over prev-year.
+      - service: input_datetime.set_datetime
+        target: {entity_id: input_datetime.ac_cost_yearly_reset_last_ok}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
       - service: input_number.set_value
         target: {entity_id: input_number.ac_cost_prev_year}
         data: {value: "{{ states('input_number.ac_cost_year_acc') | float(0) | round(2) }}"}

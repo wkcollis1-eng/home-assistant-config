@@ -591,6 +591,16 @@ input_datetime:
     has_date: true
     has_time: true
     icon: mdi:clock-start
+  # P32 (2026-12-15): written FIRST by Reset Yearly Dehumidifier Cost, which
+  # rolls on any day while this stamp's year is behind now().year. Its own
+  # stamp, not shared with the HDD/AC resets (all three fire on startup). No
+  # initial:; a new helper starts at today 00:00:00 [S: HA 2026.12.2
+  # input_datetime/entity.py:113-117], so no seed write is needed.
+  dehumidifier_cost_yearly_reset_last_ok:
+    name: "Dehumidifier Cost Yearly Reset Last OK"
+    has_date: true
+    has_time: true
+    icon: mdi:calendar-refresh
   dehumidifier_cost_capture_last_ok:
     name: "Dehumidifier Cost Capture Last OK"
     has_date: true
@@ -2512,10 +2522,13 @@ automation:
   # On Jan 1: snapshot the season total into prev-year (for comparison),
   # then zero the YTD accumulator. Scheduled + startup catch-up so a reboot
   # across midnight Jan 1 still resets exactly once.
+  # P32 (2026-12-15): and HA down for ALL of Jan 1 now resets at the first
+  # 00:04/startup after it, keyed on its own stamp. The Jan-1-only body is kept
+  # unchanged for an unset stamp (see reset_yearly_hdd).
   # ===============================================================
   - id: reset_yearly_dehumidifier_cost
     alias: "Reset Yearly Dehumidifier Cost"
-    description: "Snapshot prior-year cost then zero YTD on Jan 1, with startup catch-up"
+    description: "Snapshot prior-year cost then zero YTD once per year: Jan 1 00:04, or the first 00:04/startup after it"
     mode: single
     trigger:
       - platform: time
@@ -2527,9 +2540,13 @@ automation:
     condition:
       - condition: template
         value_template: >
+          {% set stamp = states('input_datetime.dehumidifier_cost_yearly_reset_last_ok') %}
+          {% set d = (stamp | as_datetime) if stamp not in ['unknown', 'unavailable', '1970-01-01 00:00:00'] else none %}
           {% set last_ok = states('input_datetime.dehumidifier_cost_capture_last_ok') %}
           {% set year_val = states('input_number.dehumidifier_cost_year_acc') | float(0) %}
-          {% if not (now().month == 1 and now().day == 1) %}
+          {% if d is not none %}
+            {{ d.year < now().year }}
+          {% elif not (now().month == 1 and now().day == 1) %}
             false
           {% elif year_val == 0 %}
             false
@@ -2542,6 +2559,10 @@ automation:
             false
           {% endif %}
     action:
+      # Stamp FIRST (P32): a re-fire would snapshot the zeroed YTD over prev-year.
+      - service: input_datetime.set_datetime
+        target: {entity_id: input_datetime.dehumidifier_cost_yearly_reset_last_ok}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
       - service: input_number.set_value
         target: {entity_id: input_number.dehumidifier_cost_prev_year}
         data: {value: "{{ states('input_number.dehumidifier_cost_year_acc') | float(0) | round(2) }}"}

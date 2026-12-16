@@ -744,6 +744,14 @@ sensor.pirate_weather_wind_direction
 sensor.pirate_weather_wind_speed
 ```
 
+## YEARLY RESET STAMPS (P32)
+
+```
+input_datetime.ac_cost_yearly_reset_last_ok            written FIRST by reset_yearly_ac_cost; it rolls any day while this year < now().year
+input_datetime.dehumidifier_cost_yearly_reset_last_ok  written FIRST by reset_yearly_dehumidifier_cost; it rolls any day while this year < now().year
+input_datetime.hdd_yearly_reset_last_ok                written FIRST by reset_yearly_hdd; it rolls any day while this year < now().year
+```
+
 ## UNDOCUMENTED — in pipelines.yaml, no note in entity_notes.yaml
 
 ```

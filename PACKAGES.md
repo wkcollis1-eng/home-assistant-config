@@ -12,13 +12,13 @@ configuration.yaml                      407 lines   command_line:3, counter:1, f
 packages/audit.yaml                     820 lines   automation:1, input_datetime:1, input_number:3, script:8 +2 more
 packages/backup_sizing.yaml             586 lines   input_button:1, sensor:3, template:13
 packages/billing_overview.yaml          689 lines   automation:1, input_datetime:2, input_number:50, input_text:4 +1 more
-packages/dehumidifier.yaml             2635 lines   automation:17, counter:1, input_boolean:1, input_datetime:7 +5 more
+packages/dehumidifier.yaml             2656 lines   automation:17, counter:1, input_boolean:1, input_datetime:8 +5 more
 packages/electricity.yaml               531 lines   automation:1, input_button:1, input_datetime:1, input_number:34 +1 more
 packages/energy_export_package.yaml      32 lines   automation:1, shell_command:1
 packages/floorplan_power.yaml           563 lines   sensor:11, template:2
 packages/gas_dhw.yaml                  1263 lines   automation:4, input_button:2, input_datetime:3, input_number:110 +1 more
 packages/grafana.yaml                   105 lines   automation:1, shell_command:1
-packages/hvac_performance.yaml         5893 lines   automation:48, input_boolean:4, input_button:1, input_datetime:15 +3 more
+packages/hvac_performance.yaml         5939 lines   automation:48, input_boolean:4, input_button:1, input_datetime:17 +3 more
 packages/influx_watchdog.yaml           167 lines   automation:1, rest:1, template:1
 packages/mmwave_presence.yaml          3372 lines   automation:30, input_boolean:12, input_datetime:6, input_number:12 +5 more
 packages/sem_meter.yaml                 664 lines   mqtt:1, sensor:1, utility_meter:34

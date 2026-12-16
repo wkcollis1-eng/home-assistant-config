@@ -127,6 +127,63 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.15] - 2026-12-15
 
+### P32: the three yearly resets catch up on any day, not only ON Jan 1 (LIVE: reloaded and observed 2026-12-15; P32 closed)
+
+Unattended moment: HA is down from before 00:02 on 2027-01-01 until some later day. At that
+day's startup each of the three yearly resets must run exactly once, and a second startup
+must not run it again.
+
+The defect (docs/pending.md P32, opened 2026-11-29): `reset_yearly_hdd` (00:02),
+`reset_yearly_dehumidifier_cost` (00:04) and `reset_yearly_ac_cost` (00:06) all opened
+their condition with `{% if not (now().month == 1 and now().day == 1) %} false`, so the
+startup catch-up only worked on Jan 1. HA down all of Jan 1 meant no reset for a year, and
+the old year's totals carried on as the new year's, silently.
+
+The fix copies `reset_season_gas_heat_cost`'s pattern (P20, 2026-09-23):
+- Three new stamps, one per automation and never shared (the startup trigger fires all
+  three together; a shared stamp written by the first would close the other two):
+  `input_datetime.hdd_yearly_reset_last_ok`, `input_datetime.ac_cost_yearly_reset_last_ok`
+  (packages/hvac_performance.yaml), `input_datetime.dehumidifier_cost_yearly_reset_last_ok`
+  (packages/dehumidifier.yaml). No `initial:`.
+- Each condition gets a new first branch: a valid stamp rolls on any day while
+  `d.year < now().year`. The old Jan-1 body is kept verbatim as the elif chain, so an
+  unset stamp behaves exactly as before.
+- Each action writes its stamp FIRST: a re-fire of a cost reset would snapshot the zeroed
+  YTD over `*_prev_year`.
+- No `year_val == 0` guard in the stamp path. It would leave the stamp behind and let a
+  later startup zero new-year data.
+- **No live seed write needed**, though pending.md step 4 planned one. A new input_datetime
+  with no initial and no restored state starts at today 00:00:00 [S: HA 2026.12.2
+  `input_datetime/entity.py`:113-117], so stamps created by a Dec 2026 reload read 2026.
+
+Verified (R2, sandbox `C:\sandbox\p32_1215`, `harness.py` renders each condition through
+`POST /api/template` with `now()` and the stamp state fixed, and writes nothing):
+- Clean direction: 0 flagged, 13 cases x 3 automations [M] plus 3 structural checks each
+  (stamp is the first action, single writer in the tree, declared with no initial).
+- Fault direction, the deployed pre-fix tree: 15 flagged. Jan 2 and Jan 15 catch-ups
+  render false [M], the P32 gap. The 1970/unknown cases still render as today.
+- Mutants: `<` -> `<=` (double fire) and a shared stamp: 6 flagged [M].
+- R3: in the two packages, the only removed lines are the 3 descriptions and 3
+  `{% if not ... %}` openers that were replaced; 20 other package/core YAML files are
+  byte-identical to the sandbox copy.
+- Gate: `gate.py` PASS (parse-clean), audit 0 FAIL, 0 WARN, 3 INFO across 18 pipelines;
+  2c 0 WARN; check_config `{"result":"valid","errors":null,"warnings":null}` = PASS
+  (HA-certified). ENTITIES.md / PACKAGES.md regenerated.
+- Reload (Bill's go, 2026-12-15): `input_datetime.reload` then `automation.reload`, both
+  200. Before: the three stamps 404, the three automations `on`, never triggered.
+  After [M, /api/states]: all three stamps read `2026-12-15 00:00:00`, as the source
+  predicted; the automations are `on` and still never triggered. `C:\sandbox\p32_1215\observe.py`
+  pulls each LOADED config over the websocket (`automation/config`): it reads its own
+  stamp, the stamp write is its first action, its condition renders false now and true for
+  a 2027-01-02 09:00 catch-up against the live stamps. 12 of 12 ok [M]. System log: no
+  automation or input_datetime entries in the 30 min after the reload [M].
+
+Not covered, by design: if `.storage/core.restore_state` is lost before the Jan reset runs,
+the stamp restarts at that day and the reset is skipped. The `input_number` accumulators
+would lose their values in the same event, so that failure is already total. Unchanged:
+`csv_yearly_rotation` and `rotate_setback_log_yearly` (P32's "lesser" list: no startup
+trigger, harmless or cosmetic if missed [M, `C:\sandbox\yearend_1129` harness]).
+
 ### Floor-plan view Rev 0.5: basement temp + RH, two occupancy icons moved (NOT live until pasted)
 
 Unattended moment: the Basement TH node drops off Wi-Fi at 3 a.m. - its two labels read

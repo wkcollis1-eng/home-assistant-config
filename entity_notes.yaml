@@ -258,6 +258,9 @@ input_button.softener_added_2_bags:
 input_button.water_filter_changed:
   group: WATER SOFTENER (packages/water_softener.yaml)
   note: press with the new cartridge in; the card asks first
+input_datetime.ac_cost_yearly_reset_last_ok:
+  group: YEARLY RESET STAMPS (P32)
+  note: written FIRST by reset_yearly_ac_cost; it rolls any day while this year < now().year
 input_datetime.ac_spc_last_capture:
   group: SPC — AC (packages/spc.yaml)
   note: measured captures only
@@ -267,6 +270,9 @@ input_datetime.ac_spc_last_seed:
 input_datetime.cooling_kwh_cdd_spc_last_capture:
   group: SPC — COOLING EFFICIENCY (packages/spc.yaml)
   note: ''
+input_datetime.dehumidifier_cost_yearly_reset_last_ok:
+  group: YEARLY RESET STAMPS (P32)
+  note: written FIRST by reset_yearly_dehumidifier_cost; it rolls any day while this year < now().year
 input_datetime.dehumidifier_cycle_start_time:
   group: DEHUMIDIFIER
   note: ''
@@ -312,6 +318,9 @@ input_datetime.gas_meter_read_date:
 input_datetime.ha_audit_last_run:
   group: AUDIT (packages/audit.yaml)
   note: ''
+input_datetime.hdd_yearly_reset_last_ok:
+  group: YEARLY RESET STAMPS (P32)
+  note: written FIRST by reset_yearly_hdd; it rolls any day while this year < now().year
 input_datetime.hvac_filter_last_changed:
   group: FILTER
   note: ''
