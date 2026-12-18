@@ -95,6 +95,7 @@ is calibrated against.
 | 2026-12-11 | **`bashOutputMaxChars: 8000` saves input tokens net over 2026-12-12 to 12-18.** Saving: the chars removed from successful outputs that were persisted (length minus the 2,224-char preview). Cost: for each persisted output, any later Read of its `tool-results` file, counted as its content plus the extra call. Break-even is a re-read share f* of 0.43 [D: `C:/sandbox/token_replay/bash_cap_sweep.py`; M input: 365 sessions, 2026-09-18 to 12-12]. Falsified if the measured cost is at least the measured saving. Void if fewer than 30 `<persisted-output>` results fall in the window. Counted but not scored: `bash_cut_guard.py` fires, expected about one a week [D: 10 failing outputs over 8,000 chars / 12.1 weeks], excluding the live tests of 2026-12-11 | yes - written here and in the R20 checkpoint before the window opens | pending, due 2026-12-19 |
 | 2026-12-12 | **Opus 5.5 at effort `high` spends fewer output tokens per main-thread call than at `xhigh`.** Baseline [M: 2026-11-28 to 12-12, main thread, calls deduped by message.id, effort from each assistant record's `effort` field, `C:/sandbox/token_replay/effort_1212.py`]: 9,768 calls at `xhigh` in 110 sessions; output per call median 743, mean 1,369, p90 3,176; per session median 76,350, mean 121,578. Window: the first call recorded at `high` through 2026-12-19, scored with `effort_1212.py <first high call time>`, calls at `high` only. Predicted: the `high` median per call is below 743, with a Mann-Whitney test on per-call output at p < 0.05 [I: the docs order the levels by token spend, `model-config.md` L751-761, fetched 12-12; size not stated]. Falsified if the `high` median is 743 or more, or the test does not reach p < 0.05. Void if fewer than 1,000 calls at `high`. Not scored here: the quality of the results, which Bill judges, and the per-session figure, which follows the work mix | yes - written here and in the R20 checkpoint before the first `high` call | pending, due 2026-12-19 |
 | 2026-12-13 | **`scripts/git-ship.py` cuts the git calls of a committing session below 10.** Baseline [M: 2026-11-13 to 12-13, main sessions, `C:/sandbox/token_replay/git_cost_1213.py`]: 18.6 git calls and $1.14 of git spend per committing session, n=42. Window: sessions that commit through `git-ship.py`, from its install to 2027-01-03, scored with `git_cost_1213.py` on those sessions. Predicted: mean git calls per such session below 10, and a Mann-Whitney test on per-session git calls against the baseline at p < 0.05 [I: about 7 calls per commit become 1 to 2, `CHANGELOG` 2026-12-13]. Falsified if the mean is 10 or more, or the test does not reach p < 0.05. Void if fewer than 10 such sessions | yes - written here and in the R20 checkpoint before the first live use | pending, due 2027-01-03 |
+| 2026-12-17 | **Garage GDO C6, rolling code across a power cut (84501, bring-up).** (a) Without the boot jump: send a command, pull the board's USB within 60 s, power up, and the next HA command is IGNORED by the opener until Re-Sync, because secplus_gdo resumes from the last 60 s flush and resends a used code. (b) With the +60 boot jump (README section 12): the same sequence, and the next command is ACCEPTED first time. Falsified by (a) working first time (the 84501 accepts a repeated code, so the fix guards nothing) or by (b) being ignored (the 84501 rejects a +60 forward jump). Not testable until the board is built | yes, written before the board exists | pending |
 
 **Running score: 36 hits, 8 misses, 10 falsified, 5 withdrawn, 5 void.** (Until 2026-12-13 this read 7 misses; that day scored the 2026-11-29 CLAUDE.md tier C row MISS, favourable.) (Until later on 2026-12-10 this read 9 falsified; that day falsified the family-node config_hash row.) (Until 2026-12-10 this read 4 void; that day voided the 2026-12-10 rest-voltage row by its own clause.) (Until 2026-12-03 this read 34 hits. The 2026-11-23 top-off V0.7 row, scored HIT on 2026-11-24, was never added [M: tally of the outcome column, 2026-12-03: 24 HIT cells at the 2026-11-29 commit that moved the score to 23, where the commits that set 20 and 22 match their tallies]; that day added it and scored the 2026-10-30 hallway lit-empty-off row HIT.) (Until 2026-12-02 this read 32 hits; that day scored the 2026-12-02 CO2 furnace-cycle row and the 2026-10-28 one-sleeper row HIT.) (Until later on 2026-11-29 this read
 23 hits, 5 falsified, 3 void; 14 rows written that evening scored 9 HIT, 4 FALSIFIED, 1 VOID [D].)
@@ -124,6 +125,42 @@ R14 exists for exactly this and the question had already been filed; the
 prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
+
+## [2026.12.17] - 2026-12-17
+
+### Garage GDO Rev 1: rolling code across a power cut, C3/C6 difference + planned boot jump (no HA config change)
+
+Bill asked whether a rolling-code fallback belongs in the C6 firmware from the start, not only if the bring-up
+test fails, and for the C3/C6 difference in the repo README. Docs only: `garage-gdo-c6.yaml` is NOT changed yet.
+- **C6 gap [S]:** secplus_gdo a005557 keeps the code as a float ESPHome preference (`number_gdo_number.h:91`),
+  flushed to flash every 60 s (ESPHome 2026.8.2 default, `components/preferences/__init__.py:18`). At boot it
+  resumes from the last flush (`secplus_gdo.cpp:575-592`), so a power cut can resend up to 60 s of used codes. On
+  a failed sync it restarts once, then wants a manual Re-Sync.
+- **C3 has a recovery [S]:** esphome-ratgdo 44462ae jumps the counter +60 at its second sync try, commented
+  "since we write the flash at most every every 1min" (`secplus2.cpp:22-31,117-120`). That comment is [S] that
+  some Security+ 2.0 openers reject a code that is behind; it is not evidence about the 84501 [I].
+- **OpenGarage-ESPHome 960266e [S]** reserves codes 16 at a time and writes each block before use
+  (`secplus2_counter.h:5-8`), so a restart never reuses one.
+- **Decision (yes, from the start):** a boot-time reserve-ahead in the C6 YAML: an `on_boot` step at priority 500
+  (after GDONumber loads the stored code at 599, before GDOComponent hands it to gdolib at -100) adds 60 and
+  calls `global_preferences->sync()`, so the jump is on flash before any code is sent; a stored 0 (first boot)
+  is left alone. No state callback hands the number to gdolib early (source read). Batches of 16 were rejected
+  because gdolib increments inside its own C++ (`gdo.c:1841`); ratgdo's after-failure jump acts only after the
+  opener has ignored commands; `flash_write_interval: 0s` reserves nothing ahead.
+- **Limits [D]:** 60 codes per boot, float exact for 2^24 / 60 = 279,620 boots; covers a cut only if <= 60
+  codes went out since the last flush (worst case 240/min at the 250 ms minimum command interval, 60 s / 0.25 s).
+  How far ahead the 84501 accepts a code is [I]; pre-registered in the ledger above (2026-12-17).
+- **Source-comment error found:** `number_gdo_number.h:52` says the GDONumber priority is -201;
+  `setup_priority::DATA` is 600 in ESPHome 2026.8.2, so it is 599. Noted in the README.
+
+Files: `C:\repos\Garage-Door-Controller\README.md` (risk R20, section 12: ratgdo bullet, "Planned firmware fix"
+with the proposed YAML), this file. Earlier the same day the README also got section 12 (OpenGarage comparison)
+and the R1 divider correction (R13) named in the board-review entry below. R3: each edit reversed against its
+pre-edit snapshot gives byte-identical text (sha 7cba0eea / 04bc7b7a); a one-byte fault copy fails the check.
+`check_provenance.py --all` on the README: 1 WARN, line 111 (the BOM socket row), present before these edits.
+Gates: no HA config touched, so `gate.py`, 2c on config and `check_config` do not apply.
+Left open: the YAML step is not written or compiled (needs Bill's go and the esp-firmware-validation gate);
+the 84501 red-line voltage and terminal colours (open_questions.yaml) still block the clamp check.
 
 ## [2026.12.15] - 2026-12-15
 
