@@ -126,6 +126,24 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.20] - 2026-12-20
+
+### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
+
+Claude Code 2.1.348 [S: anthropics/claude-code CHANGELOG.md, 2.1.348] changed auto memory so that `MEMORY.md` "is no
+longer presented to Claude as instructions it must follow exactly; put strict rules in `CLAUDE.md`." A grep of this file
+and the hooks found three rules guarding hard-to-undo acts held only in memory [M, 2026-12-20], so each now has one line
+under CONSTRAINTS:
+- personal facts are listed, and Bill's OK obtained, before any push to a public repo;
+- never `open(p,'wb').write(<expr>)` on a live file;
+- notifications fire on a failed auto-fix only, and as the bell, never a phone push.
+
+The memories stay as the detailed record, each with a pointer back here. One further rule holds a private fact, so it
+went to a user-level rules file outside any repo. No rule was observed being ignored before this change; the motive is
+the changelog wording, an [I] whose falsifier is a session that follows such a memory rule unprompted anyway. Cost: about
+0.5 KB of always-loaded text. Verified: the three inserted lines are the only diff (reversing them is byte-identical to
+the snapshot, 474 lines). Not yet verified: that a fresh session actually loads the user-level rules file.
+
 ## [2026.12.17] - 2026-12-17
 
 ### Garage GDO Rev 1: rolling code across a power cut, C3/C6 difference + planned boot jump (no HA config change)

@@ -268,6 +268,9 @@ NEVER add a time trigger that contends with another automation (shared read/writ
 NEVER use `| float` or `| int` without default: use `| float(0)` `| int(0)`
 NEVER commit multiple unrelated changes in one commit
 NEVER remove inline YAML comments
+NEVER push to a public repo before listing every personal fact in the diff AND the commit messages and getting Bill's OK — a force-push does not remove it from GitHub (memory public-repo-exposure-facts)
+NEVER open(p,'wb'|'w').write(<expr>) on a live file — it truncates before <expr> runs; build the bytes first, write a temp file, os.replace (memory never-open-wb-write-expr-on-live-file)
+HA notifications fire only when an automatic fix FAILED — never a "reloaded"/"recovered" notice — and as a persistent notification (the bell) only, NO phone push (memory notify-on-failure-only)
 
 MUST pass the DEFINITION OF DONE gate below before calling anything production ready
 MUST validate against the DEPLOYED ARTIFACT, never the documentation (R6).
