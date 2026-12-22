@@ -55,8 +55,6 @@ sensor.basement_battery_bank_monitor_ah_in_since_anchor             V1.28 - Ah i
 sensor.basement_battery_bank_monitor_ah_out_since_anchor            V1.28 - Ah out since the current SOC anchor, INA228 CHARGE register (no deadband); reset at every anchor; NAN until loaded
 sensor.basement_battery_bank_monitor_hours_since_anchor             V1.28 - hours since the current SOC anchor; saved across reboots in 0.1 h steps; NAN until anchored
 sensor.basement_battery_bank_monitor_ina228_config_readback         V1.28 - SHUNT_CAL and ADC_CONFIG as read back from the INA228 at boot; the reference the reset check compares against
-sensor.basement_battery_bank_monitor_ina228_noise_gauge             V1.28 - idle INA228 ENERGY-register rate, ~5 min EMA; tracks per-conversion error; published only while |I| < 0.5 A
-sensor.basement_battery_bank_monitor_ina228_noise_state             V1.28 - noise gauge verdict; quiet (<= 0.25 W) / elevated / noisy (>= 0.40 W) / n/a while the bank is not idle
 sensor.basement_battery_bank_monitor_ina228_reset_check             V1.27 - this boot's INA228 reset verdict; intact / first boot / BRIDGED / INVALIDATED
 sensor.basement_battery_bank_monitor_last_anchor_closure            V1.28 - CHARGE SOC error found at the last anchor, Ah; > 0 means SOC read high; after a provisional start, that start's error
 sensor.basement_battery_bank_monitor_last_charge_session_ah_charge  V1.28 - Ah into the bank this charge session per the INA228 CHARGE register; set at the charger-stop full-charge event

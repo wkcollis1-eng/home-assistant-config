@@ -377,6 +377,9 @@ days".
 
 TRIGGER: the next esphome/battery-bank-monitor.yaml change made for another
 reason. Not a reason to flash on its own.
+2026-12-22: DO 1, 2 and 3 are done; V1.36 is FLASHED and HA dropped both
+entities itself (CHANGELOG [2026.12.22]). LEFT: only the stored history in
+DO 4 (recorder, statistics, InfluxDB). Bill was asked 2026-12-22.
 
 WHY: the gauge is an EMA of the idle ENERGY rate, which is the idle draw in
 watts, about 0.33 W [M, 11-14 to 11-17]. Its 0.25 / 0.40 W states were set

@@ -161,6 +161,31 @@ Bill, 2026-12-22: "can we correct the basement th node and battery bank panels t
   bank nodes are on it since 12-22; the UPS, charger and mmWave nodes are not. P30 (delete the bank's noise entities) is not in V1.35; it
   is V1.36, below, same flash.
 
+### Battery bank monitor V1.36: INA228 Noise Gauge and Noise State removed, P30 (FLASHED 12-22)
+
+Bill, 2026-12-22: "Yes update the ina228 noise in the battery bank." First asked for on 2026-11-17, to go with the next
+reflash. V1.35 was never flashed on its own, so one flash covers both.
+
+- **Why:** the gauge was an average of the idle ENERGY rate, which is the idle draw in watts, about 0.33 W [M: 11-14 to
+  11-17], not the noise. Its state has read "elevated" since TB1 GND was metered on 09-28.
+- **Removed:** both entities and the `hw_energy_wh` `on_value` lambda that fed only them. ENERGY is still read every 60 s
+  and still saved for the reset bridge. Nothing in the dashboards, automations or packages read either entity.
+- **No on-device replacement:** two estimators tested on 6,721 blocks on 11-17 both followed the zero's position, not the
+  board [D: design note in the Lifepo4 repo]. The quantizer fit on InfluxDB data, run from the host, is the measure to use.
+- **Checked on ESPHome 2026.12.2**, sandbox `C:/sandbox/noise_1222`: compiles with a fresh `main.cpp.obj` and 0 errors; a
+  copy with an injected type error fails at the injected line; names in the resolved config 104 -> 102, the two noise
+  names being the only difference. Reversing the edit gives back V1.35 byte for byte.
+- **Observed after Bill's flash** (OTA, back at 17:28, reports 1.36 on ESPHome 2026.12.2) [M: HA states, last value
+  before the flash against 17:29 and 17:33, 90 entities]: one restart, no faults, bank state IDLE. SOC 93.06 % [M] before
+  and after; HW net charge -32.607 to -32.608 Ah; ENERGY 3189.13 to 3189.14 Wh; lifetime and last-session counters
+  identical; reset check "INA228 kept power across this boot", SOC anchor still valid. So the 2026.12 change to how
+  small saved values are stored lost nothing on this node.
+- **HA side:** HA removed both entities itself when V1.36 came up. Their `entity_notes.yaml` entries are gone (500 ->
+  498, the rest identical) and `ENTITIES.md` is regenerated. Before that the audit read 3 FAIL, 2 WARN, all five from
+  these two ids; after it, 0 FAIL, 0 WARN, 3 INFO.
+- **Open:** their history is still stored [M: 2026-12-22]: gauge 20,884 recorder rows, 2,110 hourly statistics rows from
+  09-25, 126,166 InfluxDB points; state 26 rows and 103 points. Not deleted: asked Bill.
+
 ## [2026.12.20] - 2026-12-20
 
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
