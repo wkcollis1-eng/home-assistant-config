@@ -1,6 +1,16 @@
 # =============================================================================
 # Basement Temp/Humidity Sensor Node  —  XIAO ESP32-C3 + Adafruit SHT45 (PID 6174)
 # -----------------------------------------------------------------------------
+# Rev 2.5  (2026-12-22)
+# Rev 2.5 changes (owner: "panels to only update while lit"). DISPLAY ONLY:
+#   * NO REDRAW WHILE DARK. SSD1306::update() sends the whole frame even when the
+#     panel is off [S: ssd1306_base.cpp:289-292, ESPHome 2026.11.2 and 2026.12.2],
+#     about 105 ms of blocked loop per second at 100 kHz [D: 64 blocks x 164 bits].
+#     Loop Time read 120-140 ms, median 130 [M: HA history, 3 days, n=1122].
+#     Every turn_off() now stops the poller; a wake redraws, lights, then restarts
+#     it. Redraw comes FIRST: the panel's RAM still holds the frame from the last
+#     time it was lit. is_failed() guard: a missing panel gets no 64-block write.
+#   * project version was left at "2.3" by Rev 2.4; it now matches this header.
 # Rev 2.4  (2026-07-27)
 # Rev 2.4 changes (basement failure modes, not node failure modes):
 #   * DROPPED-READ COUNTER: the staleness watchdog is binary -- healthy or stalled.
@@ -105,13 +115,14 @@ esphome:
   # not hand-updated; this cannot.
   project:
     name: "wkcollis1.basement-th-node"
-    version: "2.3"
+    version: "2.5"
   on_boot:
     priority: -100
     then:
       - output.turn_off: status_led_out
       - lambda: |-
           id(panel).turn_off();                              // OLED starts dark; lux gate wakes it
+          id(panel).stop_poller();                           // Rev 2.5: no redraw while dark
           id(panel).set_contrast(id(g_contrast_pct) / 100.0f);  // apply restored/default contrast
           id(display_on_bs).publish_state(false);            // Rev 2.2: state is pushed, not polled
           id(g_probe_pending) = false;                       // Rev 2.2: no probe in flight across a boot
@@ -605,7 +616,10 @@ sensor:
               if (id(basement_lux).state >= id(g_lux_wake)) {
                 if (!id(display_awake)) {
                   id(display_awake) = true;
+                  // Rev 2.5: redraw BEFORE lighting; the panel RAM holds an old frame.
+                  if (!id(panel).is_failed()) id(panel).update();
                   id(panel).turn_on();
+                  id(panel).start_poller();
                   id(display_on_bs).publish_state(true);   // Rev 2.2
                   id(max_on_probe).execute();        // single 30-min countdown per wake
                 }
@@ -969,6 +983,7 @@ script:
       - delay: !lambda 'return (uint32_t)(id(g_blank_min) * 60000.0f);'
       - lambda: |-
           id(panel).turn_off();
+          id(panel).stop_poller();                  // Rev 2.5: no redraw while dark
           id(display_awake) = false;
           id(display_on_bs).publish_state(false);   // Rev 2.2
       - script.stop: max_on_probe
@@ -989,6 +1004,7 @@ script:
           // makes the latch tally trustworthy (see interval 5b).
           id(g_probe_lux_pre) = id(basement_lux).state;
           id(panel).turn_off();
+          id(panel).stop_poller();                  // Rev 2.5: no redraw while dark
           id(display_awake) = false;
           id(display_on_bs).publish_state(false);
           id(g_probe_blank_ms) = millis();

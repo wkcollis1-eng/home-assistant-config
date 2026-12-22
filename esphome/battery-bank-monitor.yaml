@@ -1,5 +1,5 @@
 # ============================================================================
-# Battery Bank Monitor V1.34 — PRODUCTION Configuration
+# Battery Bank Monitor V1.35 — PRODUCTION Configuration
 #   CORE (backup readiness — must be correct): V/I/T acquisition, stale-bus FAULT
 #     watchdog, 3-tier low-voltage alarms + overvoltage guard, bank_state machine,
 #     runtime-remaining, and SOC (INA228 CHARGE register against a full-charge
@@ -137,6 +137,22 @@
 #   float_voltage 13.26 V, no BP-65, no survival sleep.
 #
 # Changelog:
+#   V1.35 — No panel redraw while dark (2026-12-22, owner: "panels to only
+#            update while lit"). DISPLAY ONLY: no CORE path reads the panel.
+#            (a) Why: SSD1306::update() sends the whole frame even when the
+#                panel is off [S: ssd1306_base.cpp:289-292, ESPHome 2026.11.2
+#                and 2026.12.2], about 105 ms of blocked loop per second at
+#                100 kHz [D: 64 blocks x 164 bits]. This node has no Loop Time
+#                sensor, so that figure is NOT measured here.
+#            (b) turn_off() is paired with stop_poller() at both sites (boot,
+#                display_sleep_timer).
+#            (c) display_wake picks the page, redraws, lights the panel, then
+#                starts the poller. turn_on() moved below the page choice: the
+#                panel RAM still holds the frame from the last time it was lit.
+#            (d) The bus stays at 100 kHz (EMI). Its "<0.3%" utilisation comment
+#                left the display out; corrected at the i2c block.
+#            (e) Fewer I2C writes while dark may shift the INA228 noise
+#                readings; not measured.
 #   V1.34 — Pixel shift against burn-in (2026-12-05, Bill: "If burn in is a
 #            concern, shift pixels?", then "Yes build the shift"). DISPLAY ONLY:
 #            no CORE path reads the panel.
@@ -707,15 +723,15 @@ esphome:
     - "<esp_wifi.h>"   # V1.28: esp_wifi_get_ps / esp_wifi_get_max_tx_power readbacks
   project:
     name: "wkcollis1.battery-bank-monitor"
-    version: "1.34"
+    version: "1.35"
   on_boot:
     - priority: -200
       then:
         - logger.log:
             level: INFO
-            format: "Battery Bank Monitor V1.34 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
+            format: "Battery Bank Monitor V1.35 boot -- INA228 @ 0x40, DS18B20 on GPIO10"
         # Start panel dark — wakes on a light-wake edge only (V1.29). turn_off() not setup() (issue #1393).
-        - lambda: 'id(panel).turn_off();'
+        - lambda: 'id(panel).turn_off(); id(panel).stop_poller();'   # V1.35: no redraw while dark
         # alert_reason shows "none" from boot (V1.21) — not "unknown" until first alert
         - lambda: 'id(alert_reason).publish_state("none");'
         # INA228 ALERT register init — runs after component init (priority -200).
@@ -1099,6 +1115,8 @@ i2c:
   frequency: 100kHz  # 400kHz unnecessary at 1s telemetry — bus utilisation <0.3%
                       # at 100kHz. Lower clock rate reduces EMI on SDA/SCL, which
                       # run adjacent to 2/0 AWG cables carrying 200A transients.
+                      # CORRECTED 2026-12-22 (V1.35): <0.3% left the OLED out. A lit panel's
+                      # redraw holds the bus about 105 ms each second [D: 64 blocks x 164 bits].
                       # INA228 has no minimum I2C speed constraint (datasheet SLYS021 §7.5.3).
 
 # 1-Wire: DS18B20 on GPIO10 (D10). Module has built-in 4.7 kΩ pull-up.
@@ -1140,6 +1158,7 @@ font:
 # opens on page ④ and the cycle holds there (changelog V1.31 (c), (d)).
 # (display.page.show_next, wraps). update_interval 1s is cheap: the panel is dark
 # almost always, and a lit page refreshes its values each second.
+# V1.35: the poller runs only while the panel is lit (changelog V1.35).
 # V1.34: every page draws at (x + dx, y + dy), dx and dy each 0..-2 (g_px_dx,
 # g_px_dy), stepped once per page change by display_page_cycle: burn-in spread.
 # Left and up only - pages ①, ③ and the fault page have no free row at the
@@ -1337,7 +1356,7 @@ script:
     then:
       - delay: ${display_timeout}
       - script.stop: display_page_cycle
-      - lambda: 'id(panel).turn_off();'
+      - lambda: 'id(panel).turn_off(); id(panel).stop_poller();'   # V1.35: no redraw while dark
 
   # V1.29: the light-wake edge - what a button press did up to V1.28. Dark:
   # light the panel on page ①. Lit: advance a page. Either way the 5-min
@@ -1348,7 +1367,6 @@ script:
           condition:
             lambda: 'return !id(panel).is_on();'
           then:
-            - lambda: 'id(panel).turn_on();'
             # V1.31: a fault opens on page ④ (changelog V1.31 (c)).
             - if:
                 condition:
@@ -1357,6 +1375,11 @@ script:
                   - display.page.show: page_health
                 else:
                   - display.page.show: page_main
+            # V1.35: redraw BEFORE lighting; the panel RAM holds an old frame.
+            - lambda: |-
+                if (!id(panel).is_failed()) id(panel).update();
+                id(panel).turn_on();
+                id(panel).start_poller();
           else:
             - display.page.show_next: panel
       - script.execute: display_sleep_timer

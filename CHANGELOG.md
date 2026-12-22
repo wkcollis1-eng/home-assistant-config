@@ -126,6 +126,41 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.22] - 2026-12-22
+
+### Basement TH node Rev 2.5 and battery bank monitor V1.35: the OLED is redrawn only while it is lit (both FLASHED 12-22)
+
+Bill, 2026-12-22: "can we correct the basement th node and battery bank panels to only update while lit?"
+
+- **Why:** ESPHome's SSD1306 driver sends the whole frame on every update, even when the panel is off [S: ESPHome
+  2026.11.2 and 2026.12.2, `ssd1306_base.cpp:289-292`]. With a 1 s update that blocks the loop for about 105 ms each
+  second at 100 kHz [D: 64 blocks x 164 bits]. Basement `loop_time` median 130 ms, range 120-140 [M: HA history, 3 days
+  to 2026-12-22, n=1122]. The bank has no loop-time sensor, so its cost is not measured.
+- **Change:** every `turn_off()` is now paired with `stop_poller()` (3 sites on the basement node, 2 on the bank). A wake
+  redraws, lights the panel, then restarts the poller. The redraw comes first because the panel still holds the frame
+  from the last time it was lit. On the bank, `turn_on()` moved below the page choice for the same reason.
+- **Display only.** No sensor, alarm, SOC or control path reads the panel. The bank bus stays at 100 kHz.
+- **Corrected in place:** the bank's "<0.3%" I2C utilisation comment had left the display out. The basement project
+  version still said 2.3 although its header was at Rev 2.4; both now say 2.5.
+- **Checked on ESPHome 2026.12.2** (the add-on version), sandbox `C:/sandbox/panel_1222`: both nodes compile, original
+  and edited, with a fresh `main.cpp.obj` and 0 errors, and a copy with an injected type error fails at the injected
+  line. Mock panel replay of the on/off steps: old files 7,200 redraws in 2 dark hours, new files 0 [D: simulation, not
+  the hardware]. Reversing the edits gives back both original files byte for byte.
+- **Observed after Bill's flash of the basement node** (OTA, back at 17:10:35, reports 2.5 on ESPHome 2026.12.2):
+  `loop_time` 34 and 19 ms with the panel dark, then 130, 131 and 130 ms once it was lit [M: HA history 17:11-17:18,
+  n=5 readings, panel lit from 17:14:25]. It read 130 ms dark before the flash. The prediction below held on this short
+  window. Sensor fault off, free heap 196,404 B [M, 17:14].
+- **CO2 node, same day:** Bill moved it to ESPHome 2026.12.2 (firmware unchanged, 1.4-draft; back at 16:54:24). Loop
+  time 24 ms as before, sensor fault off [M: HA states, 17:17].
+- **Basement panel, Bill, 2026-12-22:** "By the time I get down the stairs looks ok". The first lit frame itself was
+  not seen; the panel then redraws every second, so an old frame could last about 1 s at most.
+- **Not established:** the bank's first lit frame has not been seen, and the bank has no loop-time sensor to show the gain.
+- **After flashing, look for:** basement `loop_time` near 25 ms while dark [I: 130 minus 105; falsified if it stays
+  above 60 ms with the panel dark], and a current reading on the first lit frame of each panel.
+- **Open:** flashing either node from the current add-on also moves it to ESP-IDF 6.1.1. The CO2, basement and
+  bank nodes are on it since 12-22; the UPS, charger and mmWave nodes are not. P30 (delete the bank's noise entities) is not in V1.35; it
+  is V1.36, below, same flash.
+
 ## [2026.12.20] - 2026-12-20
 
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
