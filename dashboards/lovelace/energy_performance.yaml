@@ -459,10 +459,26 @@ views:
                         color: '#ff6b6b'
                         background: transparent
             series:
+              - entity: sensor.hvac_furnace_min_per_cycle_week
+                name: Normal range
+                type: rangeArea
+                color: '#4ecdc4'
+                opacity: 0.18
+                yaxis_id: primary
+                extend_to: now
+                group_by:
+                  func: last
+                  duration: 1d
+                range:
+                  low: lcl
+                  high: ucl
+                show:
+                  in_header: false
+                  in_tooltip: false
               - entity: sensor.hvac_furnace_cycle_upper_bound
                 name: UCL (+2σ)
                 color: '#95a5a6'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -470,10 +486,11 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: ucl
               - entity: sensor.hvac_furnace_cycle_lower_bound
                 name: LCL (-2σ)
                 color: '#95a5a6'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -481,6 +498,7 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: lcl
               - entity: sensor.hvac_furnace_min_per_cycle_week
                 name: Avg Min/Cycle
                 color: '#FF8C00'
@@ -786,10 +804,26 @@ views:
               stroke:
                 curve: smooth
             series:
+              - entity: sensor.hvac_runtime_per_hdd_7_day
+                name: Normal range
+                type: rangeArea
+                color: '#4ecdc4'
+                opacity: 0.18
+                yaxis_id: primary
+                extend_to: now
+                group_by:
+                  func: last
+                  duration: 1d
+                range:
+                  low: lcl
+                  high: ucl
+                show:
+                  in_header: false
+                  in_tooltip: false
               - entity: sensor.hvac_runtime_per_hdd_upper_bound_1s
                 name: UCL (+2σ)
                 color: '#ff6b6b'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -797,10 +831,11 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: ucl
               - entity: sensor.hvac_runtime_per_hdd_lower_bound_1s
                 name: LCL (-2σ)
                 color: '#4ecdc4'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -808,6 +843,7 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: lcl
               - entity: sensor.hvac_runtime_per_hdd_7_day
                 name: Runtime/HDD (7d)
                 color: '#3498db'
@@ -822,7 +858,7 @@ views:
               - entity: sensor.hvac_runtime_per_hdd_7_day_mean
                 name: 7-Day Mean
                 color: '#f39c12'
-                stroke_width: 2
+                stroke_width: 1
                 opacity: 0.8
                 yaxis_id: primary
                 extend_to: now
@@ -855,10 +891,26 @@ views:
               stroke:
                 curve: smooth
             series:
+              - entity: sensor.hvac_runtime_per_cdd_7_day
+                name: Normal range
+                type: rangeArea
+                color: '#4ecdc4'
+                opacity: 0.18
+                yaxis_id: primary
+                extend_to: now
+                group_by:
+                  func: last
+                  duration: 1d
+                range:
+                  low: lcl
+                  high: ucl
+                show:
+                  in_header: false
+                  in_tooltip: false
               - entity: sensor.hvac_runtime_per_cdd_upper_bound
                 name: UCL (+2σ)
                 color: '#ff6b6b'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -866,10 +918,11 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: ucl
               - entity: sensor.hvac_runtime_per_cdd_lower_bound
                 name: LCL (-2σ)
                 color: '#4ecdc4'
-                stroke_width: 1
+                stroke_width: 0
                 yaxis_id: primary
                 extend_to: now
                 show:
@@ -877,6 +930,7 @@ views:
                 group_by:
                   func: last
                   duration: 1d
+                id: lcl
               - entity: sensor.hvac_runtime_per_cdd_7_day
                 name: Runtime/CDD (7d)
                 color: '#2196F3'
@@ -891,7 +945,7 @@ views:
               - entity: sensor.hvac_runtime_per_cdd_7_day_mean
                 name: 7-Day Mean
                 color: '#f39c12'
-                stroke_width: 2
+                stroke_width: 1
                 opacity: 0.8
                 yaxis_id: primary
                 extend_to: now

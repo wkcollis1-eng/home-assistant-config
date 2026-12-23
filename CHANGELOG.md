@@ -277,6 +277,29 @@ must not turn On/Off into 1/0.
 - **Undo:** `python live.py restore 20261222-195653` in `C:/sandbox/apex_v3_1222` (needs `HA_TOKEN`). It puts back all
   three dashboards as they were at 19:56, so it also drops any later edit.
 
+### Control-limit bands on 7 live charts, and a wrong sigma label corrected (dashboards only, no HA config change)
+
+Bill, 2026-12-22, shown three styles drawn from his own data, chose the shaded normal range ("Yes").
+
+Unattended moment: a chart is checked on a phone; a reading outside its limits must stand out without reading the numbers.
+
+- **Charts:** Runtime/HDD (Heating Diagnostics, Energy Performance weekly), Runtime/CDD (HVAC Diagnostics, Energy
+  Performance weekly), Furnace Min/Cycle 7-day (both diagnostics pages, Energy Performance weekly).
+- **How:** a `type: rangeArea` series whose `range` names the card's own UCL and LCL series by `id`, so the band is the limit
+  sensors' own history and nothing is recomputed (R10). The two limit lines are `stroke_width: 0` and stay for the header
+  numbers; the mean line goes from 2 to 1. Data, spans and thresholds are untouched.
+- **Label:** Runtime/HDD on Heating Diagnostics said "±1σ". The sensors compute mean ± 2 sd
+  (`packages/hvac_performance.yaml`, `stddev * 2`), so it now says "±2σ". The entity ids still end in `_1s`; not renamed.
+- **Verified:** all 7 rendered before the save; a reading forced above its limit drew clearly outside the band, and a band
+  with a bad series id was caught as an error card. Live was unchanged since the 19:56 save, both saves read back equal,
+  and the 3 live pages rendered after it: 24 charts, 0 error cards [M: 2026-12-22]. `dashboards/lovelace/` re-exported.
+- **Known, not a fault:** out of the cooling season Runtime/CDD sits at 0, below its band, because there is no cooling.
+- **Not done:** the running-watts and kWh/CDD bar charts, whose axis already runs from about LCL to UCL. The snippets
+  `cards/apexcharts/runtime-per-hdd-control-chart.yaml` and `furnace-min-per-cycle-control-chart.yaml` already differed from
+  live and were left alone.
+- **Undo:** `python liveband.py restore 20261222-201614` in `C:/sandbox/apex_v3_1222` (needs `HA_TOKEN`) removes only the
+  bands and the label fix, plus any later edit to those two dashboards.
+
 ## [2026.12.20] - 2026-12-20
 
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
