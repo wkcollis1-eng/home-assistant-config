@@ -7,10 +7,10 @@
 #
 items:
   - id: 81a6846e487d4b51a8b1e9f90e716af8
-    url: /local/community/lovelace-mushroom/mushroom.js?v=444350375-v5.4.0
+    url: /local/community/lovelace-mushroom/mushroom.js?v=444350375-v5.5.0
     type: module
   - id: 8c9f44bb47234e799dc48fd7389410b4
-    url: /local/community/apexcharts-card/apexcharts-card.js?v=331701152-v3.0.0
+    url: /local/community/apexcharts-card/apexcharts-card.js?v=331701152-v3.2.0
     type: module
   - id: 1265de5ac19b449fa14c17e50d501ee4
     url: /local/community/mini-graph-card/mini-graph-card-bundle.js?v=1512800620130

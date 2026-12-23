@@ -8075,6 +8075,32 @@ views:
                   font-size: 11px
                   white-space: nowrap
                   text-shadow: 0 0 3px black, 0 0 3px black
+              - type: state-label
+                entity: sensor.basement_th_node_basement_temperature
+                prefix: 'Basement '
+                tap_action:
+                  action: more-info
+                  entity: sensor.basement_th_node_basement_temperature
+                style:
+                  left: 50%
+                  top: 4%
+                  color: white
+                  font-size: 14px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px black, 0 0 3px black
+              - type: state-label
+                entity: sensor.basement_th_node_basement_humidity
+                prefix: 'Basement RH '
+                tap_action:
+                  action: more-info
+                  entity: sensor.basement_th_node_basement_humidity
+                style:
+                  left: 50%
+                  top: calc(4% + 3.5%)
+                  color: white
+                  font-size: 14px
+                  white-space: nowrap
+                  text-shadow: 0 0 3px black, 0 0 3px black
       - type: grid
         cards:
           - type: heading
@@ -8414,8 +8440,8 @@ views:
                       action: more-info
                       entity: binary_sensor.family_mmwave_presence
                     style:
-                      left: 71.9%
-                      top: 37.9%
+                      left: 49.7%
+                      top: 31.0%
                       --mdc-icon-size: 34px
                       color: '#ff7a1a'
                       filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
@@ -8432,8 +8458,8 @@ views:
                       action: more-info
                       entity: binary_sensor.family_mmwave_presence
                     style:
-                      left: 71.9%
-                      top: 37.9%
+                      left: 49.7%
+                      top: 31.0%
                       --mdc-icon-size: 26px
                       color: '#e8a0b4'
                       filter: drop-shadow(0 0 2px black)
@@ -8448,8 +8474,8 @@ views:
                       action: more-info
                       entity: binary_sensor.family_mmwave_presence
                     style:
-                      left: 71.9%
-                      top: 37.9%
+                      left: 49.7%
+                      top: 31.0%
                       --mdc-icon-size: 26px
                       color: '#e8a0b4'
                       filter: drop-shadow(0 0 2px black)
@@ -8712,8 +8738,8 @@ views:
                       action: more-info
                       entity: binary_sensor.mmw_office_occupied
                     style:
-                      left: 13.3%
-                      top: 29.9%
+                      left: 29.7%
+                      top: 21.2%
                       --mdc-icon-size: 34px
                       color: '#ff7a1a'
                       filter: 'drop-shadow(0 0 6px #ff7a1a) drop-shadow(0 0 2px black)'
@@ -8730,8 +8756,8 @@ views:
                       action: more-info
                       entity: binary_sensor.mmw_office_occupied
                     style:
-                      left: 13.3%
-                      top: 29.9%
+                      left: 29.7%
+                      top: 21.2%
                       --mdc-icon-size: 26px
                       color: '#e8a0b4'
                       filter: drop-shadow(0 0 2px black)
@@ -8746,8 +8772,8 @@ views:
                       action: more-info
                       entity: binary_sensor.mmw_office_occupied
                     style:
-                      left: 13.3%
-                      top: 29.9%
+                      left: 29.7%
+                      top: 21.2%
                       --mdc-icon-size: 26px
                       color: '#e8a0b4'
                       filter: drop-shadow(0 0 2px black)
