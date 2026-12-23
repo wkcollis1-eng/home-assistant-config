@@ -147,6 +147,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         span:
           end: hour
         yaxis:
@@ -249,6 +251,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         span:
           end: hour
         yaxis:
@@ -311,6 +315,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         span:
           end: hour
         yaxis:
@@ -369,6 +375,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         span:
           end: hour
         yaxis:
@@ -442,6 +450,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         yaxis:
           - id: temp
             min: 55
@@ -452,7 +462,7 @@ sections:
           chart:
             height: 315
           legend:
-            show: true
+            show: false
             position: bottom
           stroke:
             curve: smooth
@@ -478,6 +488,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 6h
+        sync:
+          group: ups_6h
         update_interval: 30s
         all_series_config:
           stroke_width: 2
@@ -559,6 +571,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 6h
+        sync:
+          group: ups_6h
         update_interval: 10s
         all_series_config:
           stroke_width: 2
@@ -780,6 +794,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: ups_24h
         span:
           end: hour
         yaxis:
@@ -799,7 +815,7 @@ sections:
           chart:
             height: 280
           legend:
-            show: true
+            show: false
             position: bottom
           stroke:
             curve: smooth

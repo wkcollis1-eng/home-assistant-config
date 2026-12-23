@@ -83,7 +83,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true
@@ -211,7 +211,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true
@@ -329,7 +329,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true
@@ -446,7 +446,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true
@@ -562,7 +562,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true
@@ -679,7 +679,7 @@
     chart:
       height: 280
     legend:
-      show: true
+      show: false
       position: bottom
     tooltip:
       shared: true

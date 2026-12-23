@@ -106,10 +106,8 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
-              stroke:
-                curve: smooth
               tooltip:
                 shared: true
             series:
@@ -143,31 +141,34 @@ views:
                 type: area
                 color: '#F97316'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
               - entity: binary_sensor.hvac_2f_call_for_heat
                 name: 2F Heat
                 type: area
                 color: '#FC937E'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
               - entity: binary_sensor.hvac_ac_running
                 name: AC
                 type: area
                 color: '#2196F3'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
           - type: entities
             title: Cycles & runtime — today
             entities:
@@ -443,7 +444,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -515,7 +516,7 @@ views:
                 style:
                   fontSize: 10px
                 formatter: |
-                  EVAL:function(val) { return (val !== null && val > 0) ? val.toFixed(1) : ''; }
+                  [[[ return function(val) { return (val !== null && val > 0) ? val.toFixed(1) : ''; }; ]]]
               xaxis:
                 type: datetime
                 labels:
@@ -548,7 +549,7 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) { return (val !== null && val > 0) ? val.toFixed(1) + ' min/cycle' : 'No data'; }
+                    [[[ return function(val) { return (val !== null && val > 0) ? val.toFixed(1) + ' min/cycle' : 'No data'; }; ]]]
             series:
               - name: Furnace
                 entity: input_number.furnace_min_per_cycle_day_7
@@ -780,7 +781,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -849,7 +850,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -1081,7 +1082,7 @@ views:
               chart:
                 height: 220
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -1324,7 +1325,7 @@ views:
                 style:
                   fontSize: 11px
                 formatter: |
-                  EVAL:function(val) { return (val !== null && val > 0) ? val.toFixed(1) : '—'; }
+                  [[[ return function(val) { return (val !== null && val > 0) ? val.toFixed(1) : '—'; }; ]]]
               xaxis:
                 labels:
                   format: MMM
@@ -1356,11 +1357,11 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val, opts) {
+                    [[[ return function(val, opts) {
                       if (val === null || val === 0) return 'No data';
                       if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
                       return val.toFixed(1) + ' min/cycle';
-                    }
+                    }; ]]]
                 x:
                   format: MMM
             series:
@@ -1413,7 +1414,7 @@ views:
                 tickAmount: 4
                 labels:
                   formatter: |
-                    EVAL:function(val) { return val + '%'; }
+                    [[[ return function(val) { return val + '%'; }; ]]]
                 title:
                   text: '% days below 8 min'
               annotations:
@@ -1434,7 +1435,7 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) { return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data'; }
+                    [[[ return function(val) { return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data'; }; ]]]
                 x:
                   format: MMM
             series:
@@ -2282,7 +2283,7 @@ views:
               stroke:
                 curve: stepline
               legend:
-                show: true
+                show: false
                 position: bottom
             series:
               - entity: sensor.hvac_heating_efficiency_12m
@@ -2349,7 +2350,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
             series:
               - entity: sensor.hvac_runtime_per_hdd_7_day
@@ -2432,7 +2433,7 @@ views:
               chart:
                 height: 200
               legend:
-                show: true
+                show: false
                 position: bottom
             series:
               - entity: sensor.hvac_hdd65_today

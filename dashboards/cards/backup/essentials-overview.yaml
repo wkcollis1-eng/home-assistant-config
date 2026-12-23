@@ -180,6 +180,8 @@ cards:
   - type: custom:apexcharts-card
     stacked: true
     graph_span: 24h
+    sync:
+      group: bank_24h
     header:
       show: true
       title: Essentials — 24 h, stacked
@@ -198,24 +200,48 @@ cards:
         color: "#FF7043"
         stroke_width: 1
         yaxis_id: watts
+        group_by:
+          func: avg
+          duration: 2min
+        fade: false
+        show:
+          in_header: raw
       - entity: sensor.sem_fridge_power
         name: Fridge
         type: area
         color: "#42A5F5"
         stroke_width: 1
         yaxis_id: watts
+        group_by:
+          func: avg
+          duration: 2min
+        fade: false
+        show:
+          in_header: raw
       - entity: sensor.sem_family_room_power
         name: Family Room
         type: area
         color: "#8D6E63"
         stroke_width: 1
         yaxis_id: watts
+        group_by:
+          func: avg
+          duration: 2min
+        fade: false
+        show:
+          in_header: raw
       - entity: sensor.hwh_current_consumption
         name: HWH recirc
         type: area
         color: "#26A69A"
         stroke_width: 1
         yaxis_id: watts
+        group_by:
+          func: avg
+          duration: 2min
+        fade: false
+        show:
+          in_header: raw
       # Carries the basement router as of P16, so no separate router series is
       # needed and the stack still sums to the Total line. Adding a monitoring
       # circuit is a one-line change in packages/backup_sizing.yaml.
@@ -225,10 +251,19 @@ cards:
         color: "#AB47BC"
         stroke_width: 1
         yaxis_id: watts
+        group_by:
+          func: avg
+          duration: 2min
+        fade: false
+        show:
+          in_header: raw
       # Drawn over the stack as a check: this line must sit exactly on top of
       # it. If it ever sits BELOW, a series has been stacked that is not part of
       # sensor.backup_essentials_load - which is what adding the basement router
       # to the stack did on 2026-08-23.
+      # Since 2026-12-22 the stack is a 2-min mean and this line a 2-min MAX, so it
+      # sits ON or ABOVE the stack: above only while something starts. BELOW is
+      # still the fault.
       #
       # NAMED "live" ON PURPOSE. This series has no group_by, so its header
       # value is the last RAW sample. The identical entity on the chart below
@@ -239,14 +274,21 @@ cards:
       # labels were silent about which. Same trap as the 5-min utility figure
       # beside a 2 s SEM figure: anything a reader may compare must say its
       # time constant.
+      # 2026-12-22: the series now DO carry group_by 2min (212,499 points made the
+      # page slow to draw [M, one 24 h load]), but `in_header: raw` keeps every header value on
+      # this chart the live state, so the name and the paragraph above still hold.
+      # max, not avg, on this line only: avg hid the startup peaks.
       - entity: sensor.backup_essentials_load
         name: Total (bank) — live
         type: line
         color: "#FFFFFF"
         stroke_width: 2
         yaxis_id: watts
+        group_by:
+          func: max
+          duration: 2min
         show:
-          in_header: true
+          in_header: raw
           legend_value: true
 
   # --- how much of the house is NOT on the bank -----------------------------
@@ -254,6 +296,8 @@ cards:
   # deciding whether a circuit is worth adding.
   - type: custom:apexcharts-card
     graph_span: 24h
+    sync:
+      group: bank_24h
     header:
       show: true
       title: Whole home vs essentials

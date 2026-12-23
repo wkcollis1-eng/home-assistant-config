@@ -45,7 +45,7 @@ views:
               chart:
                 height: 265
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -459,7 +459,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -577,7 +577,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -683,7 +683,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -789,7 +789,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -895,7 +895,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -1001,7 +1001,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true
@@ -1770,7 +1770,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -1851,7 +1851,7 @@ views:
               chart:
                 height: 250
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -1937,7 +1937,7 @@ views:
               chart:
                 height: 265
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -2290,6 +2290,8 @@ views:
                 float_precision: 3
                 show:
                   in_header: true
+            sync:
+              group: ups_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2352,6 +2354,8 @@ views:
                 float_precision: 4
                 show:
                   in_header: true
+            sync:
+              group: ups_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2410,6 +2414,8 @@ views:
                 float_precision: 3
                 show:
                   in_header: true
+            sync:
+              group: ups_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2483,6 +2489,8 @@ views:
                 float_precision: 2
                 show:
                   in_header: true
+            sync:
+              group: ups_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2500,7 +2508,7 @@ views:
               chart:
                 height: 315
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -2519,6 +2527,8 @@ views:
                 stroke_width: 2
                 opacity: 0.7
                 yaxis_id: temp
+            sync:
+              group: ups_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2600,6 +2610,8 @@ views:
                       style:
                         color: '#FF9800'
                         background: transparent
+            sync:
+              group: ups_6h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -2710,6 +2722,8 @@ views:
                       style:
                         color: '#FF9800'
                         background: transparent
+            sync:
+              group: ups_6h
           - type: markdown
             title: Estimated Runtime
             content: |
@@ -2847,7 +2861,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -2877,6 +2891,8 @@ views:
                 float_precision: 4
                 show:
                   in_header: true
+            sync:
+              group: ups_24h
           - type: history-graph
             title: Battery Voltage (12H)
             hours_to_show: 12
@@ -3322,6 +3338,8 @@ views:
                 float_precision: 3
                 show:
                   in_header: true
+            sync:
+              group: bank_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -3395,6 +3413,8 @@ views:
                 float_precision: 3
                 show:
                   in_header: true
+            sync:
+              group: bank_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -3457,6 +3477,8 @@ views:
                 float_precision: 3
                 show:
                   in_header: true
+            sync:
+              group: bank_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -3504,6 +3526,8 @@ views:
                 float_precision: 1
                 show:
                   in_header: true
+            sync:
+              group: bank_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -3566,6 +3590,8 @@ views:
                 float_precision: 2
                 show:
                   in_header: true
+            sync:
+              group: bank_24h
           - type: custom:apexcharts-card
             header:
               show: true
@@ -3583,7 +3609,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -3616,6 +3642,8 @@ views:
                 opacity: 0.7
                 yaxis_id: temp
                 float_precision: 1
+            sync:
+              group: bank_24h
           - type: markdown
             title: Bank Status & Runtime
             content: |
@@ -3938,30 +3966,60 @@ views:
                     color: '#FF7043'
                     stroke_width: 1
                     yaxis_id: watts
+                    group_by:
+                      func: avg
+                      duration: 2min
+                    show:
+                      in_header: raw
+                    fade: false
                   - entity: sensor.sem_fridge_power
                     name: Fridge
                     type: area
                     color: '#42A5F5'
                     stroke_width: 1
                     yaxis_id: watts
+                    group_by:
+                      func: avg
+                      duration: 2min
+                    show:
+                      in_header: raw
+                    fade: false
                   - entity: sensor.sem_family_room_power
                     name: Family Room
                     type: area
                     color: '#8D6E63'
                     stroke_width: 1
                     yaxis_id: watts
+                    group_by:
+                      func: avg
+                      duration: 2min
+                    show:
+                      in_header: raw
+                    fade: false
                   - entity: sensor.hwh_current_consumption
                     name: HWH recirc
                     type: area
                     color: '#26A69A'
                     stroke_width: 1
                     yaxis_id: watts
+                    group_by:
+                      func: avg
+                      duration: 2min
+                    show:
+                      in_header: raw
+                    fade: false
                   - entity: sensor.monitoring_load
                     name: Monitoring (HA + UPS + router)
                     type: area
                     color: '#AB47BC'
                     stroke_width: 1
                     yaxis_id: watts
+                    group_by:
+                      func: avg
+                      duration: 2min
+                    show:
+                      in_header: raw
+                    fade: false
                   - entity: sensor.backup_essentials_load
                     name: Total (bank) — live
                     type: line
@@ -3969,8 +4027,13 @@ views:
                     stroke_width: 2
                     yaxis_id: watts
                     show:
-                      in_header: true
+                      in_header: raw
                       legend_value: true
+                    group_by:
+                      func: max
+                      duration: 2min
+                sync:
+                  group: bank_24h
               - type: custom:apexcharts-card
                 graph_span: 24h
                 header:
@@ -4003,6 +4066,8 @@ views:
                       func: avg
                       duration: 5min
                     yaxis_id: watts
+                sync:
+                  group: bank_24h
               - type: entities
                 title: Measured — what the bank has already carried
                 show_header_toggle: false
@@ -4139,8 +4204,6 @@ views:
               legend:
                 show: false
                 position: bottom
-              stroke:
-                curve: smooth
               tooltip:
                 shared: true
             series:
@@ -4174,31 +4237,34 @@ views:
                 type: area
                 color: '#F97316'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
               - entity: binary_sensor.hvac_2f_call_for_heat
                 name: 2F Heat
                 type: area
                 color: '#FC937E'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
               - entity: binary_sensor.hvac_ac_running
                 name: AC
                 type: area
                 color: '#2196F3'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
           - type: entities
             title: Cycles & runtime — today
             entities:
@@ -4233,7 +4299,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -4389,9 +4455,9 @@ views:
                 style:
                   fontSize: 10px
                 formatter: |
-                  EVAL:function(val) {
+                  [[[ return function(val) {
                     return (val !== null && val > 0) ? val.toFixed(1) : '';
-                  }
+                  }; ]]]
               xaxis:
                 type: datetime
                 labels:
@@ -4414,9 +4480,9 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) {
+                    [[[ return function(val) {
                       return val !== null && val > 0 ? val.toFixed(1) + ' min/cycle' : 'No data';
-                    }
+                    }; ]]]
             series:
               - name: AC
                 entity: input_number.ac_min_per_cycle_day_7
@@ -4456,7 +4522,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -4542,9 +4608,9 @@ views:
                 style:
                   fontSize: 10px
                 formatter: |
-                  EVAL:function(val) {
+                  [[[ return function(val) {
                     return (val !== null && val > 0) ? val.toFixed(1) : '';
-                  }
+                  }; ]]]
               xaxis:
                 type: datetime
                 labels:
@@ -4567,9 +4633,9 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) {
+                    [[[ return function(val) {
                       return val !== null && val > 0 ? val.toFixed(1) + ' min/cycle' : 'No data';
-                    }
+                    }; ]]]
             series:
               - name: Furnace
                 entity: input_number.furnace_min_per_cycle_day_7
@@ -4655,9 +4721,9 @@ views:
                 style:
                   fontSize: 11px
                 formatter: |
-                  EVAL:function(val) {
+                  [[[ return function(val) {
                     return (val !== null && val > 0) ? val.toFixed(1) : '—';
-                  }
+                  }; ]]]
               xaxis:
                 labels:
                   format: MMM
@@ -4680,11 +4746,11 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val, opts) {
+                    [[[ return function(val, opts) {
                       if (val === null || val === 0) return 'No data';
                       if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
                       return val.toFixed(1) + ' min/cycle';
-                    }
+                    }; ]]]
                 x:
                   format: MMM
             series:
@@ -4764,7 +4830,7 @@ views:
                   tickAmount: 4
                   labels:
                     formatter: |
-                      EVAL:function(val) { return val + '%'; }
+                      [[[ return function(val) { return val + '%'; }; ]]]
                   title:
                     text: '% days below 8 min'
             apex_config:
@@ -4795,9 +4861,9 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) {
+                    [[[ return function(val) {
                       return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data';
-                    }
+                    }; ]]]
                 x:
                   format: MMM
             series:
@@ -4989,8 +5055,6 @@ views:
               legend:
                 show: false
                 position: bottom
-              stroke:
-                curve: smooth
               tooltip:
                 shared: true
             series:
@@ -5024,21 +5088,23 @@ views:
                 type: area
                 color: '#F97316'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
               - entity: binary_sensor.hvac_2f_call_for_heat
                 name: 2F Heat
                 type: area
                 color: '#FC937E'
                 yaxis_id: hvac
-                transform: 'return x === ''on'' ? 1 : 0;'
                 opacity: 0.25
                 stroke_width: 0
                 show:
                   legend_value: false
+                curve: stepline
+                fade: false
           - type: entities
             title: Cycles & runtime — today
             entities:
@@ -5079,7 +5145,7 @@ views:
               chart:
                 height: 260
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -5305,7 +5371,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               stroke:
                 curve: smooth
@@ -5391,9 +5457,9 @@ views:
                 style:
                   fontSize: 10px
                 formatter: |
-                  EVAL:function(val) {
+                  [[[ return function(val) {
                     return (val !== null && val > 0) ? val.toFixed(1) : '';
-                  }
+                  }; ]]]
               xaxis:
                 type: datetime
                 labels:
@@ -5416,9 +5482,9 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) {
+                    [[[ return function(val) {
                       return val !== null && val > 0 ? val.toFixed(1) + ' min/cycle' : 'No data';
-                    }
+                    }; ]]]
             series:
               - name: Furnace
                 entity: input_number.furnace_min_per_cycle_day_7
@@ -5485,9 +5551,9 @@ views:
                 style:
                   fontSize: 11px
                 formatter: |
-                  EVAL:function(val) {
+                  [[[ return function(val) {
                     return (val !== null && val > 0) ? val.toFixed(1) : '—';
-                  }
+                  }; ]]]
               xaxis:
                 labels:
                   format: MMM
@@ -5510,11 +5576,11 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val, opts) {
+                    [[[ return function(val, opts) {
                       if (val === null || val === 0) return 'No data';
                       if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
                       return val.toFixed(1) + ' min/cycle';
-                    }
+                    }; ]]]
                 x:
                   format: MMM
             series:
@@ -5575,7 +5641,7 @@ views:
                   tickAmount: 4
                   labels:
                     formatter: |
-                      EVAL:function(val) { return val + '%'; }
+                      [[[ return function(val) { return val + '%'; }; ]]]
                   title:
                     text: '% days below 8 min'
             apex_config:
@@ -5606,9 +5672,9 @@ views:
               tooltip:
                 'y':
                   formatter: |
-                    EVAL:function(val) {
+                    [[[ return function(val) {
                       return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data';
-                    }
+                    }; ]]]
                 x:
                   format: MMM
             series:
@@ -5983,7 +6049,8 @@ views:
                 color: '#90caf9'
                 opacity: 0.2
                 stroke_width: 0
-                transform: 'return x === ''on'' ? 1 : 0;'
+                curve: stepline
+                fade: false
           - type: markdown
             title: Cycle Timing — min-run / min-off countdown
             content: |
@@ -6330,7 +6397,8 @@ views:
                 color: '#80deea'
                 opacity: 0.2
                 stroke_width: 0
-                transform: 'return x === ''on'' ? 1 : 0;'
+                curve: stepline
+                fade: false
           - type: custom:apexcharts-card
             header:
               show: true
@@ -6378,7 +6446,8 @@ views:
                 color: '#80deea'
                 opacity: 0.2
                 stroke_width: 0
-                transform: 'return x === ''on'' ? 1 : 0;'
+                curve: stepline
+                fade: false
           - type: custom:apexcharts-card
             header:
               show: true
@@ -6461,6 +6530,7 @@ views:
                 group_by:
                   func: last
                   duration: 5min
+            downsample: true
           - type: custom:apexcharts-card
             header:
               show: true
@@ -6654,7 +6724,7 @@ views:
               chart:
                 height: 280
               legend:
-                show: true
+                show: false
                 position: bottom
               tooltip:
                 shared: true

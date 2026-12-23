@@ -243,6 +243,40 @@ reflash. V1.35 was never flashed on its own, so one flash covers both.
 - **Open:** their history is still stored [M: 2026-12-22]: gauge 20,884 recorder rows, 2,110 hourly statistics rows from
   09-25, 126,166 InfluxDB points; state 26 rows and 103 points. Not deleted: asked Bill.
 
+### apexcharts-card v3: 56 live charts corrected, saved through HA's own API (dashboards only, no HA config change)
+
+Bill, 2026-12-22, asked for all the affected charts to be corrected and approved updating the live dashboards
+directly. The card went 2.3.0 -> 3.0.0 -> 3.2.0; its new default look and options needed the cards adjusted.
+
+Unattended moment: a chart is read on a phone with nobody to ask; it must show what happened, and an update to 3.3.0
+must not turn On/Off into 1/0.
+
+- **Saved with `lovelace/config/save`** (the call behind the UI Save button), never `.storage`, on `lovelace` (44 of 68
+  charts), `energy-performance` (11 of 15) and `sdr-utility-meters` (1 of 1) [M: live configs, 2026-12-22].
+- **On/off shading, 6 charts:** heat, AC and compressor runs were drawn as slanted fins, so run times could not be read.
+  The `x === 'on' ? 1 : 0` transform is gone; the series are `curve: stepline`, `fade: false`; and
+  `apex_config.stroke.curve: smooth` is removed, because it overrides the series' own curve. **My first fix, stepline
+  alone, did nothing for that reason;** only the render showed it. Whether 2.x drew the fins too was not tested.
+- **Two heavy charts:** Condensation Margin (7 d) has `downsample: true`: 90,245 -> 2,000 points drawn. Essentials (24 h)
+  has `group_by` 2 min: 212,499 -> 4,326 [M: one load of each, desktop headless Chrome; phone and tablet not
+  measured]. Its areas are 2-min means; its Total line is the 2-min MAX, so the startup peaks stay (2,478 W before and
+  after [M: same 24 h, read off the rendered axis]). `in_header: raw` keeps the header numbers live. The Total line now sits ON or
+  ABOVE the stack, not exactly on it; below is still the fault. Grouping made the stack fade away, so its areas are
+  `fade: false`; seen in the render before the save and on the live page after it.
+- **`sync`, 16 charts:** hovering or zooming one chart moves the others with the same span: `ups_24h`, `ups_6h`, `bank_24h`.
+- **Duplicate legend off, 27 charts:** only where the v3 header already names every series.
+- **`EVAL:` -> `[[[ ]]]`, 10 charts:** the old form is deprecated. Old and new formatters gave the same text for 4 inputs
+  on 2 series indexes, all 10 charts.
+- **Source copies:** the same transform, as text edits, in 12 files under `dashboards/views/` and `dashboards/cards/`; no
+  comment lost, and every chart in them equals its live card again. `dashboards/lovelace/` re-exported.
+- **Verified:** every changed card rendered before the save, with a deliberately broken card that the check caught; each
+  save read back equal; the 14 changed pages rendered after it: 80 charts, 0 error cards. The 3 dehumidifier charts
+  were proven with a heat-call sensor swapped in, because the compressor had not run.
+- **Not done here:** control-limit bands (a design choice, offered to Bill; done in the next entry). 10 snippets in `dashboards/` that already differed from live
+  were left alone. 3.3.0 is still a dev release.
+- **Undo:** `python live.py restore 20261222-195653` in `C:/sandbox/apex_v3_1222` (needs `HA_TOKEN`). It puts back all
+  three dashboards as they were at 19:56, so it also drops any later edit.
+
 ## [2026.12.20] - 2026-12-20
 
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)

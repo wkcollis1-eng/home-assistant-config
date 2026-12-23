@@ -97,7 +97,7 @@ cards:
       chart:
         height: 260
       legend:
-        show: true
+        show: false
         position: bottom
       tooltip:
         shared: true

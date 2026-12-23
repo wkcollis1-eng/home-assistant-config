@@ -39,9 +39,9 @@ apex_config:
     style:
       fontSize: 11px
     formatter: |
-      EVAL:function(val) {
+      [[[ return function(val) {
         return (val !== null && val > 0) ? val.toFixed(1) : '—';
-      }
+      }; ]]]
   xaxis:
     labels:
       format: MMM
@@ -64,11 +64,11 @@ apex_config:
   tooltip:
     'y':
       formatter: |
-        EVAL:function(val, opts) {
+        [[[ return function(val, opts) {
           if (val === null || val === 0) return 'No data';
           if (opts.seriesIndex === 1) return val.toFixed(1) + ' σ';
           return val.toFixed(1) + ' min/cycle';
-        }
+        }; ]]]
     x:
       format: MMM
 series:

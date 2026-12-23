@@ -256,7 +256,8 @@ sections:
             color: '#90caf9'
             opacity: 0.2
             stroke_width: 0
-            transform: 'return x === ''on'' ? 1 : 0;'
+            curve: stepline
+            fade: false
       - type: markdown
         title: Cycle Timing — min-run / min-off countdown
         content: |
@@ -602,7 +603,8 @@ sections:
             color: '#80deea'
             opacity: 0.2
             stroke_width: 0
-            transform: 'return x === ''on'' ? 1 : 0;'
+            curve: stepline
+            fade: false
       - type: custom:apexcharts-card
         header:
           show: true
@@ -650,7 +652,8 @@ sections:
             color: '#80deea'
             opacity: 0.2
             stroke_width: 0
-            transform: 'return x === ''on'' ? 1 : 0;'
+            curve: stepline
+            fade: false
       - type: custom:apexcharts-card
         header:
           show: true
@@ -686,6 +689,7 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 7d
+        downsample: true
         span:
           end: hour
         yaxis:
@@ -926,7 +930,7 @@ sections:
           chart:
             height: 280
           legend:
-            show: true
+            show: false
             position: bottom
           tooltip:
             shared: true

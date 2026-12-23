@@ -31,7 +31,7 @@ yaxis:
     tickAmount: 4
     labels:
       formatter: |
-        EVAL:function(val) { return val + '%'; }
+        [[[ return function(val) { return val + '%'; }; ]]]
     title:
       text: '% days below 8 min'
 apex_config:
@@ -62,9 +62,9 @@ apex_config:
   tooltip:
     'y':
       formatter: |
-        EVAL:function(val) {
+        [[[ return function(val) {
           return val !== null ? val.toFixed(1) + '% short-cycle days' : 'No data';
-        }
+        }; ]]]
     x:
       format: MMM
 series:

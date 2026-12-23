@@ -28,7 +28,7 @@ apex_config:
   chart:
     height: 250
   legend:
-    show: true
+    show: false
     position: bottom
   stroke:
     curve: smooth

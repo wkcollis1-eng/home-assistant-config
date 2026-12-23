@@ -224,6 +224,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         span:
           end: hour
         yaxis:
@@ -337,6 +339,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         span:
           end: hour
         yaxis:
@@ -410,6 +414,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         span:
           end: hour
         yaxis:
@@ -472,6 +478,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         span:
           end: hour
         yaxis:
@@ -519,6 +527,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         span:
           end: hour
         yaxis:
@@ -581,6 +591,8 @@ sections:
           show_states: true
           colorize_states: true
         graph_span: 24h
+        sync:
+          group: bank_24h
         yaxis:
           - id: temp
             min: 40
@@ -591,7 +603,7 @@ sections:
           chart:
             height: 280
           legend:
-            show: true
+            show: false
             position: bottom
           stroke:
             curve: smooth
@@ -929,6 +941,8 @@ sections:
           - type: custom:apexcharts-card
             stacked: true
             graph_span: 24h
+            sync:
+              group: bank_24h
             header:
               show: true
               title: Essentials — 24 h, stacked
@@ -947,41 +961,76 @@ sections:
                 color: '#FF7043'
                 stroke_width: 1
                 yaxis_id: watts
+                group_by:
+                  func: avg
+                  duration: 2min
+                fade: false
+                show:
+                  in_header: raw
               - entity: sensor.sem_fridge_power
                 name: Fridge
                 type: area
                 color: '#42A5F5'
                 stroke_width: 1
                 yaxis_id: watts
+                group_by:
+                  func: avg
+                  duration: 2min
+                fade: false
+                show:
+                  in_header: raw
               - entity: sensor.sem_family_room_power
                 name: Family Room
                 type: area
                 color: '#8D6E63'
                 stroke_width: 1
                 yaxis_id: watts
+                group_by:
+                  func: avg
+                  duration: 2min
+                fade: false
+                show:
+                  in_header: raw
               - entity: sensor.hwh_current_consumption
                 name: HWH recirc
                 type: area
                 color: '#26A69A'
                 stroke_width: 1
                 yaxis_id: watts
+                group_by:
+                  func: avg
+                  duration: 2min
+                fade: false
+                show:
+                  in_header: raw
               - entity: sensor.monitoring_load
                 name: Monitoring (HA + UPS + router)
                 type: area
                 color: '#AB47BC'
                 stroke_width: 1
                 yaxis_id: watts
+                group_by:
+                  func: avg
+                  duration: 2min
+                fade: false
+                show:
+                  in_header: raw
               - entity: sensor.backup_essentials_load
                 name: Total (bank) — live
                 type: line
                 color: '#FFFFFF'
                 stroke_width: 2
                 yaxis_id: watts
+                group_by:
+                  func: max
+                  duration: 2min
                 show:
-                  in_header: true
+                  in_header: raw
                   legend_value: true
           - type: custom:apexcharts-card
             graph_span: 24h
+            sync:
+              group: bank_24h
             header:
               show: true
               title: Whole home vs essentials
