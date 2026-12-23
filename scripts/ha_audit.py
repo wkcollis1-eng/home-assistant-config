@@ -18,6 +18,7 @@ Exit 0 clean, 1 if any FAIL. WARN never blocks.
 """
 
 import argparse
+import csv
 import io
 import json
 import os
@@ -2502,6 +2503,63 @@ def rule_open_questions():
         )
 
 
+def rule_monthly_csv_row(now=None):
+    """Every finished month must have its row in reports/hvac_monthly.csv.
+
+    2026-12-22, found reviewing the year-end rollover, never seen live:
+    csv_monthly_report appends the row once, at 23:58:45 on the last day, with
+    no retry. HA down or in maintenance mode at that minute loses it, and
+    binary_sensor.monthly_report_stale watches the nightly capture, not the
+    file. This reads the file itself, so a stamp that says "written" cannot
+    vouch for a row that is not there (R6).
+
+    Every month from the first row on, not just the last one: a gap that went
+    quiet after a month would look like a clean file (R8). A row with no
+    `days` does not count, because csv_manager update_monthly appends a sparse
+    row when it finds none.
+    """
+    now = now or datetime.now()
+    rel = "reports/hvac_monthly.csv"
+    have, first, why = set(), None, None
+    try:
+        with io.open(P(*rel.split("/")), encoding="utf-8", newline="") as fh:
+            for row in csv.DictReader(fh):
+                m = str(row.get("month") or "").strip()
+                if not re.match(r"^[0-9]{4}-(0[1-9]|1[0-2])$", m):
+                    continue
+                first = min(first or m, m)
+                if str(row.get("days") or "").strip():
+                    have.add(m)
+        if first is None:
+            why = "it has no YYYY-MM month rows"
+    except (OSError, UnicodeDecodeError, csv.Error) as exc:
+        why = "%s: %s" % (type(exc).__name__, exc)
+    if why:
+        warn(
+            "monthly-csv-unchecked",
+            "%s could not be checked for missing months - %s" % (rel, why),
+            fix="restore %s from git or the last backup, then re-run" % rel,
+        )
+        return
+    missing = []
+    y, m = int(first[:4]), int(first[5:])
+    while (y, m) < (now.year, now.month):
+        key = "%04d-%02d" % (y, m)
+        if key not in have:
+            missing.append(key)
+        y, m = (y, m + 1) if m < 12 else (y + 1, 1)
+    if missing:
+        warn(
+            "monthly-csv-row-missing",
+            "%s has no row for %s - csv_monthly_report runs once, at 23:58:45 "
+            "on the last day, and does not retry" % (rel, ", ".join(missing)),
+            fix="rebuild it from that month's rows in reports/hvac_daily_<year>.csv "
+            "and add it with csv_manager.py update_monthly. Do NOT run "
+            "shell_command.appendmonthlycsv after midnight: it files the row "
+            "under the current month and then blocks that month's real one",
+        )
+
+
 class _KeepTag(yaml.SafeLoader):
     """Like Tolerant, but PRESERVES the scalar a `!tag` carries.
 
@@ -3086,6 +3144,7 @@ def main():
     rule_backup_coverage(man)
     rule_duplicate_ids()
     rule_open_questions()
+    rule_monthly_csv_row()
     rule_dashboard_pasted()
     rule_dashboard_yaml_booleans()
     rule_volatile_citations()

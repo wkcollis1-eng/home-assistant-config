@@ -424,6 +424,13 @@ pipelines:
     season: "none"
     stale_detector: "binary_sensor.monthly_report_stale"
     buffer_slots: 21
+    # 2026-12-22: on Jan 1 the 00:01 and 00:02 resets zero all 21 slots, so
+    # the 00:30 audit read an empty buffer until the 23:56:30 capture. This
+    # excuses that window only; after it, 21 zeros still WARN.
+    quiet_source:
+      statistic: "sensor.hvac_hdd65_cumulative_year"
+      since: "year"
+      tolerance: 0.05   # [D: half the 0.1 step the sensor rounds to]
     buffer:
       - input_number.ac_cycles_month_acc
       - input_number.ac_cycles_year_acc

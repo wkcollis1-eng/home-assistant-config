@@ -4243,7 +4243,7 @@ automation:
   # ===============================================================
   - id: reset_monthly_hdd
     alias: "Reset Monthly HDD/CDD"
-    description: "Resets month counters on day 1, with startup catch-up if HA was down"
+    description: "Resets month counters once per month: day 1 00:01, or the first 00:01/startup after it if HA was down"
     mode: single
     trigger:
       - platform: time
@@ -4263,15 +4263,19 @@ automation:
              reset iff the stamp is absent or from a different month/year. The
              stamp is written FIRST in the action, so a re-trigger after a
              partial run cannot double-reset (values are already 0; idempotent),
-             and a completed run cannot repeat. #}
+             and a completed run cannot repeat.
+             2026-12-22: a valid stamp now rolls on ANY day, as the yearly
+             resets do (P32). The day-1-only test meant HA down for all of the
+             1st skipped the reset for a month; outdoor_temp_days_month then
+             passed its max of 31, set_value raised, and the 23:56:30 capture
+             stopped before the furnace, zone and AC totals. `<`, not `!=`: a
+             clock behind the stamp must not reset. Unset stamp: day 1 only. #}
           {% set last = states('input_datetime.monthly_reset_last_ok') %}
-          {% if now().day != 1 %}
-            false
-          {% elif last in ['unknown', 'unavailable'] or last[:4] == '1970' %}
-            true
+          {% if last in ['unknown', 'unavailable'] or last[:4] == '1970' %}
+            {{ now().day == 1 }}
           {% else %}
             {% set lr = last | as_datetime | as_local %}
-            {{ not (lr.year == now().year and lr.month == now().month) }}
+            {{ (lr.year, lr.month) < (now().year, now().month) }}
           {% endif %}
     action:
       # Stamp FIRST — the guard above keys on this, making the reset once-per-month
@@ -4378,8 +4382,10 @@ automation:
           value: 0
       # Archive closing month's MPC stats before reset
       # Month index used to select the right archive slot
+      # 2026-12-22: the month before now(), not yesterday's month - a catch-up
+      # on day 2+ would have filed the closing month under the new one.
       - variables:
-          closing_month: "{{ (now() - timedelta(days=1)).strftime('%b') | lower }}"
+          closing_month: "{{ (now().replace(day=1) - timedelta(days=1)).strftime('%b') | lower }}"
       - service: input_number.set_value
         target:
           entity_id: >
@@ -5373,7 +5379,7 @@ automation:
                   data:
                     level: warning
                     message: >
-                      Daily CSV append SKIPPED - ha_maintenance_mode is on. One row lost, no retry, no stale detector. Re-run shell_command.appenddailycsv by hand once maintenance is over.
+                      Daily CSV append SKIPPED - ha_maintenance_mode is on. One row lost, no retry, no stale detector. Run shell_command.appenddailycsv by hand ONLY before midnight; after that it files today's row early and blocks the real one.
           - conditions:
               - condition: template
                 value_template: >
@@ -5398,6 +5404,11 @@ automation:
   - id: csv_monthly_report
     alias: "CSV Monthly Report"
     description: "Append monthly HVAC data to CSV on last day of month at 23:58:45"
+    # 2026-12-22: a missed row is now reported by the nightly audit until it is
+    # there (ha_audit.py monthly-csv-row-missing). The maintenance messages here and
+    # in the daily append used to say to re-run by hand afterwards; past midnight
+    # that files a near-empty row under the NEW month or day, and csv_manager's
+    # duplicate check then blocks the real one.
     trigger:
       - platform: time
         at: "23:58:45"
@@ -5431,7 +5442,7 @@ automation:
                   data:
                     level: warning
                     message: >
-                      Monthly CSV append SKIPPED - ha_maintenance_mode is on. This fires only on the last day of the month; it will not retry. Re-run shell_command.appendmonthlycsv by hand once maintenance is over.
+                      Monthly CSV append SKIPPED - ha_maintenance_mode is on. This fires only on the last day of the month; it will not retry. Run shell_command.appendmonthlycsv by hand ONLY before midnight; after that, rebuild the row from the daily CSV.
           - conditions:
               - condition: template
                 value_template: >
@@ -5581,7 +5592,7 @@ automation:
   # WATCHDOG: Monthly Report Capture Health Monitor
   - id: notify_monthly_report_stale
     alias: "Notify Monthly Report Stale"
-    description: "Alert on day 2+ if monthly report wasn't captured for previous month"
+    description: "Alert on day 2+ if the nightly month-totals capture has not run this month"
     trigger:
       - platform: state
         entity_id: binary_sensor.monthly_report_stale
@@ -5591,13 +5602,15 @@ automation:
     action:
       - service: persistent_notification.create
         data:
-          title: "⚠️ Monthly Report Missing"
+          # 2026-12-22: reworded. This sensor watches the 23:56:30 capture and
+          # never saw a missing CSV row; ha_audit.py monthly-csv-row-missing does.
+          title: "⚠️ Monthly Tracking Capture Stale"
           message: >
-            Monthly HVAC report may not have been captured for the previous month.
-            Last monthly capture: {{ states('input_datetime.monthly_tracking_capture_last_ok') }}
+            The nightly month-totals capture has not run this month, so HDD, runtime and cycle totals are not building up.
+            Last capture: {{ states('input_datetime.monthly_tracking_capture_last_ok') }}
 
-            Check reports/hvac_monthly.csv for the expected row.
-            If missing, data must be manually reconstructed from daily CSV.
+            Check that automation.capture_daily_monthly_tracking is on, and its last trace.
+            Missed days can be added back from the daily CSV in reports/.
   # WEATHER SOURCE FAILOVER MONITOR
   # Alert if outdoor temp proxy becomes unavailable (all sources failed)
   - id: notify_weather_sources_down

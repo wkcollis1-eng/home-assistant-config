@@ -148,7 +148,7 @@ TIME      AUTOMATION                          STALE DETECTOR
 23:56:30  capture_daily_monthly_tracking      monthly_report_stale
 23:56:45  capture_daily_runtime_per_cdd       runtime_per_cdd_capture_stale
 23:57:00  CSV daily report
-23:58:30  CSV monthly report (last day only)
+23:58:45  CSV monthly report (last day only)
 23:59:00  capture_daily_ac_watts              ac_spc_capture_stale
 23:59:00  capture_daily_cooling_kwh_cdd       cooling_kwh_cdd_spc_capture_stale
 23:59:00  capture_daily_dehumidifier_watts    dehumidifier_spc_capture_stale

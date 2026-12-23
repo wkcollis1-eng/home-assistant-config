@@ -75,6 +75,9 @@ COPY = [
     # clean tree itself reports volatile-citation-uncheckable (direction 2).
     "CHANGELOG.md",
     ".HA_VERSION",
+    # 2026-12-22, for monthly-csv-row-missing. Named, not reports/ whole: that
+    # directory holds a 4.7 MB statistics export.
+    "reports/hvac_monthly.csv",
 ]
 # dashboards/ added 2026-08-25. Without it _dashboard_files() returned []
 # in BOTH trees, so entity-ref-unresolved and phantom-entity-id were listed
@@ -946,6 +949,14 @@ def f_volatile_citation_uncheckable(root):
     os.remove(os.path.join(root, "CHANGELOG.md"))
 
 
+def f_monthly_csv_row_missing(root):
+    """The newest finished month's row is gone - HA was down at 23:58:45."""
+    rel = "reports/hvac_monthly.csv"
+    lines = _read(root, rel).splitlines(True)
+    assert len(lines) > 3, "hvac_monthly.csv too short to drop a row from"
+    _write(root, rel, "".join(lines[:-2] + lines[-1:]))
+
+
 FAULTS = [
     ("dead-constraint", f_dead_constraint),
     ("truncated-id", f_truncated_id),
@@ -978,6 +989,7 @@ FAULTS = [
     ("state-for-unsupported", f_state_for_unsupported),
     ("volatile-citation", f_volatile_citation),
     ("volatile-citation-uncheckable", f_volatile_citation_undecodable),
+    ("monthly-csv-row-missing", f_monthly_csv_row_missing),
 ]
 
 # generated-doc-missing deletes ENTITIES.md, which suppresses the ghost and
@@ -1978,6 +1990,78 @@ def f_empty_buffer_quiet(tree):
     return out
 
 
+def f_monthly_csv_clock(tree):
+    """[(case, ok, message)] - rule_monthly_csv_row at fixed clocks.
+
+    IN-PROCESS, as f_live_check_skipped, for the UI button's 60 s budget. The
+    batch fault proves the rule is wired into main(); these prove WHEN it fires,
+    which one run at today's date cannot.
+    """
+    from datetime import datetime
+
+    audit = _audit_module(tree)
+    work = tempfile.mkdtemp(prefix="ha_audit_csv_")
+    audit.CONFIG = work
+    os.makedirs(os.path.join(work, "reports"))
+    path = os.path.join(work, "reports", "hvac_monthly.csv")
+    miss, unchecked = "monthly-csv-row-missing", "monthly-csv-unchecked"
+    to_nov = [("2026-%02d" % m, "30") for m in range(1, 12)]
+    to_dec = to_nov + [("2026-12", "31")]
+    jan1 = datetime(2027, 1, 1, 0, 30)
+    cases = [
+        # (name, rows or raw bytes or None, now, expected rule ids, needle)
+        (
+            "Dec 31 23:59, December not due",
+            to_nov,
+            datetime(2026, 12, 31, 23, 59),
+            [],
+            "",
+        ),
+        ("Jan 1 00:30, December present", to_dec, jan1, [], ""),
+        ("Jan 1 00:30, December missing", to_nov, jan1, [miss], "for 2026-12 -"),
+        (
+            "Mar 5, still missing: does not go quiet",
+            to_nov + [("2027-01", "31"), ("2027-02", "28")],
+            datetime(2027, 3, 5, 0, 30),
+            [miss],
+            "for 2026-12 -",
+        ),
+        (
+            "a sparse row (no days) does not count",
+            to_nov + [("2026-12", "")],
+            jan1,
+            [miss],
+            "for 2026-12 -",
+        ),
+        ("file missing", None, jan1, [unchecked], "FileNotFoundError"),
+        ("header only", [], jan1, [unchecked], "no YYYY-MM"),
+        ("not UTF-8", b'"month","days"\n"\x93","1"\n', jan1, [unchecked], "Unicode"),
+    ]
+    out = []
+    try:
+        for case, rows, now, want, needle in cases:
+            if rows is None:
+                if os.path.exists(path):
+                    os.remove(path)
+            else:
+                body = rows
+                if not isinstance(rows, bytes):
+                    body = "".join(
+                        '"%s","%s"\n' % r for r in [("month", "days")] + rows
+                    )
+                    body = body.encode()
+                with io.open(path, "wb") as fh:
+                    fh.write(body)
+            del audit.findings[:]
+            audit.rule_monthly_csv_row(now)
+            got = [(r, m) for _sev, r, m, _fix in audit.findings]
+            ok = [r for r, _m in got] == want and all(needle in m for _r, m in got)
+            out.append((case, ok, "got %s, wanted %s" % (got, want)))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return out
+
+
 ENV_FAULTS = [
     ("live-check-skipped", f_live_check_skipped),
     ("state-for-unsupported", f_state_for_branches),
@@ -1986,6 +2070,7 @@ ENV_FAULTS = [
     ("open-question", f_baseline_asked),
     ("empty-buffer", f_empty_buffer_demand),
     ("empty-buffer", f_empty_buffer_quiet),
+    ("monthly-csv-unchecked", f_monthly_csv_clock),
 ]
 
 
@@ -2058,6 +2143,7 @@ def build_tree(dest):
     for rel in COPY:
         src = os.path.join(SRC, rel)
         if os.path.exists(src):
+            os.makedirs(os.path.dirname(os.path.join(dest, rel)), exist_ok=True)
             shutil.copy2(src, os.path.join(dest, rel))
     for d in COPY_DIRS:
         src = os.path.join(SRC, d)

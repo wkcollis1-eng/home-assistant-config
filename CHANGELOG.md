@@ -128,6 +128,63 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.22] - 2026-12-22
 
+### Month-end and year-end review: the month reset catches up on any day; the Jan 1 audit stays quiet
+
+Bill, 2026-12-22: "go thru each ha config and automations pkg and ensure both month end and year end transition correctly";
+then, on the reload and the CSV-row gap: "Yes let's take care of anything outstanding that could impact year end rollover".
+
+Unattended moment: HA is down for all of the 1st, Jan 1 included. At the next startup, on whatever day, the month
+counters reset exactly once and the closing month's furnace archive goes under the right month.
+
+- **Defect 1, fixed (`reset_monthly_hdd`):** its catch-up worked only while `now().day == 1`. HA down for all of the 1st
+  meant no reset for a month: 17 counters carried the old month on. `outdoor_temp_days_month` would then pass its max of
+  31, where `set_value` raises [S: core 2026.12.3 `input_number/services.py` `_async_set_value`], so the 23:56:30 capture
+  would stop each night before the furnace, zone and AC totals. `monthly_report_stale` would not show it, because that
+  capture writes its stamp first. This is P32's defect in the monthly reset, which P32 did not cover. Never seen live.
+  - A valid stamp now rolls on any day while its (year, month) is behind now. An unset stamp still waits for day 1.
+  - `closing_month` is the month before now, not yesterday's month, which was wrong from day 2 on.
+- **Defect 2, fixed (`pipelines.yaml`):** on Jan 1 the 00:01 and 00:02 resets zero all 21 monthly-tracking slots, so the
+  00:30 audit would WARN `empty-buffer` until the 23:56:30 capture. The existing `quiet_source:` excuse now covers that
+  window only.
+- **Gap closed (`ha_audit.py`, new rule `monthly-csv-row-missing`):** `csv_monthly_report` runs once, at 23:58:45 on the
+  last day, with no retry. HA down or in maintenance mode at that minute lost the month's row and nothing said so. The
+  audit now reads `reports/hvac_monthly.csv` itself and WARNs, every night, for any finished month without a row until
+  the row is there; `monthly-csv-unchecked` WARNs if the file cannot be read (R8). No retry was built: that needs a new
+  `shell_command` payload and a restart, and the daily CSV can rebuild the row.
+- **Wrong advice fixed (`hvac_performance.yaml`, text only):** the daily and monthly maintenance-skip messages said to
+  re-run the append by hand once maintenance is over. After midnight that files a near-empty row under the NEW day or
+  month, and `row_exists` in `csv_manager.py` then blocks the real one. They now say only before midnight.
+  `notify_monthly_report_stale` said the CSV row might be missing; it watches the 23:56:30 capture, and now says that.
+- **Doc:** `docs/eod-timing.md` had the CSV monthly report at 23:58:30; the automation runs at 23:58:45.
+- **Verified in `C:/sandbox/monthend_1222`:** `harness.py` renders the deployed condition and `closing_month` through
+  `POST /api/template` with a fixed clock, 16 + 8 cases and 1 structural check [M]. Old file 10 flagged, new file 0,
+  two mutants 3 and 4. `f7.py`: Jan 1 state WARN before and excused after; 21 zeros on Jan 4 still WARN; live state
+  silent. Year end re-run on today's code: the 2026-11-29 CSV rotation dry run and the P32 yearly-reset harness both
+  pass. In that round, other packages, core YAML and scripts stayed byte-identical to the copy taken before the edit.
+- **Rule verified in `C:/sandbox/monthrow_1222`:** 1 batch fault and 8 fixed-clock cases in `test_ha_audit.py`; 4 mutants of
+  the rule all caught. Remedy tried: November's row dropped, the WARN fired; rebuilt from the daily CSV with
+  `csv_manager.py update_monthly`, silent, and the other 11 lines hold the same values [M]. The rebuilt row leaves the
+  bill and efficiency columns blank; those come from the bill entry, not the daily file.
+- **Gate (both rounds):** `gate.py` PASS (parse-clean) + audit 0 FAIL, 0 WARN, 3 INFO across 18 pipelines; 2b SUITE
+  PASSED - 42 rule(s) proven in both directions; 2c 0 WARN; check_config
+  `{"result":"valid","errors":null,"warnings":null}` = PASS (HA-certified). PACKAGES.md regenerated (line count only).
+- **Live:** `automation.reload` after each round. Of 151 loaded automations only `reset_monthly_hdd_cdd`,
+  then `csv_daily_report`, `csv_monthly_report` and `notify_monthly_report_stale`, changed; none fired [M, websocket
+  config diff]. The loaded month guard renders false now and at Dec 31 23:59, true at Jan 1 00:01 and Jan 4, closing
+  month `dec` [M]. The audit run on the host reads 0 WARN, so the CSV is readable there.
+- **Reviewed, otherwise left alone:** calendar logic read in the HVAC, billing, gas, electricity, weather, water,
+  dehumidifier-cost and core files. `spc`, `watchdog`, `mmwave_presence`, `floorplan_power`, `influx_watchdog`, `audit`
+  and `backup_sizing` were searched for month/year logic, not read line by line; none found. The 20 monthly utility
+  meters catch up a missed midnight themselves [S: core 2026.12.3 `utility_meter/sensor.py` `async_added_to_hass`].
+  Missed Jan 1 file rotations lose nothing. The weather MTD percentages use last month's normals for up to an hour on the
+  1st, when they read near -100 % either way.
+- **Found, not fixed: `shell_command.ha_audit_tests` cannot finish on the host.** HA killed it at 60 s on 12-22. Run over
+  SSH on the host, the suite takes 109 s with today's tests and 109 s without them [M, n=1 each], and passes both ways, so
+  this predates the change. It was 51 s on 2026-09-18 [M]. Only the UI buttons (`script.ha_audit_tests`,
+  `script.ha_run_all_checks`) are affected; the 00:30 audit does not run the suite.
+- **Not done:** P19 (the `*_last_year` bill helpers) stays open; its guard can misfire in any month and has no part in the
+  rollover.
+
 ### Basement TH node Rev 2.5 and battery bank monitor V1.35: the OLED is redrawn only while it is lit (both FLASHED 12-22)
 
 Bill, 2026-12-22: "can we correct the basement th node and battery bank panels to only update while lit?"
