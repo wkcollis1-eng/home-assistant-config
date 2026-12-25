@@ -1067,7 +1067,13 @@ sensor:
     state_characteristic: count
     max_age:
       minutes: 10
-    sampling_size: 200
+    # 200 -> 800 on 2026-12-24: at 21:08 the meter went from one packet every
+    # 11.42 s to about 7 a second, so 200 slots held 3.4 of the 10 minutes and
+    # the audit FAILed. The epoch source has 1 s resolution, so 10 min
+    # can never hold more than 600 samples however fast the meter sends;
+    # 600/800 = 0.75, under the 0.85 WARN. In an episode like that this sensor
+    # reads about 600, which is that 1 s ceiling and NOT the true decode count.
+    sampling_size: 800
 
 utility_meter:
   gas_daily:

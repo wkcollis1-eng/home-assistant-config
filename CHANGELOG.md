@@ -126,6 +126,37 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.24] - 2026-12-24
+
+### Electric meter read-count buffer 200 -> 800, after the meter began sending about 7 times a second
+
+Bill, 2026-12-24: "yes to both" (the raw radio recording, and this change after a sandbox test).
+
+Unattended moment: the 00:30 audit while the electric meter is sending about 7 times a second. Working means the
+count still covers its full 10 minutes.
+
+- **What happened:** at 21:08:00 on 12-24 the electric meter's packet spacing went from 11.42 s to 0.145 s [M, add-on
+  log, 12-23 06:49 to 12-24 22:36]. Gas and water, on the same receiver, did not change. First such episode on any of
+  the three meters since the InfluxDB data begins on 08-21 [M, 17,741 electric 10-min bins, none over 60 before it].
+- **Why the audit FAILed:** `sensor.electric_meter_reads_count_10min` kept 200 samples, which was 3.4 of its 10
+  minutes (`statistics-buffer-truncating`, coverage 0.34 [M]). Only the reads-per-minute dashboard figure was wrong;
+  kWh, power and alarms do not use it.
+- **Fix:** `sampling_size` 800 (`packages/utility_meters.yaml`). The epoch source has 1 s resolution, so 10 minutes
+  hold at most 600 samples [D: 600 s x 1/s], 0.75 of the buffer [D: 600/800]. Gas and water stay at 100.
+- **Tested** on 5,335 samples from the episode and 1,613 from the normal hours before it [M, HA history]: at 200 the
+  audit rule FAILs on the episode, at 800 it is silent, and both sizes are silent on normal data.
+- **Limit:** during an episode the reads-per-minute figure tops out near 60. That is the 1 s ceiling, not the decode rate.
+- **Needed an HA restart** (the statistics platform does not reload). After Bill's restart, at 22:57: count 558, buffer
+  0.70, coverage 1.0, all three meters read, audit 0 FAIL, 0 WARN [M]. The meter was still sending fast.
+- **The meter still hops.** A 2-minute raw recording, 22:43 to 22:45, stepped the receiver across 901.9-926.1 MHz with
+  the add-on stopped. Counting strong packets only, one row per packet: 128 packets on 52 frequencies between 904.18 and
+  921.75 MHz [M]. Weak ones are left out because they can be receiver images at a false frequency. The top of the band
+  was not covered: the 924.8 MHz step ran 3.6 s and the 926.8 MHz step did not run.
+- **Five other meters of the same type were also sending packets about 0.15 s apart** in that recording [M]. When they
+  started, and their usual pace, were not measured. It points to a shared cause rather than a fault in this meter [I];
+  falsified if their usual pace turns out to be this fast. A power sag at 21:07:54 (two plugs dipped about 5 V [M, one
+  sample each]) fits the timing and is not proven [I].
+
 ## [2026.12.22] - 2026-12-22
 
 ### Month-end and year-end review: the month reset catches up on any day; the Jan 1 audit stays quiet
