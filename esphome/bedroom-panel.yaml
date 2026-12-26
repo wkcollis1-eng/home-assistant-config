@@ -1,6 +1,9 @@
 # =============================================================================
 # BEDROOM PANEL  —  M5Stack CoreS3 SE, primary bedroom
 # -----------------------------------------------------------------------------
+# Rev 1.5 (2026-12-26): each alarm also says what it is, after its tune (Bill). The three clips are
+#   stored in the panel (bedroom-panel-sounds/), so speech needs neither HA nor the network. The
+#   microphones stay unused. Test Alarm Sound plays each alarm once, with its words.
 # Rev 1.4 (2026-12-26): Alarm Volume goes down to 36 dB below full, not 18 (Bill: 1 still loud).
 #   Nine thinner strips, and text outside the strip is skipped (Bill: loop time about 50 ms, the
 #   other nodes about 20). Screen Step Time shows the drawing's share of the loop time.
@@ -29,6 +32,8 @@
 #   2. HA or Wi-Fi is down. After 2 min the numbers are replaced by NO DATA, which
 #      also says that these alarms cannot work. An alarm already on stays on:
 #      no news is not good news. Only a real "off" from HA ends it.
+#      The tune always comes first and the words can only follow it: a clip that is wrong or
+#      stuck is given up after its own length + 2 s, and the tune plays on.
 #   3. The alarm source dies: "Cannot read" on the yellow strip, never "All clear".
 #   4. The speaker chip does not answer: the panel would look fine and stay mute,
 #      so that is an alert here and a problem sensor in HA.
@@ -55,7 +60,7 @@
 substitutions:
   node_name: bedroom-panel
   friendly: Bedroom Panel
-  fw_version: "1.4"
+  fw_version: "1.5"
   log_level: INFO             # bench builds: esphome -s log_level DEBUG compile
 
 packages:
@@ -214,6 +219,13 @@ rtttl:
   # level and stops at -36 dB.
   gain: 1.0
 
+# The words. 16 kHz, mono, 16 bit, as the speaker is set above: script speak skips anything else.
+# Made with Piper, voice en_US-ljspeech-high (public domain); make_clips.py beside them has the texts.
+audio_file:
+  - {id: say_furnace, file: bedroom-panel-sounds/furnace.wav}
+  - {id: say_power, file: bedroom-panel-sounds/power.wav}
+  - {id: say_family, file: bedroom-panel-sounds/family.wav}
+
 time:
   - platform: homeassistant
     id: ha_time
@@ -305,6 +317,21 @@ globals:
   - id: g_tune                # the tune last started, numbered the same way
     type: int
     initial_value: '0'
+  - id: g_say                 # the clip being spoken, numbered the same way; 0 = none
+    type: int
+    initial_value: '0'
+  - id: g_say_next            # the tune has started, so its words come next
+    type: bool
+    initial_value: 'false'
+  - id: g_say_pos             # bytes of the clip handed to the speaker
+    type: uint32_t
+    initial_value: '0'
+  - id: g_say_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_test_tune           # which alarm the test is at, 1 to 3
+    type: int
+    initial_value: '1'
   # house power (moment 7)
   - id: g_had_usb             # USB power seen since boot: a start on battery is not a power cut
     type: bool
@@ -437,7 +464,7 @@ script:
           if (id(g_fam_missed) && now - id(g_fam_ms) >= 43200000UL) id(g_fam_missed) = false;
 
           // A test never touches g_quiet, so it cannot mute a real alarm.
-          if (id(g_testing) && now - id(g_test_ms) >= 10000UL) id(g_testing) = false;
+          if (id(g_testing) && now - id(g_test_ms) >= 30000UL) id(g_testing) = false;   // it ends by itself after about 17 s
 
           const int what = id(g_ringing) ? 1 : id(g_out_ring) ? 2 : id(g_fam_ring) ? 3 : id(g_testing) ? 4 : 0;
           if (what != id(g_alarm)) { id(g_alarm) = what; id(g_dirty) = true; }
@@ -474,15 +501,55 @@ script:
           const float db = full || std::isnan(lv) ? 0.0f : (10.0f - std::clamp(lv, 1.0f, 10.0f)) * 4.0f;
           id(tones).set_gain(1.0f - db / 96.0f);        // the driver spreads 0 to 1 over 96 dB
           // A test plays all three in turn. Never three or four even beeps: those mean smoke and CO.
-          const int tune = what == 4 ? 1 + std::min<int>((now - id(g_test_ms)) / 3400UL, 2) : what;
-          if (id(tones).is_playing()) {
+          const int tune = what == 4 ? std::min(id(g_test_tune), 3) : what;
+          if (tune != id(g_tune)) id(g_say_next) = false;  // another alarm, or none: never the old words
+          if (id(g_say) > 0) {
+            if (tune != id(g_say)) { id(spk).stop(); id(g_say) = 0; }
+          } else if (id(tones).is_playing()) {
             if (tune != id(g_tune)) id(tones).stop();    // the next pass starts the right one
+          } else if (tune > 0 && id(g_say_next)) {
+            id(g_say_next) = false;
+            id(g_say) = tune;
+            id(g_say_pos) = 0;
+            id(g_say_ms) = now;
+            // The clips average 8 to 10 dB below a tune, so they get 8 dB more while there is room.
+            id(spk).set_volume(1.0f - std::max(0.0f, db - 8.0f) / 96.0f);
           } else if (tune > 0) {
             id(g_tune) = tune;
+            id(g_say_next) = true;
             id(tones).play(tune == 1   ? "nh:d=8,o=6,b=150:g,c,g,c,g,c,g,c,p,p,g,c,g,c,g,c,g,c,p,p"   // high-low
                            : tune == 2 ? "po:d=8,o=6,b=130:a,f,2d,4p,a,f,2d,4p"                       // slow, falling
                                        : "fr:d=16,o=6,b=150:c,e,g,c7,c,e,g,c7,8p,c,e,g,c7,c,e,g,c7,4p");  // fast, rising
           }
+
+  # Hands the clip to the speaker piece by piece; its buffer holds half a second.
+  - id: speak
+    then:
+      - lambda: |-
+          if (id(g_say) == 0) return;
+          const auto *clip = id(g_say) == 1 ? id(say_furnace) : id(g_say) == 2 ? id(say_power) : id(say_family);
+          const uint8_t *d = clip->data;
+          auto num = [d](int at, int bytes) { uint32_t v = 0; while (bytes-- > 0) v = v << 8 | d[at + bytes]; return v; };
+          // A plain WAV file: a 44-byte header, then the samples.
+          const bool ok = clip->length > 44 && num(22, 2) == 1 && num(24, 4) == 16000 && num(34, 2) == 16 &&
+                          num(36, 4) == 0x61746164 && num(40, 4) <= clip->length - 44;   // "data"
+          const uint32_t size = ok ? num(40, 4) : 0;
+          bool done = !ok;
+          if (ok && id(g_say_pos) < size) {
+            id(g_say_pos) += id(spk).play(d + 44 + id(g_say_pos), size - id(g_say_pos));
+            if (id(g_say_pos) >= size) id(spk).finish();   // plays out what it holds, then stops
+          } else if (ok && id(spk).is_stopped()) {
+            done = true;
+          }
+          if (!done && millis() - id(g_say_ms) >= size / 32 + 2000UL) {   // 32 bytes a millisecond
+            ESP_LOGW("speak", "clip %d stuck at %u of %u", id(g_say), (unsigned) id(g_say_pos), (unsigned) size);
+            id(spk).stop();
+            done = true;
+          }
+          if (!done) return;
+          if (!ok) ESP_LOGW("speak", "clip %d is not a 16 kHz mono 16 bit WAV", id(g_say));
+          id(g_say) = 0;
+          if (id(g_alarm) == 4 && ++id(g_test_tune) > 3) id(g_testing) = false;
 
   - id: screen
     then:
@@ -592,6 +659,9 @@ interval:
   - interval: 10ms
     then:
       - script.execute: draw
+  - interval: 20ms
+    then:
+      - script.execute: speak
   - interval: 250ms
     then:
       - script.execute: alarm_rules
@@ -647,12 +717,13 @@ button:
     name: "Node Restart"
     entity_category: config
   - platform: template
-    name: "Test Alarm Sound"  # 10 s, or until tapped
+    name: "Test Alarm Sound"  # each alarm once, about 17 s, or until tapped
     icon: mdi:bullhorn
     entity_category: config
     on_press:
       - lambda: |-
           id(g_testing) = true;
+          id(g_test_tune) = 1;
           id(g_test_ms) = millis();
 
 binary_sensor:

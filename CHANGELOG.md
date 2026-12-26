@@ -211,9 +211,27 @@ has lost HA it says so instead of showing old values. No UPS. Built without a ba
   - *Checked:* 50 broken copies of the rules each failed and the real one passed; the nine strips give the same picture as one
     full draw on 24 test screens, and two copies that skip too much were caught; it compiled (exit 0, fresh object) and a
     copy with a wrong method name failed.
-- **On battery, longer run:** 95 % at 13:20 to 77 % at 14:03 [M, n=2 readings], still falling: HA has shown no USB power since 13:14.
-- **Not tested:** the two new alarms on the panel, charging, the run time on battery, and whether the panel starts by itself
-  when power returns after the battery ran flat.
+- **Rev 1.5 (installed 16:03), the panel says which alarm it is** (Bill: "this seems the safest route - Speak the
+  alarms"):
+  - *What it says*, after each tune, over and over: "The furnace is not heating.", "The house power is out.", "Motion in the
+    family room." The clips are 1.5 s each and stored in the panel, so they need neither HA nor Wi-Fi. The microphones are
+    not used.
+  - *The tune comes first.* A clip that is damaged or stuck is given up after its own length + 2 s and the tune plays on. A
+    tap stops the words at once. The words are 8 dB louder than the tune while there is room, because speech averages
+    lower. The 2 s and the 8 dB are Claude's choices.
+  - *Test Alarm Sound* now plays each alarm once with its words, about 17 s.
+  - *Checked:* 71 broken copies of the rules each failed and the real one passed; the screens are the same as in Rev 1.4; it
+    compiled (exit 0, fresh object) and a copy with a type error failed. A speech recogniser on the PC understood the clips
+    9 of 9 times, with and without noise, and 0 of 3 scrambled ones [M, n=12].
+  - *On the panel:* Test Alarm Sound at 16:03, volume 1. Bill: "voices can be heard clearly". The panel is not in the bedroom
+    yet, so this does not show that they can be heard from bed. Loop time 31 to 33 ms [M, n=4, 16:04 to 16:08], as in Rev
+    1.4. The device log was not read.
+  - *README corrected:* the speaker's data pin is 13, as the firmware has it. The README said 14, which is the microphone.
+- **On battery, longer run:** 100 % to 47 % from 13:14 to 15:22, 2 h 8 min [M, n=1 run, HA history]. The screen was in use and the
+  panel restarted twice for updates, so a night with a dark screen may differ.
+- **Charging works:** 47 % at 15:22, when USB power came back, to 71 % at 16:08 [M, n=1 run, HA history].
+- **Not tested:** the two new alarms going off for real, a run until the battery is flat, whether the panel starts by itself
+  when power returns after that, and the Wi-Fi signal and the voices in the bedroom.
 - **Also open:** two touches in the first bench log. "Touch Count" will show any false ones.
 
 ### reTerminal E1002 Rev 1.5: it redraws when someone walks in

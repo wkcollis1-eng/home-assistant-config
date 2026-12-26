@@ -8,7 +8,7 @@ locally with no cloud service, and it only reads Home Assistant.
 
 *Drawn on a PC by the panel's own drawing code, with test values.*
 
-**Firmware: [`esphome/bedroom-panel.yaml`](../esphome/bedroom-panel.yaml)** (Rev 1.4) and
+**Firmware: [`esphome/bedroom-panel.yaml`](../esphome/bedroom-panel.yaml)** (Rev 1.5) and
 [`esphome/house-alerts-common.yaml`](../esphome/house-alerts-common.yaml), the alert list it includes. They live with the
 other ESPHome nodes because Device Builder reads that folder, and there is only one copy.
 
@@ -22,7 +22,8 @@ other ESPHome nodes because Device Builder reads that folder, and there is only 
 | Battery bank | Essential load now and over 24 hours, charge, how long the bank would last |
 | Alerts | Active alerts, and alerts that can't be read |
 
-Three alarms make noise, each with its own tune. If two are on at once, the first in this list wins:
+Three alarms make noise, each with its own tune. After the tune a voice says which one it is, and the two repeat. If two
+alarms are on at once, the first in this list wins:
 
 1. **Furnace not heating.** A tap is quiet for an hour. With no tap it stops after 10 minutes and sounds again an hour
    after it began, for as long as the furnace is not heating.
@@ -35,7 +36,8 @@ Every other alert is silent: a red or yellow strip at the bottom of each page.
 - **Volume:** a slider in Home Assistant, 1 to 10, 4 dB a step. It can't reach silent, and a real alarm goes to full
   volume after a minute without a tap.
 - **Night:** the screen is dark, and the first tap only lights it.
-- **In Home Assistant:** a Test Alarm Sound button, USB power, battery level, touch count, loop time and other
+- **Test Alarm Sound:** a button in Home Assistant that plays each alarm once with its words, about 17 seconds.
+- **Also in Home Assistant:** USB power, battery level, touch count, loop time and other
   diagnostics.
 
 ## Why it is built this way
@@ -44,7 +46,9 @@ Every other alert is silent: a red or yellow strip at the bottom of each page.
   that is already sounding keeps sounding, because no news is not good news.
 - **Alarms are imported as text, not as binary sensors.** ESPHome's `homeassistant` binary sensor ignores
   "unavailable" and keeps its last value, so a dead alarm would read as OK for ever.
-- **The tunes are made on the device.** Sounding an alarm needs neither the network nor a media file.
+- **The sound comes from the device.** The tunes are generated and the three voice clips are part of the firmware, so an
+  alarm needs neither the network nor Home Assistant's voice services. The microphones are not used.
+- **The tune always comes first.** A clip that is damaged or gets stuck is given up, and the tune plays on.
 - **Never mute it, and never set the volume to 0.** The speaker amplifier's driver sets a hardware mute that it never
   clears, so the panel would stay silent until a restart.
 - **The screen is drawn in nine strips,** one per pass of the main loop, so touch and sound get their turn in between.
@@ -59,7 +63,7 @@ Pins and addresses are from [M5Stack's page](https://docs.m5stack.com/en/core/Co
 | Internal I2C | SDA 12, SCL 11 |
 | Screen, ILI9342C | MOSI 37, SCK 36, CS 3, DC 35, reset on the AW9523B |
 | Touch, FT6336U | internal I2C, reset on the AW9523B |
-| Speaker, AW88298 | BCK 34, WCK 33, data 14, reset on the AW9523B |
+| Speaker, AW88298 | BCK 34, WCK 33, data 13, reset on the AW9523B |
 
 I2C addresses: AXP2101 power 0x34, AW88298 speaker 0x36, FT6336U touch 0x38, AW9523B expander 0x58.
 
@@ -77,19 +81,25 @@ You need ESPHome 2026.12.0 or later.
 1. **Back up the factory firmware** if you may want it back. The USB port is the ESP32-S3's own:
    `esptool --port COM5 read-flash 0 0x1000000 factory-flash.bin`. Keep that file private, because it can hold Wi-Fi
    credentials.
-2. **Copy both YAML files** into your ESPHome folder and add these to its `secrets.yaml`: `wifi_ssid`, `wifi_password`,
-   `ap_password`, `ota_password` and `api_key_bedroom_panel`.
+2. **Copy both YAML files and the `bedroom-panel-sounds` folder** into your ESPHome folder and add these to its
+   `secrets.yaml`: `wifi_ssid`, `wifi_password`, `ap_password`, `ota_password` and `api_key_bedroom_panel`.
 3. **Change what belongs to this house:** the `entity_id` of each imported sensor, the alert list, the page labels, the
    time zone and the hours when the screen is dark.
 4. **Flash it over USB the first time.** Later updates work over Wi-Fi.
 5. **Accept the device** in Home Assistant under Settings, Devices & services.
 6. **Press Test Alarm Sound** and set the volume from where you sleep.
 
+To change the words, edit and run `bedroom-panel-sounds/make_clips.py`. It uses [Piper](https://github.com/OHF-Voice/piper1-gpl)
+with the public domain voice `en_US-ljspeech-high`, on a PC and offline.
+
 ## Known limits
 
+- **The voice is clear, but has not been tried from bed yet.** The panel is not in the bedroom yet. Press Test
+  Alarm Sound once it is, and check the Wi-Fi signal there too.
 - **The house power and family room alarms** have passed in simulation but have not yet gone off for real. The furnace
   alarm was tested end to end on Rev 1.0.
-- **Battery charging has not been seen yet,** and neither has a start by itself after the battery ran flat.
+- **The battery has not been run flat yet.** It went from 100 % to 47 % in 2 h 8 min with the screen in use [M, n=1 run].
+  Whether the panel starts by itself after the battery ran flat is not tested.
 - **A power cut that starts while the panel is already unplugged is missed.** If Home Assistant or the meter is down when
   the cable is pulled, the panel sounds once for nothing.
 - **A quick tap is sometimes missed.** During an alarm the sound goes on until a tap registers.
