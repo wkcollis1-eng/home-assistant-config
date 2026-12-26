@@ -158,7 +158,9 @@ and the 00:30 audit stays quiet.
   config or the 8 live dashboards used it; live Grafana was not checked. Its history is kept.
 - **Checked:** the recorded updates were replayed through the real audit rule. At 600 it fired; at 2400 it was silent, with
   the buffer at most 0.26 full [M, same updates].
-- **Takes effect at the next HA restart:** statistics sensors do not reload.
+- **Loaded by the restart at 12-26 16:42 (Bill):** statistics sensors do not reload. The rate sensor's buffer went from 0.27
+  to 0.06 full and the utility average read 1468 W against 1467 W on the SEM [M, one reading, 16:44]. The old sensor's
+  registry row was removed.
 
 ### New ESPHome node: M5Stack CoreS3 SE, an alarm and status panel for the bedroom
 
