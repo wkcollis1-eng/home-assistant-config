@@ -213,6 +213,12 @@ and the deployed hook end to end on a sandbox tree (own question: no block;
 pre-change audit on the same tree: block; plus dashboard-not-pasted: block)
 [M, n=1 each, `C:/sandbox/oq_exempt_1207/`].
 
+*Narrowed again 2026-12-26 (Bill):* `statistics-buffer-truncating` is compared on
+rule and entity (`_BASELINE_BY_ENTITY`), because its text carries live figures and
+an unchanged finding came back as NEW. WARN to FAIL still blocks. Add a rule there
+only if its numbers come from the running house, never one that counts config.
+Proof: `test_ha_audit.py` ENV case `f_baseline_live_numbers`.
+
 **`deploy_drift()` checks every deployed hook** (corrected 2026-09-16). It
 compared only `ha_audit_gate.py` with its own tracked copy, so the other hooks
 could drift, or run with no tracked copy at all, with nothing said. The

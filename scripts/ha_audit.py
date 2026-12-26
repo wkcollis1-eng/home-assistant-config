@@ -2980,7 +2980,20 @@ def rule_volatile_citations():
 # unanswered question as NEW, and its old line as FIXED, every midnight - the
 # churn INFO is excluded for below. The count stays in the printed report;
 # only the comparison key drops it.
-_BASELINE_VOLATILE = re.compile(r" - \d+ days outstanding")
+# 2026-12-26: fetch-health's live age ("last reported 30.1 h ago") is the same
+# defect and is dropped too; its max and its status text still count.
+_BASELINE_VOLATILE = re.compile(
+    r" - \d+ days outstanding|(?<=last reported )[\d.]+ (?=h ago)"
+)
+
+# ADDED 2026-12-26 (Bill). These rules are compared on RULE AND ENTITY, the text
+# before the first ":". statistics-buffer-truncating prints the live buffer and
+# coverage, and a different sentence for WARN than for FAIL, so one unchanged
+# finding came back as NEW when its coverage moved 0.79 -> 0.94.
+# ONLY for a rule whose numbers come from the RUNNING HOUSE. A count read from
+# the config (dashboard-boolean-key's "3 key(s)") that rises IS the session
+# making it worse, so masking numbers in every rule would blind the gate.
+_BASELINE_BY_ENTITY = frozenset(["statistics-buffer-truncating"])
 
 # ADDED 2026-12-07 (Bill). A NEW open-question WARN is reported as ASKED and does
 # not count as NEW. R14 makes a session FILE every physical fact it cannot
@@ -2992,6 +3005,18 @@ _BASELINE_VOLATILE = re.compile(r" - \d+ days outstanding")
 # WARNs at every session start until answered. Exact rule id only:
 # open-questions-malformed, every other NEW WARN and any FAIL still block.
 _BASELINE_EXEMPT = "WARN|open-question|"
+
+
+def _baseline_key(line):
+    """(severity, rule, what) for one stored "SEV|rule|text" line.
+
+    Applied to BOTH sides when comparing, never when writing: the file keeps the
+    readable text, and a baseline written before a key change still compares.
+    """
+    sev, rule, text = line.split("|", 2)
+    if rule in _BASELINE_BY_ENTITY:
+        return sev, rule, text.split(":", 1)[0]
+    return sev, rule, _BASELINE_VOLATILE.sub("", text)
 
 
 def _baseline_report(path, summary):
@@ -3012,12 +3037,11 @@ def _baseline_report(path, summary):
     it would churn the baseline on unrelated changes and train you to
     re-baseline without reading it - which is how a baseline stops meaning
     anything.
+
+    SEVERITY HAS A DIRECTION (2026-12-26). The same finding going WARN -> FAIL is
+    NEW; FAIL -> WARN is an improvement, neither NEW nor FIXED.
     """
-    cur = sorted(
-        "%s|%s|%s" % (f[0], f[1], _BASELINE_VOLATILE.sub("", f[2]))
-        for f in findings
-        if f[0] != "INFO"
-    )
+    cur = sorted("%s|%s|%s" % (f[0], f[1], f[2]) for f in findings if f[0] != "INFO")
     nfail = sum(1 for f in findings if f[0] == "FAIL")
     if not os.path.exists(path):
         with io.open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -3035,11 +3059,19 @@ def _baseline_report(path, summary):
     try:
         with io.open(path, encoding="utf-8") as fh:
             prev = json.load(fh).get("findings") or []
+        pkeys = {_baseline_key(k) for k in prev}
     except (OSError, ValueError) as exc:
         print("FAIL  baseline-unreadable       %s: %s" % (path, exc))
         return 1
-    pset, cset = set(prev), set(cur)
-    new, fixed = sorted(cset - pset), sorted(pset - cset)
+    cset, here = set(cur), {_baseline_key(k)[1:] for k in cur}
+    new = [
+        k
+        for k in sorted(cset)
+        if _baseline_key(k) not in pkeys
+        and ("FAIL",) + _baseline_key(k)[1:] not in pkeys
+    ]
+    fixed = [k for k in sorted(set(prev)) if _baseline_key(k)[1:] not in here]
+    unchanged = len(cset) - len(new)
     asked = [k for k in new if k.startswith(_BASELINE_EXEMPT)]
     new = [k for k in new if not k.startswith(_BASELINE_EXEMPT)]
     for k in new:
@@ -3050,7 +3082,7 @@ def _baseline_report(path, summary):
         print("FIXED  %s" % k.replace("|", "  ", 2))
     print(
         "\n%d NEW, %d FIXED, %d UNCHANGED   (baseline %s)"
-        % (len(new), len(fixed), len(cset & pset), path)
+        % (len(new), len(fixed), unchanged, path)
     )
     if asked:
         print(

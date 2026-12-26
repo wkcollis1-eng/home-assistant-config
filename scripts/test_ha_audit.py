@@ -1481,6 +1481,164 @@ def f_baseline_asked(tree):
     return out
 
 
+def f_baseline_live_numbers(tree):
+    """[(case, ok, message)] - _baseline_report: a moved LIVE number is not NEW.
+
+    ADDED 2026-12-26 with _BASELINE_BY_ENTITY. The findings come from the real
+    rule_statistics_buffer, not typed strings, so rewording its message so the
+    entity no longer comes first fails here. Both directions: the moved number
+    must be quiet, and the lookalikes - another entity, an entity whose id
+    starts the same, a WARN that became a FAIL, a config count that rose - must
+    not. In-process, no audit run.
+    """
+    import contextlib
+    import json
+
+    audit = _audit_module(tree)
+
+    def buf(eid, ratio, cov):
+        del audit.findings[:]
+        audit.rule_statistics_buffer(
+            (
+                [
+                    {
+                        "entity_id": eid,
+                        "attributes": {
+                            "buffer_usage_ratio": ratio,
+                            "age_coverage_ratio": cov,
+                        },
+                    }
+                ],
+                None,
+            )
+        )
+        assert len(audit.findings) == 1, audit.findings
+        return audit.findings[0]
+
+    def age(h):
+        return (
+            "FAIL",
+            "fetch-health",
+            "sensor.f last reported %.1f h ago (max 26 h): the sensor has "
+            "stopped scanning" % h,
+            "",
+        )
+
+    def keys(n):
+        return (
+            "WARN",
+            "dashboard-boolean-key",
+            "lovelace.x, view y: %d key(s) named true/false" % n,
+            "",
+        )
+
+    m = "sensor.mean"
+    same = ["0 NEW, 0 FIXED, 1 UNCHANGED"]
+    rule = "statistics-buffer-truncating"
+    cases = [
+        # (name, baseline, current, exit, must contain, must not contain)
+        (
+            "FAIL, coverage 0.79 -> 0.94: not NEW, still exit 1",
+            [buf(m, 1.0, 0.79)],
+            [buf(m, 1.0, 0.94)],
+            1,
+            same,
+            ["NEW    ", "FIXED  "],
+        ),
+        (
+            "WARN, 92% -> 93%: not NEW, exit 0",
+            [buf(m, 0.92, 1.0)],
+            [buf(m, 0.93, 1.0)],
+            0,
+            same,
+            ["NEW    ", "FIXED  "],
+        ),
+        (
+            "FAIL eased to WARN: not NEW, exit 0",
+            [buf(m, 1.0, 0.79)],
+            [buf(m, 0.87, 1.0)],
+            0,
+            same,
+            ["NEW    ", "FIXED  "],
+        ),
+        (
+            "WARN worsened to FAIL: NEW, exit 1",
+            [buf(m, 0.87, 1.0)],
+            [buf(m, 1.0, 0.79)],
+            1,
+            ["NEW    FAIL  " + rule, "1 NEW, 0 FIXED, 0 UNCHANGED"],
+            ["FIXED  "],
+        ),
+        (
+            "another entity, id starts the same: NEW, exit 1",
+            [buf(m, 0.92, 1.0)],
+            [buf(m, 0.92, 1.0), buf(m + "_2", 0.92, 1.0)],
+            1,
+            ["NEW    WARN  " + rule + "  sensor.mean_2:", "1 NEW, 0 FIXED"],
+            [],
+        ),
+        (
+            "finding gone: FIXED, exit 0",
+            [buf(m, 0.92, 1.0)],
+            [],
+            0,
+            ["FIXED  WARN  " + rule, "0 NEW, 1 FIXED, 0 UNCHANGED"],
+            [],
+        ),
+        (
+            "same entity, another rule: NEW, exit 1",
+            [buf(m, 0.92, 1.0)],
+            [buf(m, 0.92, 1.0), ("WARN", "entity-missing", m + ": gone", "")],
+            1,
+            ["NEW    WARN  entity-missing", "1 NEW, 0 FIXED"],
+            [],
+        ),
+        (
+            "a CONFIG count that rose, 3 -> 5 keys: NEW, exit 1",
+            [keys(3)],
+            [keys(5)],
+            1,
+            ["NEW    WARN  dashboard-boolean-key", "1 NEW, 1 FIXED"],
+            [],
+        ),
+        (
+            "fetch age 30.1 -> 31.4 h: not NEW, still exit 1",
+            [age(30.1)],
+            [age(31.4)],
+            1,
+            same,
+            ["NEW    ", "FIXED  "],
+        ),
+    ]
+    out = []
+    d = tempfile.mkdtemp(prefix="baseline_live_")
+    try:
+        for i, (name, prev, cur, want_rc, need, forbid) in enumerate(cases):
+            path = os.path.join(d, "b%d.json" % i)
+            # Raw text, as a baseline written before this change holds it.
+            with io.open(path, "w", encoding="utf-8") as fh:
+                json.dump({"findings": ["%s|%s|%s" % f[:3] for f in prev]}, fh)
+            del audit.findings[:]
+            audit.findings.extend(cur)
+            got = io.StringIO()
+            with contextlib.redirect_stdout(got):
+                rc = audit._baseline_report(path, "SUMMARY")
+            text = got.getvalue()
+            missing = [s for s in need if s not in text]
+            present = [s for s in forbid if s in text]
+            out.append(
+                (
+                    name,
+                    rc == want_rc and not missing and not present,
+                    "exit %s (want %s), missing %s, unwanted %s: %s"
+                    % (rc, want_rc, missing, present, text.replace("\n", " / ")[:200]),
+                )
+            )
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    return out
+
+
 def f_empty_buffer_demand(tree):
     """[(case, ok, message)] - the demand: excuse for empty-buffer, every branch.
 
@@ -2068,6 +2226,7 @@ ENV_FAULTS = [
     ("automation-unavailable", f_automation_unavailable),
     ("fetch-health", f_fetch_health),
     ("open-question", f_baseline_asked),
+    ("statistics-buffer-truncating", f_baseline_live_numbers),
     ("empty-buffer", f_empty_buffer_demand),
     ("empty-buffer", f_empty_buffer_quiet),
     ("monthly-csv-unchecked", f_monthly_csv_clock),

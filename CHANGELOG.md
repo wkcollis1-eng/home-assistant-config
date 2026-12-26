@@ -128,6 +128,20 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.26] - 2026-12-26
 
+### ha_audit.py --baseline: a known finding with a new number is no longer NEW
+
+Unattended moment: a session ends while a known finding's live percentage moves. Working means the before/after check
+says "unchanged" and still stops the session for anything it made worse.
+
+- **Was:** the comparison used the full finding text. `statistics-buffer-truncating` prints live figures, so one unchanged
+  finding showed as NEW when its coverage moved from 0.79 to 0.94.
+- **Now:** that rule is compared on rule and entity (`_BASELINE_BY_ENTITY`). `fetch-health`'s "last reported N h ago" is
+  dropped from the comparison as well. The printed report and the stored file keep the full text.
+- **Not every rule, on purpose:** a count read from the config that rises is the session making it worse, so it must stay
+  NEW. Only rules whose numbers come from the running house belong in that set.
+- **Severity has a direction:** WARN to FAIL is NEW. FAIL to WARN is neither NEW nor FIXED.
+- **Checked:** new test `f_baseline_live_numbers` (9 cases); 10 broken variants and the old code each failed it.
+
 ### Electric power buffers: the rate sensor holds 2400 samples (was 600); the old mean sensor is removed
 
 Unattended moment: a heavy-load hour while the meter sends fast. Working means the utility watts still average a full 60 min
