@@ -171,6 +171,9 @@ binary_sensor.mmw_family_tv_on:
 binary_sensor.mmw_office_occupied:
   group: MMWAVE OFFICE LAMP (packages/mmwave_presence.yaml)
   note: P24 bathroom filter, 2026-09-27; the lamp-on trigger. Starts only on a target inside 82 in (70 until 2026-10-16) while radar presence is on, holds while it is on; fails open to raw presence
+binary_sensor.office_reterminal_e1002_node_status:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: display only - nothing in HA depends on it (2026-12-25)
 binary_sensor.softener_add_salt:
   group: WATER SOFTENER (packages/water_softener.yaml)
   note: the reminder; unavailable until the salt level is set (R8)
@@ -222,6 +225,9 @@ binary_sensor.water_overnight_leak_suspected:
 binary_sensor.water_softener_regen_last_night:
   group: SDR WATER — OVERNIGHT MINIMUM FLOW (packages/utility_meters.yaml)
   note: max > threshold
+button.office_reterminal_e1002_redraw_screen:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: redraws the page now showing; about 30 s
 button.top_off_charger_acknowledge:
   group: TOP-OFF CHARGER (esphome/top-off-charger.yaml; design in DIY-LiFePO4-UPS)
   note: 'clears a latched DONE or FAULT; the charger stays latched until pressed'
@@ -1208,6 +1214,15 @@ sensor.office_mmwave_lux_gain:
 sensor.office_mmwave_lux_integration_time:
   group: MMWAVE OFFICE NODE (esphome/mmwave-office-node.yaml)
   note: auto-ranged 25-800 ms; covered settles at 800
+sensor.office_reterminal_e1002_battery_level:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: the panel's own backup battery; USB powered all the time
+sensor.office_reterminal_e1002_humidity:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: SHT4x inside the case; not compared with a reference
+sensor.office_reterminal_e1002_temperature:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: SHT4x inside the case; not compared with a reference
 sensor.outdoor_temp_live:
   group: WEATHER
   note: Open-Meteo 10-min — authoritative CDD65 source

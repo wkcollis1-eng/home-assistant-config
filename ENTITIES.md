@@ -362,6 +362,16 @@ sensor.hvac_runtime_per_hdd_month
 sensor.outdoor_temp_mean_month
 ```
 
+## RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+
+```
+binary_sensor.office_reterminal_e1002_node_status  display only - nothing in HA depends on it (2026-12-25)
+button.office_reterminal_e1002_redraw_screen       redraws the page now showing; about 30 s
+sensor.office_reterminal_e1002_battery_level       the panel's own backup battery; USB powered all the time
+sensor.office_reterminal_e1002_humidity            SHT4x inside the case; not compared with a reference
+sensor.office_reterminal_e1002_temperature         SHT4x inside the case; not compared with a reference
+```
+
 ## RUNTIME/HDD STATISTICS
 
 ```

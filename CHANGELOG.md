@@ -126,7 +126,76 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.26] - 2026-12-26
+
+### reTerminal E1002 Rev 1.5: it redraws when someone walks in
+
+Bill, 2026-12-26: redraw the page when he walks into the office, so the numbers are fresh when they are read.
+
+Unattended moment: the office radar or HA dies. The half-hour redraws must carry on, and NO DATA must not come early.
+
+- **Added:** when `binary_sensor.mmw_office_occupied` goes from off to on and the page is over 10 min old, the panel
+  redraws. A restart, or the radar coming back from "unavailable", is not an arrival and draws nothing.
+- **Changed:** a half-hour redraw is skipped if a page was drawn in the last 5 min, so walking in at 8:28 does not flash
+  the screen again at 8:30. The next one is then at 9:00.
+- **If the radar dies:** the panel behaves as in Rev 1.4. It does not say that the radar is dead.
+- **Checked:** the redraw rules were run off-device, verbatim from the yaml, against 10 made-up cases and the recorded
+  occupancy. Rev 1.4 and seven copies with one rule broken each all failed; Rev 1.5 had no faults. It compiled on ESPHome
+  2026.12.2 (exit 0, fresh object), and a copy with a type error failed.
+- **Installed:** Rev 1.5 (Bill, 2026-12-26). The device reports 1.5 in HA's device registry.
+- **Open:** not yet seen: a redraw when someone walks in.
+
+### reTerminal E1002 Rev 1.4: the time moves from the header to the footer
+
+Bill, 2026-12-26: the panel showed the wrong time. It was the time of the last redraw, as designed, but at the top of
+the page it read as a slow clock.
+
+Unattended moment: HA goes down overnight. The page left on the screen must still show the date and time it was drawn.
+
+- **Changed:** the header shows the date only ("as of Sat Dec 26"). The footer shows "Updated 8:30 AM" before the page
+  number. If a long alarm line needs the room, the word "Updated" goes and the time stays; alarm text is never cut.
+- **Not changed:** the 30-minute redraws, and the NO DATA page, which keeps its own date and time.
+- **No live clock is possible:** the panel has no partial refresh [S, Seeed wiki, reTerminal E Series Overview,
+  comparison table], and ESPHome's driver sends the full-refresh command every time.
+- **"component:447" after a restart is not an error code:** it is the source line of ESPHome's "took a long time for an
+  operation" warning (component.cpp, 2026.12.2). Drawing a page pauses the node 141-147 ms [M,
+  `sensor.office_reterminal_e1002_node_loop_time`, n=7 draws, 2026-12-26 06:00-08:30]; ESPHome warns above 50 ms.
+- **Checked:** compiled on ESPHome 2026.12.2 (exit 0, fresh object); a copy with a type error failed. In an off-device
+  layout check, the time cleared every alarm label at every count and time tried.
+- **Installed:** Rev 1.4 (Bill, 2026-12-26). The device reports 1.4, built 09:10, in HA's device registry.
+- **Open:** the new header and footer have not yet been confirmed by eye on the panel.
+
 ## [2026.12.25] - 2026-12-25
+
+### New ESPHome node: reTerminal E1002, a colour e-paper status panel for the office
+
+Bill, 2026-12-25: set up the Seeed reTerminal E1002. He chose ESPHome, USB power all the time, the office, and four
+pages: weather and indoor climate, energy and HVAC, battery bank and UPS, house alerts.
+
+Unattended moment: HA goes down overnight. E-paper keeps its last image with no power, so old numbers would look
+current. Working means the panel redraws once as NO DATA after 10 minutes, and draws no data page until HA is back.
+
+- **What it is:** `esphome/reterminal-e1002.yaml`, 14 entities in HA. It only reads HA; no automation uses it.
+- **Alarms are read as text, not as binary sensors:** ESPHome's homeassistant binary_sensor ignores "unavailable" and
+  keeps the last value, so a dead alarm would have read OK. Anything but on/off is listed as unreadable.
+- **A full redraw takes 28-30 s** [M, n=2, device log, 2026-12-25], not the 15-20 s on Seeed's wiki. So: every 30 min
+  from 06:00 to 22:30, on a button, and when an alarm changes (at most every 5 min).
+- **My error, Rev 1.0:** a timer underflow could draw NO DATA at once instead of after 10 min. It did so 2 s after a
+  restart in Bill's log. Fixed in Rev 1.1. Simulation: 1.0 failed 3 of 6 cases, 1.1 none.
+- **My error, Rev 1.1:** the link test accepted any client that subscribes to states, and an open ESPHome log window
+  does. With HA down it would have kept old numbers on the screen as current. Found in the source, not seen to happen.
+  Rev 1.2 accepts only a client named "Home Assistant". Simulation: 1.1 failed 4 of 12 cases, 1.2 none.
+- **Rev 1.3, readability on the real screen** (Bill's video of all four pages on Rev 1.2): black text on the dark
+  green footer is now white, and the yellow sun on white is now a black outline over a yellow disc.
+- **Checked:** Rev 1.2 and Rev 1.3 each compiled on ESPHome 2026.12.2 (exit 0, fresh object); a copy of each with a
+  type error failed.
+- **Installed:** Rev 1.3 (Bill, 2026-12-25).
+- **Address:** 10.0.0.14, reserved in the router (Bill, 2026-12-25), and set as `wifi: use_address`. That changes
+  nothing on the panel, so it stays Rev 1.3 and needs no reinstall.
+- **Buttons:** right goes forward, left goes back (Bill, 2026-12-25, on the device).
+- **In the repo:** a README and a layout preview with made-up values are in `ReTerminal E1002/`. The firmware is
+  not copied there: the copy in `Temp_Humidity Sensor/` no longer matches its live file.
+- **Open:** not yet seen: the automatic NO DATA from a data page.
 
 ### Furnace called for heat for about 4 h and did not light (record only, no config change)
 

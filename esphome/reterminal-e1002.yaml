@@ -1,0 +1,681 @@
+# =============================================================================
+# reTERMINAL E1002  —  Seeed 7.3" six-colour e-paper panel, OFFICE
+# -----------------------------------------------------------------------------
+# Rev 1.5 (2026-12-26). USB powered all the time (Bill), so no deep sleep.
+# Four pages: weather + indoor / energy + HVAC / battery bank + UPS / alerts.
+# It only READS Home Assistant; nothing in HA depends on it.
+#
+# Buttons: left white = previous page, right white = next page, green = page 1.
+# The LED is lit while the panel redraws: 28-30 s [M, n=2, 2026-12-25].
+#
+# THE UNATTENDED MOMENTS THIS FILE IS BUILT FOR
+#   1. HA, Wi-Fi or the mains is down overnight. E-paper keeps its last image
+#      with no power at all, so yesterday's numbers would look current. Every
+#      data page carries its draw date (header) and time (footer); after 10 min
+#      without HA the panel redraws ONCE as "NO DATA". A data page is never drawn
+#      while the link is down.
+#   2. Wi-Fi stays down: the node reboots every 15 min (house convention).
+#      g_down_drawn is restored from flash, so those reboots do not redraw.
+#   3. An alarm source dies. The homeassistant BINARY sensor platform ignores
+#      "unavailable" and keeps the last value (homeassistant_binary_sensor.cpp,
+#      2026.12.2), so a dead alarm would read OK for ever. Alarms are therefore
+#      read as TEXT, and anything but on/off is listed as unreadable.
+#   4. A restart with HA down: the PCF8563 clock chip supplies the time.
+#   5. The room radar dies. Its state only ADDS a redraw when someone walks in;
+#      the half-hour redraws never wait for it.
+#
+# Hardware: ESP32-S3 rev 0.2, 8 MB PSRAM, 32 MB flash (esptool, 2026-12-25).
+# Panel pins come from the ESPHome model (epaper_spi/models/spectra_e6.py):
+# CS 10, DC 11, RST 12, BUSY 13. The rest are from Seeed's ESPHome wiki pages.
+# Factory flash backup: Documents/reTerminal-E1002 on the home PC (2026-12-25).
+# =============================================================================
+
+substitutions:
+  node_name: reterminal-e1002
+  friendly: reTerminal E1002
+  fw_version: "1.5"
+  room_label: "Office"
+  log_level: INFO             # bench builds: esphome -s log_level DEBUG compile
+
+esphome:
+  name: ${node_name}
+  friendly_name: ${friendly}
+  min_version: 2026.12.0      # compiled on 2026.12.2 and on nothing older
+  project:
+    name: "wkcollis1.reterminal-e1002"
+    version: ${fw_version}
+  on_boot:
+    priority: -100
+    then:
+      - pcf8563.read_time:    # moment 4
+      - output.turn_on: battery_sense
+
+esp32:
+  board: esp32-s3-devkitc-1
+  # The chip has 32 MB. ESPHome allows OTA at 32MB only with ESP-IDF's
+  # "experimental features" on (esp32/__init__.py, 2026.12.2); 16MB is ample.
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: ${log_level}
+  hardware_uart: UART0        # the USB port is a CH340 on UART0
+
+debug:
+  update_interval: 60s
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 15min
+  # The DHCP reservation for 1c:29:04:2f:96:38 (Bill, 2026-12-25). Only the tooling
+  # uses it, to reach the node without mDNS; the node itself still runs DHCP.
+  use_address: 10.0.0.14
+  ap:
+    ssid: "${friendly} Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+api:
+  reboot_timeout: 0s          # HA being down must not reboot the node
+  encryption:
+    key: !secret api_key_reterminal_e1002
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+i2c:
+  sda: GPIO19
+  scl: GPIO20
+
+spi:
+  clk_pin: GPIO7
+  mosi_pin: GPIO9
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: America/New_York
+    on_time_sync:
+      then:
+        - pcf8563.write_time:
+  - platform: pcf8563
+    id: rtc_time
+    timezone: America/New_York
+    update_interval: never
+    on_time:
+      # Every 30 min from 06:00 to 22:30; quiet overnight, except for an alarm or someone walking in.
+      # Skipped while HA is down: the interval below draws NO DATA once instead.
+      - seconds: 0
+        minutes: 0,30
+        hours: 6-22
+        then:
+          - if:
+              condition:             # not if a page was drawn in the last 5 min (someone just walked in)
+                lambda: 'return id(ha_link).state && (!id(g_data_drawn) || millis() - id(g_last_draw_ms) > 300000);'
+              then:
+                - script.execute: redraw
+
+globals:
+  - id: g_page
+    type: int
+    initial_value: '0'
+  - id: g_up_ms               # millis() when the HA link came up; 0 = down
+    type: uint32_t
+    initial_value: '0'
+  - id: g_down_ms             # millis() when the HA link went down; 0 = up
+    type: uint32_t
+    initial_value: '0'
+  - id: g_down_epoch          # wall-clock time of the same moment
+    type: time_t
+    initial_value: '0'
+  - id: g_ever_up
+    type: bool
+    initial_value: 'false'
+  - id: g_data_drawn          # a data page is on the glass, drawn this boot
+    type: bool
+    initial_value: 'false'
+  - id: g_down_drawn          # moment 2: NO DATA is on the glass
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: g_last_draw_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_room_empty          # the last occupancy state was "off"
+    type: bool
+    initial_value: 'false'
+  - id: g_alerts              # one per line: "!" active, "?" unreadable
+    type: std::string
+  - id: g_alerts_prev
+    type: std::string
+  - id: g_alerts_drawn
+    type: std::string
+
+output:
+  - platform: gpio
+    id: status_led
+    pin:
+      number: GPIO6
+      inverted: true
+  - platform: gpio
+    id: battery_sense         # connects the battery divider to GPIO1
+    pin: GPIO21
+
+script:
+  # Every redraw goes through here. The driver refuses an update while one is
+  # running, so this waits; mode restart makes the last press win.
+  - id: redraw
+    mode: restart
+    then:
+      - output.turn_on: status_led
+      - delay: 1s
+      - wait_until:
+          condition:
+            not:
+              epaper_spi.is_updating: panel
+          timeout: 120s
+      - component.update: panel
+      - delay: 2s
+      - wait_until:
+          condition:
+            not:
+              epaper_spi.is_updating: panel
+          timeout: 120s
+      - output.turn_off: status_led
+
+  - id: eval_alerts
+    then:
+      - lambda: |-
+          struct Alarm { text_sensor::TextSensor *src; const char *label; };
+          const Alarm alarms[] = {
+            {id(al_ups_on_batt),   "UPS is running on battery"},
+            {id(al_ups_lvd),       "UPS battery nearly empty"},
+            {id(al_ups_volt),      "UPS battery voltage low"},
+            {id(al_bank_crit),     "Battery bank voltage critical"},
+            {id(al_bank_warn),     "Battery bank voltage low"},
+            {id(al_water_night),   "Overnight water leak suspected"},
+            {id(al_elec_stale),    "Electric meter not reporting"},
+            {id(al_gas_stale),     "Gas meter not reporting"},
+            {id(al_water_stale),   "Water meter not reporting"},
+            {id(al_co2_fault),     "Bedroom CO2 sensor fault"},
+            {id(al_bsmt_fault),    "Basement sensor fault"},
+            {id(al_influx),        "InfluxDB writes stopped"},
+            {id(al_audit_fail),    "Nightly HA audit failing"},
+            {id(al_audit_stale),   "Nightly HA audit has not run"},
+          };
+          std::string active, unread;
+          for (const auto &a : alarms) {
+            if (a.src->state == "on") active += std::string("!") + a.label + "\n";
+            else if (a.src->state != "off") unread += std::string("?") + a.label + "\n";
+          }
+          const float leak = id(ha_leak_now).state;
+          if (std::isnan(leak)) unread += "?Water meter leak flag\n";
+          else if (leak >= 2) active += "!Water meter reports a leak now\n";
+          const float stale = id(ha_stale_count).state;
+          if (std::isnan(stale)) unread += "?Stale system count\n";
+          else if (stale > 0) active += "!" + std::to_string((int) stale) + " monitored system(s) stale\n";
+          id(g_alerts) = active + unread;
+
+interval:
+  - interval: 30s
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (id(ha_link).state) {
+            id(g_down_ms) = 0;
+            id(g_ever_up) = true;
+            if (id(g_up_ms) == 0) { id(g_up_ms) = now | 1; return; }  // let the states arrive
+            id(eval_alerts).execute();
+            const bool settled = id(g_alerts) == id(g_alerts_prev);
+            id(g_alerts_prev) = id(g_alerts);
+            if (!id(g_data_drawn)) {
+              id(redraw).execute();
+            } else if (settled && id(g_alerts) != id(g_alerts_drawn) &&
+                       now - id(g_last_draw_ms) > 300000) {
+              id(redraw).execute();      // at most every 5 min, so a flapping alarm cannot strobe it
+            }
+          } else {
+            id(g_up_ms) = 0;
+            if (id(g_down_ms) == 0) {
+              id(g_down_ms) = now | 1;
+              auto t = id(rtc_time).now();
+              id(g_down_epoch) = t.is_valid() ? t.timestamp : 0;
+              // Rev 1.0 fell through here. "now | 1" is one AHEAD of an even now, so the test below
+              // underflowed and drew NO DATA at once, not after 10 min (seen 2 s after boot, 2026-12-25).
+              return;
+            }
+            if (!id(g_down_drawn) && now - id(g_down_ms) > 600000) id(redraw).execute();   // moment 1
+          }
+
+button:
+  - platform: restart
+    name: "Node Restart"
+    entity_category: config
+  - platform: template
+    name: "Redraw Screen"
+    icon: mdi:refresh
+    on_press:
+      - script.execute: redraw
+
+binary_sensor:
+  # The ONE test of "Home Assistant is connected"; everything else reads this.
+  # Rev 1.1 asked only for a client that subscribes to states. An open ESPHome log
+  # window does that too, so with HA down it kept old numbers on the glass as
+  # current (found 2026-12-25 by reading api_server.cpp and aioesphomeapi, 2026.12.2).
+  # HA names itself "Home Assistant <version>" (esphome/const.py, 2026.12.3). If that
+  # ever changes, the panel shows NO DATA: wrong, but visibly wrong.
+  - platform: template
+    id: ha_link
+    internal: true
+    lambda: |-
+      if (!api::global_api_server->is_connected_with_state_subscription()) return false;
+      for (const auto &c : api::global_api_server->active_clients()) {
+        if (strncmp(c->get_name(), "Home Assistant", 14) == 0) return true;
+      }
+      return false;
+  - platform: status
+    name: "Node Status"
+  - platform: gpio
+    id: btn_green
+    pin: {number: GPIO3, inverted: true, mode: {input: true, pullup: true}, ignore_strapping_warning: true}
+    filters: [{delayed_on: 30ms}]
+    on_press:
+      - logger.log: {format: "Green button", level: INFO}
+      - lambda: 'id(g_page) = 0;'
+      - script.execute: redraw
+  - platform: gpio
+    id: btn_right
+    pin: {number: GPIO4, inverted: true, mode: {input: true, pullup: true}}
+    filters: [{delayed_on: 30ms}]
+    on_press:
+      - logger.log: {format: "Right button", level: INFO}
+      - lambda: 'id(g_page) = (id(g_page) + 1) % 4;'
+      - script.execute: redraw
+  - platform: gpio
+    id: btn_left
+    pin: {number: GPIO5, inverted: true, mode: {input: true, pullup: true}}
+    filters: [{delayed_on: 30ms}]
+    on_press:
+      - logger.log: {format: "Left button", level: INFO}
+      - lambda: 'id(g_page) = (id(g_page) + 3) % 4;'
+      - script.execute: redraw
+
+sensor:
+  - platform: sht4x
+    temperature:
+      id: room_temp
+      name: "Temperature"
+      filters:
+        - lambda: 'return x * 1.8f + 32.0f;'
+      unit_of_measurement: "°F"
+    humidity:
+      id: room_rh
+      name: "Humidity"
+    update_interval: 60s
+  - platform: adc
+    pin: GPIO1
+    id: batt_v
+    name: "Battery Voltage"
+    attenuation: 12db
+    update_interval: 60s
+    entity_category: diagnostic
+    filters:
+      - multiply: 2.0
+  - platform: copy
+    source_id: batt_v
+    id: batt_pct
+    name: "Battery Level"      # Seeed's curve; reads high while USB is charging it
+    unit_of_measurement: "%"
+    device_class: battery
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    filters:
+      - calibrate_linear:
+          method: exact
+          datapoints:
+            - 3.27 -> 0.0
+            - 3.30 -> 5.0
+            - 3.41 -> 10.0
+            - 3.49 -> 20.0
+            - 3.58 -> 30.0
+            - 3.68 -> 40.0
+            - 3.75 -> 50.0
+            - 3.80 -> 60.0
+            - 3.85 -> 70.0
+            - 3.91 -> 80.0
+            - 3.96 -> 90.0
+            - 4.15 -> 100.0
+      - clamp: {min_value: 0, max_value: 100}
+  - platform: wifi_signal
+    name: "Node WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: "Node Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: debug
+    free: {name: "Node Free Heap", entity_category: diagnostic}
+    loop_time: {name: "Node Loop Time", entity_category: diagnostic}
+  # --- read from HA; "unavailable" arrives as NaN and is drawn as "--" ---
+  - {platform: homeassistant, id: out_temp, entity_id: sensor.outdoor_temp_live}
+  - {platform: homeassistant, id: out_feels, entity_id: sensor.pirate_weather_feels_like}
+  - {platform: homeassistant, id: out_rh, entity_id: sensor.pirate_weather_humidity}
+  - {platform: homeassistant, id: out_wind, entity_id: sensor.pirate_weather_wind_speed}
+  - {platform: homeassistant, id: d0_hi, entity_id: sensor.pirate_weather_today_high}
+  - {platform: homeassistant, id: d0_lo, entity_id: sensor.pirate_weather_today_low}
+  - {platform: homeassistant, id: d0_pp, entity_id: sensor.pirate_weather_today_precip_probability}
+  - {platform: homeassistant, id: d1_hi, entity_id: sensor.pirate_weather_tomorrow_high}
+  - {platform: homeassistant, id: d1_lo, entity_id: sensor.pirate_weather_tomorrow_low}
+  - {platform: homeassistant, id: d1_pp, entity_id: sensor.pirate_weather_tomorrow_precip_probability}
+  - {platform: homeassistant, id: f1_t, entity_id: sensor.main_floor_current_temperature}
+  - {platform: homeassistant, id: f1_h, entity_id: sensor.main_floor_current_humidity}
+  - {platform: homeassistant, id: f2_t, entity_id: sensor.upstairs_current_temperature}
+  - {platform: homeassistant, id: f2_h, entity_id: sensor.upstairs_current_humidity}
+  - {platform: homeassistant, id: b_t, entity_id: sensor.basement_th_node_basement_temperature}
+  - {platform: homeassistant, id: b_h, entity_id: sensor.basement_th_node_basement_humidity}
+  - {platform: homeassistant, id: co2, entity_id: sensor.bedroom_co2_node_co2}
+  - {platform: homeassistant, id: e_day, entity_id: sensor.utility_electric_daily}
+  - {platform: homeassistant, id: e_avg, entity_id: sensor.utility_electric_power_avg}
+  - {platform: homeassistant, id: g_day, entity_id: sensor.gas_daily}
+  - {platform: homeassistant, id: w_day, entity_id: sensor.water_daily}
+  - {platform: homeassistant, id: hvac_cost, entity_id: sensor.hvac_daily_total_cost_estimate}
+  # The pair sensor.efficiency_deviation_index compares (hvac_performance.yaml).
+  - {platform: homeassistant, id: f_run, entity_id: sensor.hvac_furnace_runtime_today}
+  - {platform: homeassistant, id: f_exp, entity_id: sensor.expected_runtime_today}
+  - {platform: homeassistant, id: hdd, entity_id: sensor.hvac_hdd65_today}
+  - {platform: homeassistant, id: hdd_n, entity_id: sensor.expected_hdd_today}
+  - {platform: homeassistant, id: bank_soc, entity_id: sensor.battery_bank_monitor_state_of_charge}
+  - {platform: homeassistant, id: bank_v, entity_id: sensor.battery_bank_monitor_battery_voltage}
+  - {platform: homeassistant, id: bank_w, entity_id: sensor.battery_bank_monitor_battery_power}
+  - {platform: homeassistant, id: bank_t, entity_id: sensor.battery_bank_monitor_battery_pack_temperature}
+  - {platform: homeassistant, id: bank_h, entity_id: sensor.battery_bank_monitor_runtime_remaining}
+  - {platform: homeassistant, id: ups_v, entity_id: sensor.ups_monitor_battery_voltage}
+  - {platform: homeassistant, id: ups_t, entity_id: sensor.ups_monitor_battery_temperature}
+  - {platform: homeassistant, id: ups_h, entity_id: sensor.ups_monitor_runtime_remaining}
+  - {platform: homeassistant, id: ups_last, entity_id: sensor.ups_monitor_last_outage_duration}
+  - {platform: homeassistant, id: ha_leak_now, entity_id: sensor.water_meter_leak_now}
+  - {platform: homeassistant, id: ha_stale_count, entity_id: sensor.watchdog_stale_sensor_count}
+  - {platform: homeassistant, id: audit_fail, entity_id: input_number.ha_audit_fail_count}
+  - {platform: homeassistant, id: audit_warn, entity_id: input_number.ha_audit_warn_count}
+
+text_sensor:
+  - platform: version
+    name: "Node ESPHome Version"
+    entity_category: diagnostic
+  - platform: debug
+    reset_reason: {name: "Node Reset Reason", entity_category: diagnostic}
+  - platform: wifi_info
+    ip_address: {name: "Node IP Address", entity_category: diagnostic}
+  - {platform: homeassistant, id: out_cond, entity_id: sensor.pirate_weather_condition}
+  - {platform: homeassistant, id: out_wdir, entity_id: sensor.pirate_weather_wind_direction}
+  - {platform: homeassistant, id: d0_cond, entity_id: sensor.pirate_weather_today_condition}
+  - {platform: homeassistant, id: d1_cond, entity_id: sensor.pirate_weather_tomorrow_condition}
+  - {platform: homeassistant, id: bank_state, entity_id: sensor.battery_bank_monitor_bank_state}
+  - {platform: homeassistant, id: ups_phase, entity_id: sensor.ups_monitor_discharge_phase}
+  - {platform: homeassistant, id: audit_last, entity_id: input_datetime.ha_audit_last_run}
+  # --- someone walks in: redraw if the page is over 10 min old (Bill, 2026-12-26). Only off -> on
+  # counts, so a restart or a radar dropout ("unavailable") draws nothing (moment 5) ---
+  - platform: homeassistant
+    id: room_occupied
+    entity_id: binary_sensor.mmw_office_occupied
+    on_value:
+      - lambda: |-
+          const bool arrived = x == "on" && id(g_room_empty);
+          id(g_room_empty) = x == "off";
+          if (arrived && id(ha_link).state && id(g_data_drawn) && millis() - id(g_last_draw_ms) > 600000) {
+            ESP_LOGI("panel", "Someone came in, redrawing");
+            id(redraw).execute();
+          }
+  # --- alarms, as TEXT on purpose (moment 3) ---
+  - {platform: homeassistant, id: al_ups_on_batt, entity_id: binary_sensor.ups_monitor_on_battery}
+  - {platform: homeassistant, id: al_ups_lvd, entity_id: binary_sensor.ups_monitor_lvd_imminent}
+  - {platform: homeassistant, id: al_ups_volt, entity_id: binary_sensor.ups_monitor_voltage_warning}
+  - {platform: homeassistant, id: al_bank_crit, entity_id: binary_sensor.battery_bank_monitor_voltage_critical}
+  - {platform: homeassistant, id: al_bank_warn, entity_id: binary_sensor.battery_bank_monitor_voltage_warning}
+  - {platform: homeassistant, id: al_water_night, entity_id: binary_sensor.water_overnight_leak_suspected}
+  - {platform: homeassistant, id: al_elec_stale, entity_id: binary_sensor.electric_meter_stale}
+  - {platform: homeassistant, id: al_gas_stale, entity_id: binary_sensor.gas_meter_stale}
+  - {platform: homeassistant, id: al_water_stale, entity_id: binary_sensor.water_meter_stale}
+  - {platform: homeassistant, id: al_co2_fault, entity_id: binary_sensor.bedroom_co2_node_co2_sensor_fault}
+  - {platform: homeassistant, id: al_bsmt_fault, entity_id: binary_sensor.basement_th_node_basement_sensor_fault}
+  - {platform: homeassistant, id: al_influx, entity_id: binary_sensor.watchdog_influxdb_writes_stale}
+  - {platform: homeassistant, id: al_audit_fail, entity_id: binary_sensor.ha_audit_failing}
+  - {platform: homeassistant, id: al_audit_stale, entity_id: binary_sensor.ha_audit_stale}
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_body
+    size: 26
+    glyphs: &txt " !\"$%&'()+,-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz°³"
+  - file: "gfonts://Roboto@700"
+    id: f_head
+    size: 32
+    glyphs: *txt
+  - file: "gfonts://Roboto@700"
+    id: f_num
+    size: 44
+    glyphs: *txt
+  - file: "gfonts://Roboto@700"
+    id: f_big
+    size: 100
+    glyphs: "-.0123456789%°"
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: f_icon_big
+    size: 130
+    glyphs: &wx
+      - "\U000F0599"  # sunny
+      - "\U000F0594"  # clear night
+      - "\U000F0595"  # partly cloudy
+      - "\U000F0590"  # cloudy
+      - "\U000F0591"  # fog
+      - "\U000F0592"  # hail
+      - "\U000F0593"  # lightning
+      - "\U000F067E"  # lightning-rainy
+      - "\U000F0596"  # pouring
+      - "\U000F0597"  # rainy
+      - "\U000F0598"  # snowy
+      - "\U000F067F"  # snowy-rainy
+      - "\U000F059D"  # windy
+      - "\U000F0625"  # help circle: unknown condition
+  - file: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+    id: f_icon
+    size: 60
+    glyphs: *wx
+
+display:
+  - platform: epaper_spi
+    id: panel
+    model: Seeed-reTerminal-E1002
+    update_interval: never      # only script redraw updates it
+    lambda: |-
+      const Color K(0, 0, 0), W(255, 255, 255), R(255, 0, 0), G(0, 255, 0), B(0, 0, 255), Y(255, 255, 0);
+      auto num = [](float v, int dec, const char *unit) -> std::string {
+        if (std::isnan(v)) return "--";
+        if (std::fabs(v) < 0.5f * std::pow(10.0f, -dec)) v = 0.0f;  // an idle bank reads "0 W", not "-0 W"
+        char b[32];
+        snprintf(b, sizeof(b), "%.*f%s", dec, v, unit);
+        return b;
+      };
+      auto txt = [](const std::string &s) -> std::string {
+        return (s.empty() || s == "unknown" || s == "unavailable") ? std::string("--") : s;
+      };
+      auto clock = [](ESPTime t, const char *f = "%a %b %d, %I:%M %p") -> std::string {
+        if (!t.is_valid()) return "--";
+        char b[32];
+        t.strftime(b, sizeof(b), f);
+        return b;
+      };
+      auto now = id(rtc_time).now();
+      id(g_last_draw_ms) = millis();
+      it.fill(W);
+
+      // ---- moment 1: no link, so no numbers from HA, whatever page was asked for
+      if (!id(ha_link).state) {
+        id(g_down_drawn) = true;
+        id(g_data_drawn) = false;
+        ESP_LOGI("panel", "Drawing NO DATA");
+        it.filled_rectangle(0, 0, 800, 90, R);
+        it.print(400, 45, id(f_num), W, TextAlign::CENTER, "NO DATA FROM HOME ASSISTANT");
+        std::string since = id(g_down_epoch) == 0 ? std::string("--") : clock(ESPTime::from_epoch_local(id(g_down_epoch)));
+        it.printf(400, 150, id(f_head), K, TextAlign::CENTER, "%s %s",
+                  id(g_ever_up) ? "Lost" : "None since restart", since.c_str());
+        it.print(400, 200, id(f_body), K, TextAlign::CENTER, "Old readings are hidden because they may be wrong.");
+        it.printf(400, 290, id(f_body), K, TextAlign::CENTER, "${room_label}, when this was drawn:");
+        it.printf(400, 360, id(f_big), K, TextAlign::CENTER, "%s", num(id(room_temp).state, 0, "°").c_str());
+        it.printf(400, 450, id(f_body), K, TextAlign::CENTER, "Drawn %s", clock(now).c_str());
+        return;
+      }
+
+      id(g_down_drawn) = false;
+      id(g_data_drawn) = true;
+      id(eval_alerts).execute();
+      id(g_alerts_drawn) = id(g_alerts);
+
+      // ---- header
+      const int page = id(g_page);
+      ESP_LOGI("panel", "Drawing page %d", page + 1);
+      const char *titles[] = {"Weather and indoor", "Energy and heating", "Battery bank and UPS", "House alerts"};
+      it.filled_rectangle(0, 0, 800, 50, K);
+      it.print(16, 25, id(f_head), W, TextAlign::CENTER_LEFT, titles[page]);
+      // the date only: a time up here was read as a clock running slow (Bill, 2026-12-26)
+      it.printf(784, 25, id(f_body), W, TextAlign::CENTER_RIGHT, "as of %s", clock(now, "%a %b %d").c_str());
+
+      // ---- footer: the alert strip is on every page
+      int active = 0, unread = 0;
+      std::string first;
+      const std::string &al = id(g_alerts);
+      for (size_t p = 0; p < al.size();) {
+        size_t e = al.find('\n', p);
+        if (al[p] == '!') active++; else unread++;
+        if (first.empty()) first = al.substr(p + 1, e - p - 1);
+        p = e + 1;
+      }
+      std::string strip = "All clear";
+      Color bar = G, ink = W;  // white: this panel's green is dark; black on it could not be read (Rev 1.2 on the glass)
+      if (active > 0) {
+        bar = R;
+        strip = std::to_string(active) + (active == 1 ? " alert: " : " alerts: ") + first;
+      } else if (unread > 0) {
+        bar = Y; ink = K;
+        strip = "Cannot read " + std::to_string(unread) + ": " + first;
+      }
+      it.filled_rectangle(0, 434, 800, 46, bar);
+      it.print(16, 457, id(f_body), ink, TextAlign::CENTER_LEFT, strip.c_str());
+      it.printf(784, 457, id(f_body), ink, TextAlign::CENTER_RIGHT, "%d/4", page + 1);
+      // When this page was drawn. "Updated 10:30 PM" starts at x=502; the longest alarm line ends at 572, so then
+      // the word goes and the time (from x=607) stays. The alarm text is never cut.
+      std::string drawn = clock(now, "%I:%M %p");
+      if (drawn[0] == '0') drawn.erase(0, 1);
+      int tx, ty, tw, th;
+      it.get_text_bounds(16, 457, strip.c_str(), id(f_body), TextAlign::CENTER_LEFT, &tx, &ty, &tw, &th);
+      if (tx + tw < 480) drawn = "Updated " + drawn;
+      it.print(720, 457, id(f_body), ink, TextAlign::CENTER_RIGHT, drawn.c_str());
+
+      auto row = [&](int x, int w, int y, const char *label, const std::string &val, Color c) {
+        it.print(x, y, id(f_body), K, TextAlign::CENTER_LEFT, label);
+        it.print(x + w, y, id(f_head), c, TextAlign::CENTER_RIGHT, val.c_str());
+      };
+
+      if (page == 0) {
+        auto icon = [&](int x, int y, font::Font *f, const std::string &c) {
+          const char *g = "\U000F0625"; Color col = K;
+          // the sun: black outline over a yellow disc, because yellow on white is too faint here.
+          // The ring spans 3/24 to 5/24 of the icon size, so a disc of 4/24 ends under it.
+          if (c == "sunny") { g = "\U000F0599"; it.filled_circle(x, y, f->get_height() / 6, Y); }
+          else if (c == "clear-night") g = "\U000F0594";
+          else if (c == "partlycloudy") g = "\U000F0595";
+          else if (c == "cloudy") g = "\U000F0590";
+          else if (c == "fog") g = "\U000F0591";
+          else if (c == "hail") { g = "\U000F0592"; col = B; }
+          else if (c == "lightning") { g = "\U000F0593"; col = R; }
+          else if (c == "lightning-rainy") { g = "\U000F067E"; col = R; }
+          else if (c == "pouring") { g = "\U000F0596"; col = B; }
+          else if (c == "rainy") { g = "\U000F0597"; col = B; }
+          else if (c == "snowy") { g = "\U000F0598"; col = B; }
+          else if (c == "snowy-rainy") { g = "\U000F067F"; col = B; }
+          else if (c == "windy" || c == "windy-variant") g = "\U000F059D";
+          it.print(x, y, f, col, TextAlign::CENTER, g);
+        };
+        icon(85, 130, id(f_icon_big), id(out_cond).state);
+        it.printf(275, 130, id(f_big), K, TextAlign::CENTER, "%s", num(id(out_temp).state, 0, "°").c_str());
+        it.printf(200, 215, id(f_body), K, TextAlign::CENTER, "Feels %s   Humidity %s",
+                  num(id(out_feels).state, 0, "°").c_str(), num(id(out_rh).state, 0, "%").c_str());
+        it.printf(200, 248, id(f_body), K, TextAlign::CENTER, "Wind %s %s",
+                  num(id(out_wind).state, 0, " mph").c_str(), txt(id(out_wdir).state).c_str());
+        auto day = [&](int x, const char *name, const std::string &c, float hi, float lo, float pp) {
+          it.print(x, 295, id(f_head), K, TextAlign::CENTER, name);
+          icon(x - 50, 350, id(f_icon), c);
+          it.printf(x + 38, 336, id(f_head), R, TextAlign::CENTER, "%s", num(hi, 0, "°").c_str());
+          it.printf(x + 38, 370, id(f_head), B, TextAlign::CENTER, "%s", num(lo, 0, "°").c_str());
+          it.printf(x, 410, id(f_body), K, TextAlign::CENTER, "Precip %s", num(pp, 0, "%").c_str());
+        };
+        day(105, "Today", id(d0_cond).state, id(d0_hi).state, id(d0_lo).state, id(d0_pp).state);
+        day(300, "Tomorrow", id(d1_cond).state, id(d1_hi).state, id(d1_lo).state, id(d1_pp).state);
+        it.filled_rectangle(405, 65, 3, 355, K);
+        auto room = [&](int y, const char *name, float t, float h) {
+          it.print(428, y, id(f_body), K, TextAlign::CENTER_LEFT, name);
+          it.print(690, y, id(f_num), K, TextAlign::CENTER_RIGHT, num(t, 0, "°").c_str());
+          it.print(784, y, id(f_head), B, TextAlign::CENTER_RIGHT, num(h, 0, "%").c_str());
+        };
+        room(100, "${room_label}", id(room_temp).state, id(room_rh).state);
+        room(168, "Main floor", id(f1_t).state, id(f1_h).state);
+        room(236, "Upstairs", id(f2_t).state, id(f2_h).state);
+        room(304, "Basement", id(b_t).state, id(b_h).state);
+        it.print(428, 380, id(f_body), K, TextAlign::CENTER_LEFT, "Bedroom CO2");
+        it.print(784, 380, id(f_head), K, TextAlign::CENTER_RIGHT, num(id(co2).state, 0, " ppm").c_str());
+      } else if (page == 1) {
+        it.print(16, 85, id(f_head), B, TextAlign::CENTER_LEFT, "Used today");
+        row(16, 360, 140, "Electricity", num(id(e_day).state, 1, " kWh"), K);
+        row(16, 360, 195, "Last hour average", num(id(e_avg).state, 0, " W"), K);
+        row(16, 360, 250, "Gas", num(id(g_day).state, 0, " ft³"), K);
+        row(16, 360, 305, "Water", num(id(w_day).state, 0, " gal"), K);
+        row(16, 360, 360, "HVAC cost, est.", std::isnan(id(hvac_cost).state) ? std::string("--") : "$" + num(id(hvac_cost).state, 2, ""), K);
+        it.filled_rectangle(398, 65, 3, 355, K);
+        it.print(424, 85, id(f_head), B, TextAlign::CENTER_LEFT, "Heating");
+        row(424, 360, 140, "Furnace ran today", num(id(f_run).state, 1, " h"), K);
+        row(424, 360, 195, "Normal full day", num(id(f_exp).state, 1, " h"), K);
+        row(424, 360, 280, "Degree days, 24 h", num(id(hdd).state, 0, ""), K);
+        row(424, 360, 335, "Normal for the date", num(id(hdd_n).state, 0, ""), K);
+      } else if (page == 2) {
+        it.print(16, 85, id(f_head), B, TextAlign::CENTER_LEFT, "Battery bank");
+        it.printf(196, 160, id(f_big), K, TextAlign::CENTER, "%s", num(id(bank_soc).state, 0, "%").c_str());
+        row(16, 360, 245, "State", txt(id(bank_state).state), K);
+        row(16, 360, 290, "Voltage", num(id(bank_v).state, 2, " V"), K);
+        row(16, 360, 335, "Power", num(id(bank_w).state, 0, " W"), K);
+        row(16, 360, 380, "Pack temperature", num(id(bank_t).state, 0, "°"), K);
+        it.filled_rectangle(398, 65, 3, 355, K);
+        it.print(424, 85, id(f_head), B, TextAlign::CENTER_LEFT, "UPS");
+        const std::string &ob = id(al_ups_on_batt).state;
+        it.print(604, 160, id(f_num), ob == "on" ? R : K, TextAlign::CENTER,
+                 ob == "on" ? "ON BATTERY" : ob == "off" ? "On mains" : "Cannot read");
+        row(424, 360, 245, "Phase", txt(id(ups_phase).state), K);
+        row(424, 360, 290, "Voltage", num(id(ups_v).state, 2, " V"), K);
+        row(424, 360, 335, "Pack temperature", num(id(ups_t).state, 0, "°"), K);
+        if (ob == "on") row(424, 360, 380, "Time left", num(id(ups_h).state, 1, " h"), R);
+        else row(424, 360, 380, "Last outage", num(id(ups_last).state, 0, " min"), K);
+      } else {
+        int y = 85, shown = 0;
+        if (al.empty()) it.print(400, 200, id(f_num), K, TextAlign::CENTER, "Nothing needs attention");
+        for (size_t p = 0; p < al.size() && shown < 7; shown++) {
+          size_t e = al.find('\n', p);
+          const bool act = al[p] == '!';
+          it.filled_rectangle(16, y - 12, 24, 24, act ? R : Y);
+          it.printf(56, y, id(f_body), K, TextAlign::CENTER_LEFT, "%s%s", act ? "" : "Cannot read: ", al.substr(p + 1, e - p - 1).c_str());
+          p = e + 1; y += 40;
+        }
+        if (active + unread > shown) it.printf(56, y, id(f_body), K, TextAlign::CENTER_LEFT, "and %d more", active + unread - shown);
+        it.filled_rectangle(16, 392, 768, 2, K);
+        it.printf(16, 412, id(f_body), K, TextAlign::CENTER_LEFT, "Nightly audit: %s fail, %s warn, ran %s",
+                  num(id(audit_fail).state, 0, "").c_str(), num(id(audit_warn).state, 0, "").c_str(),
+                  txt(id(audit_last).state).substr(0, 16).c_str());
+      }
