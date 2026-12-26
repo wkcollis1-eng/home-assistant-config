@@ -234,8 +234,11 @@ sensor.floorplan_primary_bedroom_power_10s  10 s time-weighted average (statisti
 ## FURNACE CYCLE TRACKING
 
 ```
+binary_sensor.furnace_no_heat                   ALARM - furnace_start_failed, or heat called and no gas-meter step for 8 min; pushes to the phone hourly (2026-12-25)
+binary_sensor.furnace_start_failed              heat called and furnace under 400 W (blower not started) for 4 min 30 s (three failed ignition tries); needs fresh SEM power (2026-12-25)
 binary_sensor.hvac_furnace_running
 binary_sensor.hvac_furnace_short_cycling_alert  suppressed during recovery
+input_datetime.furnace_no_heat_last_push        last REAL no-heat push; limits repeats to one an hour, a test never sets it (2026-12-25)
 input_number.furnace_runtime_last_month         last month's furnace_runtime_month_acc, copied by reset_monthly_hdd before it zeroes; 0 with 0 MTD lets archive_monthly_gas_heat_cost archive $0 heating
 sensor.hvac_chaining_index
 sensor.hvac_chaining_index_month

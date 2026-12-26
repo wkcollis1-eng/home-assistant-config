@@ -270,7 +270,7 @@ NEVER commit multiple unrelated changes in one commit
 NEVER remove inline YAML comments
 NEVER push to a public repo before listing every personal fact in the diff AND the commit messages and getting Bill's OK — a force-push does not remove it from GitHub (memory public-repo-exposure-facts)
 NEVER open(p,'wb'|'w').write(<expr>) on a live file — it truncates before <expr> runs; build the bytes first, write a temp file, os.replace (memory never-open-wb-write-expr-on-live-file)
-HA notifications fire only when an automatic fix FAILED — never a "reloaded"/"recovered" notice — and as a persistent notification (the bell) only, NO phone push (memory notify-on-failure-only)
+HA notifications fire only when an automatic fix FAILED — never a "reloaded"/"recovered" notice — and as a persistent notification (the bell) only, NO phone push (memory notify-on-failure-only). ONE exception, Bill 2026-12-25: `notify_furnace_no_heat` also sends a critical push; it covers no other alarm
 
 MUST pass the DEFINITION OF DONE gate below before calling anything production ready
 MUST validate against the DEPLOYED ARTIFACT, never the documentation (R6).

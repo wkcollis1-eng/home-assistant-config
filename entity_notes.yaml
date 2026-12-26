@@ -129,6 +129,15 @@ binary_sensor.hvac_filter_blower_running:
 binary_sensor.hvac_filter_change_alert:
   group: FILTER
   note: fires at >= 1000 hrs
+binary_sensor.furnace_start_failed:
+  group: FURNACE CYCLE TRACKING
+  note: heat called and furnace under 400 W (blower not started) for 4 min 30 s (three failed ignition tries); needs fresh SEM power (2026-12-25)
+binary_sensor.furnace_no_heat:
+  group: FURNACE CYCLE TRACKING
+  note: ALARM - furnace_start_failed, or heat called and no gas-meter step for 8 min; pushes to the phone hourly (2026-12-25)
+input_datetime.furnace_no_heat_last_push:
+  group: FURNACE CYCLE TRACKING
+  note: last REAL no-heat push; limits repeats to one an hour, a test never sets it (2026-12-25)
 binary_sensor.hvac_furnace_running:
   group: FURNACE CYCLE TRACKING
   note: ''

@@ -1173,6 +1173,13 @@ input_datetime:
     has_time: true
     icon: mdi:check-circle
 
+  # Stamp of the last REAL no-heat alarm (a test never sets it): limits repeats to one an hour.
+  furnace_no_heat_last_push:
+    name: "Furnace No Heat Last Push"
+    has_date: true
+    has_time: true
+    icon: mdi:bell-clock
+
 template:
   - binary_sensor:
       - name: "HVAC 2F Call For Heat"
@@ -1200,6 +1207,59 @@ template:
         state: >
           {{ is_state('binary_sensor.hvac_1f_call_for_heat', 'on') or
              is_state('binary_sensor.hvac_2f_call_for_heat', 'on') }}
+
+      # ---------------------------------------------------------------
+      # FURNACE NO-HEAT ALARM (2026-12-25). HVAC Furnace Running above is only the thermostats'
+      # CALL. On 2026-12-25 the furnace was called for 3.8 h, failed 15 ignition tries and
+      # nothing said so. Two independent witnesses, so losing one meter does not blind the alarm:
+      #
+      # START FAILED (SEM power): call on, blower not running for 4 min 30 s.
+      #   Good start: blower on about 65 s after the call; longest this season 80 s, leaving out the
+      #   10-27 service visit and a 201 s start on 12-09 [M, 621 calls of 3 min or more, 10-06..12-25].
+      #   Three failed tries, then lockout: blower on after 292-295 s [M, n=2]. A light on the third
+      #   try would be about 254 s [D] and must stay silent, so 270 sits between the two.
+      #   400 W, not the 300 W of furnace_blower_running: on 12-25 a 2 s igniter spike of 332 W crossed
+      #   300 and restarted the 4:30 timer, so the replay missed the first group. The igniter peaks at
+      #   337 W and the lockout blower draws 485-549 W [M, 12-25].
+      #   The freshness guard is not optional: on 11-25 the SEM was offline 509 min while the furnace
+      #   heated normally, and "low power" alone would have alarmed on three good calls.
+      #
+      # NO HEAT (either witness): START FAILED, or call on and no gas-meter step for 8 min.
+      #   Longest no-step time in a call that did heat: 263 s; 12-25: 3,300 s and 6,659 s [M, same calls].
+      #   Measured up to the last DECODE, not to now(), so a deaf radio cannot look like no gas.
+      #   This one also catches a flame lost in mid-call.
+      # LIMITS: blind if the Ecobees are unavailable (no call is seen). Long Navien or range use hides
+      # NO HEAT's gas half until it stops. The phone push needs the internet; the bell does not.
+      # ---------------------------------------------------------------
+      - name: "Furnace Start Failed"
+        unique_id: furnace_start_failed
+        device_class: problem
+        delay_on: "00:04:30"
+        availability: >
+          {{ states('sensor.sem_furnace_power') not in ['unknown', 'unavailable', 'none', ''] }}
+        state: >
+          {{ is_state('binary_sensor.hvac_furnace_running', 'on')
+             and states('sensor.sem_furnace_power') | float(0) < 400
+             and (now() - states.sensor.sem_furnace_power.last_reported).total_seconds() < 60 }}
+
+      - name: "Furnace No Heat"
+        unique_id: furnace_no_heat
+        device_class: problem
+        availability: >
+          {{ (states('climate.main_floor') not in ['unknown', 'unavailable', 'none', '']
+              or states('climate.upstairs') not in ['unknown', 'unavailable', 'none', ''])
+             and (states('binary_sensor.furnace_start_failed') in ['on', 'off']
+                  or is_state('binary_sensor.gas_meter_stale', 'off')) }}
+        state: >
+          {% set call = states.binary_sensor.hvac_furnace_running %}
+          {% set gas = states.sensor.gas_meter_reading %}
+          {% set seen = states('sensor.gas_meter_last_seen_epoch') | float(0) %}
+          {{ is_state('binary_sensor.hvac_furnace_running', 'on')
+             and (is_state('binary_sensor.furnace_start_failed', 'on')
+                  or (gas is not none
+                      and gas.state not in ['unknown', 'unavailable', 'none', '']
+                      and seen - [as_timestamp(call.last_changed, 0),
+                                  as_timestamp(gas.last_changed, 0)] | max >= 480)) }}
 
       - name: "HVAC 1F Call For Cool"
         unique_id: hvac_1f_call_for_cool
@@ -4496,6 +4556,73 @@ automation:
   # ===============================================================
   # ALERT AUTOMATIONS
   # ===============================================================
+  # Furnace called for heat and did not light (2026-12-25; design note at "FURNACE NO-HEAT ALARM").
+  # Phone push: Bill's one exception to the bell-only rule, chosen by him on 2026-12-25, this alarm only.
+  # Critical = sounds through mute and Do Not Disturb, so it can wake someone at night.
+  # Repeats hourly for as long as it keeps failing: the board retries once an hour, and a repeat
+  # means that retry failed too. Turning the thermostats off stops it. No "recovered" notice.
+  # TEST ANY TIME: fire the event furnace_no_heat_test (Developer Tools > Events). It runs this same
+  # path, says TEST, and does not touch the hourly stamp, so it can never mute a real alarm.
+  # The Run button in the UI is a test too.
+  - id: notify_furnace_no_heat
+    alias: "Notify Furnace No Heat"
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: template
+        id: real
+        value_template: >
+          {{ is_state('binary_sensor.furnace_no_heat', 'on')
+             and now().timestamp()
+                 - state_attr('input_datetime.furnace_no_heat_last_push', 'timestamp') | float(0) >= 3600 }}
+      - trigger: event
+        id: test
+        event_type: furnace_no_heat_test
+    conditions: []
+    actions:
+      - variables:
+          is_test: "{{ trigger is not defined or trigger.id | default('') != 'real' }}"
+          title: "{{ 'TEST - furnace alarm' if is_test else 'Furnace is NOT heating' }}"
+          body: >
+            {% if is_test %}This is a test. Nothing is wrong with the furnace.
+            {% else %}Heat has been called since
+            {{ as_local(states.binary_sensor.hvac_furnace_running.last_changed).strftime('%H:%M') }}
+            and the furnace is not burning gas.{% endif %}
+            Main floor {{ state_attr('climate.main_floor', 'current_temperature') }} F,
+            upstairs {{ state_attr('climate.upstairs', 'current_temperature') }} F,
+            outdoors {{ states('sensor.outdoor_temp_live') }} F.
+            {% if not is_test %}If you smell gas, leave and call the gas company.
+            Otherwise read the code on the furnace display before resetting anything.
+            To make it try again: both thermostats off, wait a few minutes, back on.
+            This repeats every hour until it lights.{% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ not is_test }}"
+        then:
+          - action: input_datetime.set_datetime
+            continue_on_error: true  # a failed stamp must not cost the alarm itself
+            target:
+              entity_id: input_datetime.furnace_no_heat_last_push
+            data:
+              timestamp: "{{ now().timestamp() }}"
+      # The bell first: it needs no internet, and a failed push must not cost it.
+      - action: persistent_notification.create
+        data:
+          notification_id: "{{ 'furnace_no_heat_test' if is_test else 'furnace_no_heat' }}"
+          title: "{{ title }}"
+          message: "{{ now().strftime('%Y-%m-%d %H:%M') }}. {{ body }}"
+      - action: notify.mobile_app_bills_iphone
+        continue_on_error: true
+        data:
+          title: "{{ title }}"
+          message: "{{ body }}"
+          data:
+            push:
+              sound:
+                name: "default"
+                critical: 1
+                volume: 1.0
+
   # DISABLED: Fixed-threshold CCF/1kHDD alert replaced by runtime/HDD ±2σ monitoring
   # Furnace-level short cycling alert (replaces per-zone alerts)
   - id: notify_short_cycling_furnace

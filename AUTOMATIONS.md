@@ -108,6 +108,7 @@ notify_climate_norms_failure           state:sensor.climate_norms_today         
 notify_climate_norms_stale             state:binary_sensor.climate_norms_stale                               single     weather.yaml
 notify_filter_change_due               state:binary_sensor.hvac_filter_change_alert                          single     hvac_performance.yaml
 notify_furnace_cycle_capture_stale     state:binary_sensor.furnace_cycle_capture_stale +1 more               single     hvac_performance.yaml
+notify_furnace_no_heat                 template, event                                                       queued     hvac_performance.yaml
 notify_hdd_capture_stale               state:binary_sensor.hdd_capture_stale                                 single     hvac_performance.yaml
 notify_monthly_report_stale            state:binary_sensor.monthly_report_stale                              single     hvac_performance.yaml
 notify_pirate_weather_stale            template                                                              single     weather.yaml
@@ -160,4 +161,4 @@ watchdog_reset_failed                  state:binary_sensor.watchdog_battery_bank
 water_filter_changed                   state:input_button.water_filter_changed                               single     water_softener.yaml
 ```
 
-151 automations.
+152 automations.

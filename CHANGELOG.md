@@ -126,6 +126,44 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.25] - 2026-12-25
+
+### Furnace called for heat for about 4 h and did not light (record only, no config change)
+
+- **What happened, 2026-12-25:** heat was called 09:18-10:32 and 10:39-13:12. The furnace power trace shows 15 ignition
+  tries in five groups of three, each group followed by the blower running without heat [M, `sensor.sem_furnace_power`,
+  2 s samples]. All 7 calls from 15:58 to 22:40 burned gas normally [M].
+- **Cause:** not known. The pattern fits fault 2.1, flame never sensed, three tries then a one-hour lockout [I; Service
+  Facts S9XB-SF-1E-EN p.48]. Falsified if the board's last-six-faults list does not hold 2.1.
+- **Effect on data:** `binary_sensor.hvac_furnace_running` is the thermostats' call, so that day's furnace runtime
+  includes about 3.8 h with no flame. Leave 2026-12-25 out of runtime, cycle and gas-rate fits.
+- **Open:** the fault list has not been read (`open_questions.yaml`, 2026-12-25). No alarm covered "heat called, no gas
+  burned" that day; the next entry adds one.
+
+### Furnace no-heat alarm: bell plus a phone push that sounds when silenced
+
+Bill, 2026-12-25: "build that no-heat alarm", and by dialog "Loud push + bell". This is the one exception to the
+bell-only rule, and it covers this alarm only.
+
+Unattended moment: the furnace fails to light at 2 AM in January with everyone asleep, perhaps with one meter offline.
+
+- **Added** (`packages/hvac_performance.yaml`): `binary_sensor.furnace_start_failed`, `binary_sensor.furnace_no_heat`,
+  `input_datetime.furnace_no_heat_last_push`, automation `notify_furnace_no_heat`. The design note is beside the sensors.
+- **When it trips:** heat called and the furnace under 400 W for 4 min 30 s, or heat called and no gas-meter step for
+  8 min. It repeats hourly while it still fails, and stops when the call for heat ends.
+- **Replayed through the exact templates** on all 628 calls from 10-06 to 12-25 [M, InfluxDB]: it fires on both failed
+  calls of 12-25 (first push 09:23:08, 270 s after the call) and on one call during the 10-27 service visit, and is
+  silent on the rest. With the gas radio deaf, or the power meter unavailable, it still fires on both failed calls and
+  is silent on 78 good calls from 12-20 to 12-24 [M].
+- **Two faults the replay caught before deployment:** the 300 W line of `furnace_blower_running` is crossed by a 2 s
+  igniter spike (332 W on 12-25 [M]), which restarted the timer and missed the first failed group, so this uses 400 W.
+  Without the power-meter freshness guard it would have alarmed on three good calls in the 11-25 outage [M].
+- **Test it:** fire the event `furnace_no_heat_test`, or press Run on the automation. It says TEST and cannot mute a
+  real alarm. Tested 2026-12-25 23:44: bell shown, push accepted by Home Assistant with no error [M];
+  Bill confirmed it arrived and sounded with the phone silenced.
+- **Limits:** blind while both Ecobees are unavailable, or if a thermostat never calls. The push needs the internet.
+  Long water-heater or range use can delay the gas half. The real (not test) path has run only in replay.
+
 ## [2026.12.24] - 2026-12-24
 
 ### Electric meter read-count buffer 200 -> 800, after the meter began sending about 7 times a second

@@ -4604,3 +4604,12 @@
     are 2/0 AWG, not 2 AWG; battery-to-busbar leads 2 AWG, all five 5.9";
     each battery a 100 A MRBF; the inverter cable a 250 A MEGA/AMG fuse.
     He asked for an inverter-charger recommendation against the spec.
+- asked: 2026-12-25
+  question: >-
+    What do the furnace control board's last six faults (menu L6F) show: is
+    2.1 (flame never sensed) or 2.2 (flame sensed, then lost) in the list?
+  blocks: >-
+    The cause of the 2026-12-25 no-fire: heat called 09:18-13:12, five groups
+    of three ignition tries, no gas burned beyond the meter's background [M,
+    recorder, n=15 tries]. Until the code is read, "flame never sensed" is
+    the power trace's reading, not the board's.
