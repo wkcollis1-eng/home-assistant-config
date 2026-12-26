@@ -128,6 +128,24 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.26] - 2026-12-26
 
+### Electric power buffers: the rate sensor holds 2400 samples (was 600); the old mean sensor is removed
+
+Unattended moment: a heavy-load hour while the meter sends fast. Working means the utility watts still average a full 60 min
+and the 00:30 audit stays quiet.
+
+- **Cause:** since 12-24 21:08 the meter sends about 7 packets a second, so HA decodes every 0.01 kWh step and updates
+  follow the load: 100 per kWh [M, recorder, 43 h]. Every step is 0.01 kWh, so these are not duplicate decodes.
+- **Effect:** 618 updates in the 60 min to 15:46 on 12-26 [M, recorder, n=11,477 updates, 12-17 to 12-26]. The 600 buffer
+  filled and the average covered about 58 min [D: 600/618 x 60].
+- **`sensor.utility_electric_power_rate`:** `sampling_size` 600 -> 2400, which holds 24 kWh in one hour [D: 2400/100]. The
+  highest hour on record is 8.48 kWh, on the SEM [M, InfluxDB W, n=4,343 h from 06-27]. The comment that said 600 could not
+  be reached is corrected.
+- **`sensor.utility_electric_power_mean` removed (Bill).** Superseded on 2026-08-23 because it read high. Nothing in the
+  config or the 8 live dashboards used it; live Grafana was not checked. Its history is kept.
+- **Checked:** the recorded updates were replayed through the real audit rule. At 600 it fired; at 2400 it was silent, with
+  the buffer at most 0.26 full [M, same updates].
+- **Takes effect at the next HA restart:** statistics sensors do not reload.
+
 ### New ESPHome node: M5Stack CoreS3 SE, an alarm and status panel for the bedroom
 
 Bill, 2026-12-26: build an alarm and status panel. Furnace no-heat was the only alarm that made a sound until Rev 1.3,

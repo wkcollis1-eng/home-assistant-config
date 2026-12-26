@@ -648,8 +648,8 @@ template:
       # change_second over the ENERGY COUNTER. kWh/s -> W is x 3.6e6.
       #
       # WHY THIS EXISTS. The comparison used to read
-      # sensor.utility_electric_power_mean, a `statistics` mean over a
-      # `derivative`. A derivative only emits a sample when the counter TICKS,
+      # sensor.utility_electric_power_mean (removed 2026-12-26), a `statistics`
+      # mean over a `derivative`. A derivative only emits a sample when the counter TICKS,
       # and the counter ticks faster when power is high, so an unweighted mean
       # over those samples over-weights the high-power periods. Measured over
       # 16 h on 2026-08-23: it ran +7.0% high on average, +39.5% in the burstiest
@@ -970,7 +970,9 @@ sensor:
   # Long averages for the SEM cross-check. Both sides must use the SAME window
   # or the comparison is meaningless - and "same max_age" is NOT sufficient,
   # see the sampling_size note below.
-  # Utility updates every ~63 s, so 500 samples spans ~8 h; max_age binds here.
+  # (Until 2026-12-26 a line here said "Utility updates every ~63 s, so 500
+  # samples spans ~8 h". That was the mean sensor since removed, and the update
+  # rate no longer holds either: see the correction below.)
   # P12 (2026-08-23). change_second over the CUMULATIVE energy counter:
   # (kWh_last - kWh_first) / (t_last - t_first), in kWh per second. Both
   # endpoints are real decode values at real decode times, so there is no
@@ -980,10 +982,17 @@ sensor:
   # sampling_size: the buffer must hold every update inside max_age or the
   # window silently shortens - the same trap documented for the 500/2400
   # mismatch below. Measured 2026-08-23: 22 min / 36 median / 50 max updates per
-  # 60 min. The CEILING is the decode rate, not the tick rate - the counter can
-  # only update when a frame is decoded, about 112/h at the current 32 s
-  # interval and ~129/h at 100% capture. 600 leaves 5x [D: 600/129 = 4.7] headroom over that
-  # ceiling and cannot be reached by a high-load day.
+  # 60 min.
+  # CORRECTED 2026-12-26, 600 -> 2400. This said the ceiling was the decode rate,
+  # ~129/h, so 600 could not be reached by a high-load day. It was: 618 updates
+  # in the 60 min to 15:46 on 12-26 [M, recorder]. Since 12-24 21:08 the meter
+  # sends about 7 packets a second (CHANGELOG 2026.12.24), so every 0.01 kWh step
+  # is decoded and the ceiling is the LOAD: 100 updates per kWh [M, recorder,
+  # 43 h, every step 0.01 kWh, so not duplicate decodes].
+  # 2400 holds 24 kWh in one hour [D: 2400/100]. Highest hour on record: 5.55 kWh
+  # on this meter [M, InfluxDB kWh, n=3,046 h from 08-21], 8.48 kWh on the SEM
+  # [M, InfluxDB W, n=4,343 h from 06-27]. That 8.48 is 848 updates, 0.35 of the
+  # buffer [D: 848/2400]. If the meter slows down again the buffer is just emptier.
   - platform: statistics
     name: "Utility Electric Power Rate"
     unique_id: sdr_utility_electric_power_rate
@@ -991,7 +1000,7 @@ sensor:
     state_characteristic: change_second
     max_age:
       minutes: 60
-    sampling_size: 600
+    sampling_size: 2400
     # kWh PER SECOND, so the value is ~1.1e-4 at this house's ~400 W. Without
     # this the state rounds to one decimal, reads 0.0, and the watts sensor
     # below computes 0 W from arithmetic that is otherwise correct. Found on
@@ -999,17 +1008,11 @@ sensor:
     # valid, because neither runs the sensor. Only the deployed value shows it.
     precision: 9
 
-  # SUPERSEDED 2026-08-23 by the counter-derived path above; see P12. Kept
-  # defined so its history survives and nothing referencing it breaks, but it is
-  # biased high by sampling and must NOT be used for the SEM comparison again.
-  - platform: statistics
-    name: "Utility Electric Power Mean"
-    unique_id: sdr_utility_electric_power_mean
-    entity_id: sensor.utility_electric_power_clean
-    state_characteristic: mean
-    max_age:
-      minutes: 60
-    sampling_size: 500
+  # REMOVED 2026-12-26 (Bill): "Utility Electric Power Mean", a 60-min
+  # `statistics` mean over sensor.utility_electric_power_clean. SUPERSEDED
+  # 2026-08-23 by the counter-derived path above; see P12. It was biased high by
+  # sampling: do NOT bring it back for the SEM comparison. Its history stays in
+  # InfluxDB.
 
   # Name must slugify to sensor.sem_whole_home_power_mean - the templates
   # above reference that exact entity id.
