@@ -429,8 +429,9 @@ windows either side of the logged times, as on 11-13.
 BLOCKS, unbuilt until it runs:
 1. The inverter half of the 09-30 split, near 472.7 W DC [M: 11-13 hold,
    n=8 one-minute means, sd 1.25 W].
-2. The 0.88 in packages/backup_sizing.yaml (amps_at_bank_v; its comment
-   gives no source). It stays until 1 is measured.
+2. The 0.88 in packages/backup_sizing.yaml (amps_at_bank_v, its comment
+   gives no source; and since 2026-12-26 sensor.backup_bank_runtime). It
+   stays until 1 is measured; then change both.
 3. The [I] that the plug meter read the charger 24.4 % low on 09-30;
    falsified if (d) reads within 5 % of the SEM step on the charger [I].
 ```

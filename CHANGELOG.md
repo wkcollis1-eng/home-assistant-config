@@ -128,6 +128,94 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.26] - 2026-12-26
 
+### New ESPHome node: M5Stack CoreS3 SE, an alarm and status panel for the bedroom
+
+Bill, 2026-12-26: build an alarm and status panel. Furnace no-heat was the only alarm that made a sound until Rev 1.3,
+which adds two more (Bill, same day).
+
+Unattended moment: the furnace stops firing at 3 AM in January. Working means the panel sounds in the bedroom, and if it
+has lost HA it says so instead of showing old values. No UPS. Built without a battery; Bill added one the same day (Rev 1.2).
+
+- **What it is:** `esphome/bedroom-panel.yaml` plus `esphome/house-alerts-common.yaml` (the alert list), 13 entities in
+  HA. It only reads HA; no automation uses it. `notify_furnace_no_heat` (bell and push) is unchanged.
+  `M5Stack CoreS3 SE/` holds the README (hardware, install, limits) and a picture of the screens.
+- **The alarm:** `binary_sensor.furnace_no_heat` on = red screen and a two-tone sound. A tap is quiet for 1 h. With no
+  tap it stops after 10 min and sounds again 1 h after it began. If HA is lost, a sounding alarm keeps sounding.
+- **NO DATA** shows after 2 min without HA and says that the furnace alarm cannot work.
+- **Volume:** `number.bedroom_bedroom_panel_alarm_volume`, 1 to 10, starts at 6. It cannot reach silent, and a real
+  alarm goes to full after 60 s without a tap.
+- **Never mute it in the yaml:** the amplifier driver (m5stack/esphome-yaml, pinned to 59dd9d4) sets a hardware mute and
+  never clears it, so the alarm would stay silent until a restart (read in aw88298.cpp).
+- **Not measured, Claude's choices:** the 10 min cap, the 60 s step to full, the 2 min NO DATA delay, and the dark
+  screen from 22:30 to 06:00 (copied from the office panel).
+- **Limit:** the 1 h quiet outlasts the alarm. If the furnace lights after a tap and fails again within that hour, the
+  panel stays silent until the hour is up. The push has the same 1 h limit.
+- **Checked:** the alarm rules were run off-device against a fake clock; 13 copies with one rule broken each all failed
+  and the real copy had no faults. It compiled on ESPHome 2026.12.2 (exit 0, fresh object); a copy with a type error
+  failed. On a bench build Bill confirmed the colours, the sound, and that it restarts after its power is pulled (n=1).
+- **Installed:** Rev 1.0 (Bill, 2026-12-26). HA reads it as online, built 12:17.
+- **End-to-end test, 12:34 (Bill at the panel):** `binary_sensor.furnace_no_heat` was set on by hand for 20 s, with the
+  push held back by its own 1 h limit (`input_datetime.furnace_no_heat_last_push`, put back afterwards). The panel sounded
+  0.4 s later [M, n=1] and a tap stopped it. No push was sent. The short "on" at 12:34 in the history is this test.
+- **Volume:** Bill set it to 1, which is plenty loud.
+- **Open, a fault:** the first tap was missed and Bill had to tap twice. In a repeat at about one tap a second, more than
+  5 of 20 did nothing [M, Bill, n=20]. The cause is not proven. Redraws every 2 s explain only a small part.
+- **Rev 1.1 (Bill installed it over Wi-Fi, 2026-12-26 12:50):** touch is polled every 20 ms instead of 50; the screen redraws on a
+  change, on a new minute or after 10 s, not every 2 s, and never on that timer while the alarm sounds; a double clear
+  of the picture is gone; the touch chip is told not to doze. New in HA: "Touch Chip" (the settings it really uses),
+  "Touch Count" (taps since boot; a rise with nobody near is a false touch) and "Touch Threshold" (0 = the chip's own).
+  Checked: 16 broken copies of the rules each failed and the real one passed; it compiled (exit 0, fresh object) and a
+  copy with a type error failed.
+- **Result:** Bill counts about 2 missed. The panel logged 37 taps with 3 gaps where one is missing [M, one run, about 40
+  taps]. Against at least 6 of 20 before, Fisher p = 0.049. A missed tap never reaches the touch driver, and no redraw
+  was due at those moments. Which of the changes helped is not known. The chip answers 0 for every setting, its ID
+  included, so "failed to start" in the log is only that, and "Touch Threshold" may do nothing on this unit.
+- **Loop time:** 90 to 95 ms is one screen draw [M, 20 of 21 readings in 60 min, boots left out]. Rev 1.1 draws less
+  often, so this figure, a maximum, stays high: 78 and 74 ms since [M, n=2].
+- **The 12:30 restart** was Bill pressing the button on the bottom of the unit, not a fault. HA logged that press as
+  "USB peripheral" [M, n=1], so do not read that reason as a USB problem.
+- **Battery base and Rev 1.2 (Bill installed it 13:13):** Bill plugged in the M5GO Battery Bottom3 (500 mAh [S, M5Stack page
+  Base_M5GO_Bottom3]); the panel was back in HA at 13:04 with its settings kept. A battery hides a dead charger or a pulled
+  cable until it is flat, so the panel now shows "Panel on battery" (silent, listed below the furnace alarm), and HA gets
+  "USB Power", "Battery Charging", "Battery Level" and "Battery Voltage". Checked: 22 broken copies of the rules each
+  failed and the real one passed; it compiled (exit 0, fresh object) and a copy with a wrong method name failed.
+- **On battery:** unplugged at 13:14, the panel stayed up and showed "Panel on battery" (Bill). Battery Level read
+  95 % at 13:20 and 87 % at 13:41 [M, n=2 readings]. The sound works on battery: Bill heard all three
+  tunes at 13:46 with USB Power off [M, n=1].
+- **Rev 1.3 (installed 13:45), two more alarms:** each has its own tune; the order is furnace, house power, family
+  room. A tap stops the one shown. Both new ones stop after 2 min and stay on the screen for up to 12 h.
+  - *House power out:* the panel's own USB power is gone for 10 s and the SEM meter is silent for 40 s. Both are needed: the
+    meter alone went silent for over 30 s 8 times in 30 days [M, InfluxDB], and in the 12-09 outage it never read low, it
+    stopped for 827 s [M, n=1]. At most one sound an hour.
+  - *Family room motion:* sounds when the lights start their full flashing, after the blinks and the disarm time, and stops
+    on a disarm. The lights and `packages/mmwave_presence.yaml` are not changed.
+  - *Limits:* a power cut that starts while the panel is already unplugged is missed. If HA or the meter is down when the
+    cable is pulled, the panel sounds once for nothing. The 10 s, 40 s, 2 min, 1 h and 12 h are Claude's choices.
+- **Rev 1.3, battery bank page:** essentials now, 24 h average, charge and voltage, run time. New
+  `sensor.backup_bank_runtime` = charge x 5082 Wh x 0.88 / 24 h average: 19.3 h at first read [D]. The 0.88 is the unmeasured
+  efficiency already in that file (P31), so it is an estimate. It goes blank when the SEM is silent, because the average
+  then sinks and the bank would seem to last longer.
+- **Rev 1.3, loop time:** still 78 to 83 ms on Rev 1.2, one full screen draw. The screen is now drawn in four strips, one per
+  loop, so touch and sound run in between. Result: 48 to 53 ms [M, n=8 recorded values, 13:46 to 14:00]; three other nodes read
+  18 to 24 ms [M, n=2 readings each].
+- **Rev 1.3 checked:** 47 broken copies of the rules each failed and the real one passed; on 24 test screens the four strips
+  give the same picture as one full draw; it compiled (exit 0, fresh object) and a copy with a wrong method name failed. The
+  sensor's templates gave the right answer in 9 cases on HA, and a copy without the silent-meter guard failed.
+- **Rev 1.4 (installed 14:01):**
+  - *Volume:* Bill: 1 is still loud. The slider now takes 4 dB a step, not 2, so 1 is 36 dB below full (it was 18) and 5 or
+    6 is about the old 1. It still cannot reach silent, and a real alarm still goes to full after a minute without a tap. A
+    panel that lost its settings starts at 8, the same loudness as the first default. Bill tried it at 1 and left it there.
+  - *Loop time:* nine thinner strips, and text and boxes outside the strip are skipped; before, all text was walked through
+    for every strip. New sensor "Screen Step Time" = the longest strip. Result: loop time 32 to 34 ms, longest strip 18 to
+    19 ms [M, n=3 each, 14:02 to 14:04, home page]. Bill: "much better".
+  - *Checked:* 50 broken copies of the rules each failed and the real one passed; the nine strips give the same picture as one
+    full draw on 24 test screens, and two copies that skip too much were caught; it compiled (exit 0, fresh object) and a
+    copy with a wrong method name failed.
+- **On battery, longer run:** 95 % at 13:20 to 77 % at 14:03 [M, n=2 readings], still falling: HA has shown no USB power since 13:14.
+- **Not tested:** the two new alarms on the panel, charging, the run time on battery, and whether the panel starts by itself
+  when power returns after the battery ran flat.
+- **Also open:** two touches in the first bench log. "Touch Count" will show any false ones.
+
 ### reTerminal E1002 Rev 1.5: it redraws when someone walks in
 
 Bill, 2026-12-26: redraw the page when he walks into the office, so the numbers are fresh when they are read.

@@ -30,6 +30,7 @@ script.ha_audit                       "Run HA Audit" — the one to call
 
 ```
 input_button.reset_load_peaks            pressed 2026-09-21 as the heat-season reset (Bill, 2026-12-08); clears ALL peaks at once
+sensor.backup_bank_runtime               ESTIMATE at the 24 h average load; 0.88 inverter efficiency is unmeasured (P31); blank while the SEM is silent
 sensor.backup_essentials_avg_24h         THE runtime number; time-weighted, from the integral
 sensor.backup_essentials_energy          integration of essentials; power*dt, every ~2 s
 sensor.backup_essentials_energy_rate     change_second, kWh/s; precision 12 or it reads 0
@@ -67,6 +68,25 @@ sensor.basement_battery_bank_monitor_wh_in_since_anchor             V1.28 - Wh i
 sensor.basement_battery_bank_monitor_wh_out_since_anchor            V1.28 - Wh out since the current SOC anchor, CHARGE-register dQ x bus V per poll (not the ENERGY register); reset at every anchor; NAN until loaded
 sensor.basement_battery_bank_monitor_wifi_power_save_driver         V1.28 - WiFi power-save mode as the driver reports it (B1 check; NONE expected)
 sensor.basement_battery_bank_monitor_wifi_tx_power_driver           V1.28 - WiFi TX power as the driver reports it, dBm; re-read every 300 s
+```
+
+## BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+
+```
+binary_sensor.bedroom_bedroom_panel_alarm_sounding       on while any of the three alarms (furnace, house power, family room) or a test plays
+binary_sensor.bedroom_bedroom_panel_alarm_speaker_fault  only covers an amplifier that fails at boot; it cannot tell that the speaker is silent
+binary_sensor.bedroom_bedroom_panel_battery_charging
+binary_sensor.bedroom_bedroom_panel_node_status          while this is off, the panel cannot sound the furnace alarm (2026-12-26)
+binary_sensor.bedroom_bedroom_panel_usb_power            off = running on its battery; with the SEM meter silent as well, the panel calls it a power cut
+button.bedroom_bedroom_panel_node_restart                also ends the 1 h quiet that a tap starts
+button.bedroom_bedroom_panel_test_alarm_sound            10 s at the set volume; never silences a real alarm
+number.bedroom_bedroom_panel_alarm_volume                1-10, 4 dB a step from Rev 1.4 (2 before), never silent; a real alarm goes to full after 60 s without a tap
+number.bedroom_bedroom_panel_touch_threshold             0 = the touch chip's own setting; not proven to change anything on this unit (2026-12-26)
+sensor.bedroom_bedroom_panel_battery_level               the power chip's own estimate, 500 mAh base
+sensor.bedroom_bedroom_panel_battery_voltage
+sensor.bedroom_bedroom_panel_screen_step_time            longest of the nine drawing steps in the last minute; unknown while the screen is dark
+sensor.bedroom_bedroom_panel_touch_chip                  touch chip settings at boot and now; this unit answers 0 for all of them, its ID too (2026-12-26)
+sensor.bedroom_bedroom_panel_touch_count                 taps since boot; a rise with nobody near is a false touch, which would quiet a real alarm for 1 h
 ```
 
 ## BILLING OVERVIEW (packages/billing_overview.yaml)

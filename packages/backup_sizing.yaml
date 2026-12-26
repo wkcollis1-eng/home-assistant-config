@@ -415,6 +415,44 @@ template:
             {{ state_attr('sensor.backup_essentials_energy_rate',
                           'age_coverage_ratio') | float(0) }}
 
+  # ----- how long the bank would carry the essentials, in hours -----------
+  # Bill, 2026-12-26, for the bedroom panel's battery page (esphome/
+  # bedroom-panel.yaml). The bank monitor's own "Runtime Remaining" answers a
+  # different question: it needs a live discharge, so it is unknown while the
+  # bank is idle, which is nearly always. This one is the forecast.
+  #
+  #   hours = state of charge x 5082 Wh x 0.88 / 24 h average load
+  #
+  # 5082 Wh = validated_capacity_wh in esphome/battery-bank-monitor.yaml, the
+  #   397 Ah USAGE WINDOW its state of charge is a percentage of - not the
+  #   500 Ah bank. Change it there and here together.
+  # 0.88    = inverter efficiency, the same UNMEASURED figure as amps_at_bank_v
+  #   above. docs/pending.md P31 measures it; change both together.
+  # So this is an ESTIMATE, good for "about 19 h", not for minutes.
+  - sensor:
+      - name: "Backup Bank Runtime"
+        unique_id: backup_bank_runtime
+        unit_of_measurement: "h"
+        device_class: duration
+        state_class: measurement
+        icon: mdi:battery-clock
+        # FAILS TO UNAVAILABLE, never to a long number. The live load is in the
+        # list although the state does not use it: when the SEM goes silent (an
+        # outage does that) the average above keeps running on no energy, sinks,
+        # and would make the bank look better by the hour. The average stays
+        # low for up to 24 h after such a gap, and this cannot see that.
+        availability: >
+          {{ is_number(states('sensor.battery_bank_monitor_state_of_charge')) and
+             is_number(states('sensor.backup_essentials_load')) and
+             states('sensor.backup_essentials_avg_24h') | float(0) > 0 and
+             state_attr('sensor.backup_essentials_avg_24h',
+                        'age_coverage_ratio') | float(0) >= 0.9 }}
+        state: >
+          {% set avg = states('sensor.backup_essentials_avg_24h') | float(0) %}
+          {% set soc = states('sensor.battery_bank_monitor_state_of_charge')
+                       | float(0) %}
+          {{ (soc / 100 * 5082 * 0.88 / avg) | round(1) if avg > 0 else 0 }}
+
   # ----- the RUNTIME indicator --------------------------------------------
   # Sampled once a minute purely so the 24 h statistics buffer below is 1,440
   # entries instead of 43,200. See this file's header.

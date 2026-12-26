@@ -1,0 +1,963 @@
+# =============================================================================
+# BEDROOM PANEL  —  M5Stack CoreS3 SE, primary bedroom
+# -----------------------------------------------------------------------------
+# Rev 1.4 (2026-12-26): Alarm Volume goes down to 36 dB below full, not 18 (Bill: 1 still loud).
+#   Nine thinner strips, and text outside the strip is skipped (Bill: loop time about 50 ms, the
+#   other nodes about 20). Screen Step Time shows the drawing's share of the loop time.
+# Rev 1.3 (2026-12-26): two more alarms (family room motion, house power out) and a battery
+#   bank page (Bill). The screen is drawn in four strips, not in one go, so that touch and
+#   sound get their turn in between (Bill: loop time still 80 ms).
+# Rev 1.2 (2026-12-26): Bill fitted the battery base (M5GO Battery Bottom3, 500 mAh). The panel
+#   now says when it runs on battery, and HA gets USB power, charging, level and voltage.
+# Rev 1.1 (2026-12-26): quick taps were missed. Fewer redraws, faster touch polling, the
+#   touch chip no longer dozes, and its settings and a tap count are shown in HA.
+# Rev 1.0 (2026-12-26). USB powered, no battery, no UPS (Bill).
+# It only READS Home Assistant. Three alarms make noise (Bill, 2026-12-26), each with
+# its own tune: furnace no-heat, house power out, family room motion. That is also
+# their order when two are on at once. Everything else is silent and on screen only.
+#
+# Tap = next page (home / heating / power / battery bank / alerts). Tap while it sounds =
+# stop the alarm shown; the furnace comes back in an hour if it is still not heating.
+# At night the screen is dark and the first tap only lights it.
+#
+# THE UNATTENDED MOMENTS THIS FILE IS BUILT FOR
+#   1. The furnace stops firing at 3 AM in January. binary_sensor.furnace_no_heat
+#      goes on, the panel lights red and sounds until tapped (at full volume after
+#      the first minute, whatever Alarm Volume says), 10 min at most, and
+#      again an hour after it began for as long as the furnace is not heating.
+#      The hour matches the furnace board's own retry and the phone push.
+#   2. HA or Wi-Fi is down. After 2 min the numbers are replaced by NO DATA, which
+#      also says that these alarms cannot work. An alarm already on stays on:
+#      no news is not good news. Only a real "off" from HA ends it.
+#   3. The alarm source dies: "Cannot read" on the yellow strip, never "All clear".
+#   4. The speaker chip does not answer: the panel would look fine and stay mute,
+#      so that is an alert here and a problem sensor in HA.
+#   5. A power cut. The battery carries the panel for a while (how long: not measured).
+#      Once it is flat the panel goes dark. Without the battery it started again by
+#      itself (Bill, 2026-12-26); from a flat battery that is still to be proven. An
+#      alarm still on then sounds again at once.
+#   6. The charger dies or the cable comes out. The panel would look normal until the
+#      battery is flat, so it says "Panel on battery" and HA's USB Power goes off.
+#   7. The house loses power at 2 AM. The Wi-Fi and the SEM meter go down with it (Bill,
+#      2026-12-09: the gateway is not on a UPS), so nothing can tell the panel. It finds out
+#      itself: its USB power goes, and the meter, which HA relays every 2 s, falls silent.
+#      A meter that still reports means only this panel lost power: no sound. The meter's
+#      voltage is no use here: on 12-09 it never read low, it stopped for 14 min.
+#      Not covered: a power cut that starts while the panel is already on battery.
+#   8. Someone sets off the family room radar in quiet hours. The panel sounds when the
+#      lights start their full flashing, so the "I saw you" blinks and the disarm still work.
+#
+# Hardware: ESP32-S3 rev 0.2, 16 MB flash, 8 MB PSRAM. Pins from M5Stack's CoreS3
+# SE page and their ESPHome example (esphome-yaml, common/cores3-satellite-base.yaml).
+# Factory flash backup: C:\repos\m5stack-cores3se on the home PC.
+# =============================================================================
+
+substitutions:
+  node_name: bedroom-panel
+  friendly: Bedroom Panel
+  fw_version: "1.4"
+  log_level: INFO             # bench builds: esphome -s log_level DEBUG compile
+
+packages:
+  alerts: !include house-alerts-common.yaml
+
+esphome:
+  name: ${node_name}
+  friendly_name: ${friendly}
+  min_version: 2026.12.0      # compiled on 2026.12.2 and on nothing older
+  project:
+    name: "wkcollis1.bedroom-panel"
+    version: ${fw_version}
+  on_boot:
+    priority: -100
+    then:
+      - bm8563.read_time:
+      - delay: 1s               # the touch chip does not answer right after its reset
+      - script.execute: touch_setup
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: quad
+  speed: 80MHz
+
+logger:
+  level: ${log_level}
+  hardware_uart: USB_SERIAL_JTAG
+
+debug:
+  update_interval: 60s
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 15min
+  # No use_address yet: add it once the router holds an address reservation for this board.
+  ap:
+    ssid: "${friendly} Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+api:
+  reboot_timeout: 0s          # HA being down must not reboot the node
+  encryption:
+    key: !secret api_key_bedroom_panel
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Three chips ESPHome does not support itself. Pinned to one commit, so a rebuild
+# next year gets the code that was tested, not whatever is there that day.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/m5stack/esphome-yaml
+      ref: 59dd9d44a012e101517ddcec773f24fb5ddec9cb
+      path: components
+    components: [axp2101, aw9523b, aw88298]
+    refresh: never
+
+i2c:
+  id: bsp_bus
+  sda: GPIO12
+  scl: GPIO11
+  frequency: 400kHz
+
+spi:
+  clk_pin: GPIO36
+  mosi_pin: GPIO37
+
+# --- power chip and expander: values from M5Stack's example ---
+axp2101:
+  id: pmu
+  i2c_id: bsp_bus
+
+aw9523b:
+  id: expander
+  i2c_id: bsp_bus
+  p0_drive_mode: PUSH_PULL
+
+output:
+  - {platform: axp2101, type: range, channel: DLDO1, id: backlight_out, min_voltage: 2600, max_voltage: 3300}
+  - {platform: axp2101, channel: ALDO1, voltage: 1800}
+  - {platform: axp2101, channel: ALDO2, voltage: 3300}
+  - {platform: axp2101, channel: BLDO1, voltage: 2800}
+  - {platform: axp2101, channel: BLDO2, voltage: 1500}
+
+switch:
+  - platform: gpio            # out of reset, or the speaker is mute
+    id: amp_enable
+    internal: true
+    pin: {aw9523b_id: expander, number: 2}
+    restore_mode: ALWAYS_ON
+  - platform: gpio
+    id: bus_out_en
+    internal: true
+    pin: {aw9523b_id: expander, number: 1}
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: usb_otg_en
+    internal: true
+    pin: {aw9523b_id: expander, number: 5}
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: boost_en
+    internal: true
+    pin: {aw9523b_id: expander, number: 15}
+    restore_mode: ALWAYS_ON
+
+light:
+  - platform: monochromatic
+    id: backlight
+    internal: true
+    output: backlight_out
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    restore_mode: ALWAYS_ON
+
+# --- sound: made on the device, so a ring needs neither HA nor the network ---
+i2s_audio:
+  id: i2s_bus
+  i2s_lrclk_pin: GPIO33
+  i2s_bclk_pin: GPIO34
+  i2s_mclk_pin: {number: GPIO0, ignore_strapping_warning: true}
+
+audio_dac:
+  - platform: aw88298
+    id: amp
+    i2c_id: bsp_bus
+    sample_rate: 16000        # must equal the speaker's rate; rtttl plays 16 kHz
+
+speaker:
+  - platform: i2s_audio
+    id: spk
+    i2s_audio_id: i2s_bus
+    i2s_dout_pin: GPIO13
+    dac_type: external
+    audio_dac: amp
+    sample_rate: 16000
+    bits_per_sample: 16bit
+
+rtttl:
+  id: tones
+  speaker: spk
+  # Never let the volume reach 0 and never mute. Either one sets the amplifier's
+  # hardware mute, and this driver never clears it again (aw88298.cpp, set_mute_state_,
+  # commit 59dd9d4): the alarm would stay silent until a reboot. Script sound sets the
+  # level and stops at -36 dB.
+  gain: 1.0
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: America/New_York
+    on_time_sync:
+      then:
+        - bm8563.write_time:
+  - platform: bm8563
+    id: rtc_time
+    i2c_id: bsp_bus
+    timezone: America/New_York
+    update_interval: never
+
+globals:
+  - id: g_no_heat             # the last real on/off HA gave
+    type: bool
+    initial_value: 'false'
+  - id: g_taps                # touches since boot
+    type: int
+    initial_value: '0'
+  - id: g_minute              # the minute last drawn
+    type: int
+    initial_value: '-1'
+  - id: g_chip_boot           # touch chip settings as found, before touch_setup changed any
+    type: std::string
+  - id: g_usb                 # 1 = USB power, 0 = on battery, -1 = the power chip did not answer
+    type: int
+    initial_value: '1'
+  - id: g_batt                # battery percent, -1 = no battery or not read
+    type: int
+    initial_value: '-1'
+  - id: g_charging
+    type: bool
+    initial_value: 'false'
+  - id: g_ringing
+    type: bool
+    initial_value: 'false'
+  - id: g_ring_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_quiet               # rung or tapped less than an hour ago
+    type: bool
+    initial_value: 'false'
+  - id: g_quiet_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_testing
+    type: bool
+    initial_value: 'false'
+  - id: g_test_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_page
+    type: int
+    initial_value: '0'
+  - id: g_touched
+    type: bool
+    initial_value: 'false'
+  - id: g_touch_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_level               # backlight in percent, as last set; 0 = dark
+    type: int
+    initial_value: '-1'
+  - id: g_draw_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_dirty
+    type: bool
+    initial_value: 'true'
+  - id: g_link_ms             # millis() when the link was last seen up (or boot)
+    type: uint32_t
+    initial_value: '0'
+  - id: g_no_data
+    type: bool
+    initial_value: 'false'
+  - id: g_ever_up
+    type: bool
+    initial_value: 'false'
+  - id: g_alarm               # what sounds now: 0 nothing, 1 furnace, 2 house power, 3 family room, 4 test
+    type: int
+    initial_value: '0'
+  - id: g_strip               # next strip of the screen to draw, 9 = done
+    type: int
+    initial_value: '9'
+  - id: g_step_us             # the longest strip since Screen Step Time was last sent
+    type: uint32_t
+    initial_value: '0'
+  - id: g_tune                # the tune last started, numbered the same way
+    type: int
+    initial_value: '0'
+  # house power (moment 7)
+  - id: g_had_usb             # USB power seen since boot: a start on battery is not a power cut
+    type: bool
+    initial_value: 'false'
+  - id: g_cut                 # 0 = USB power, 1 = just lost it, 2 = only this panel lost it, 3 = the house did
+    type: int
+    initial_value: '0'
+  - id: g_cut_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_cut_time
+    type: std::string
+  - id: g_meter_heard         # a meter reading arrived
+    type: bool
+    initial_value: 'false'
+  - id: g_out_ring
+    type: bool
+    initial_value: 'false'
+  - id: g_out_rang            # sounded within the last hour
+    type: bool
+    initial_value: 'false'
+  - id: g_out_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_out_missed          # nobody tapped: keep it on the strip for 12 h
+    type: bool
+    initial_value: 'false'
+  - id: g_out_time
+    type: std::string
+  # family room (moment 8)
+  - id: g_fam_armed           # its helper was seen off, so the next "on" is a new alarm
+    type: bool
+    initial_value: 'false'
+  - id: g_fam_wait            # it went on; waiting out the blinks and the disarm time
+    type: bool
+    initial_value: 'false'
+  - id: g_fam_ring
+    type: bool
+    initial_value: 'false'
+  - id: g_fam_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: g_fam_missed
+    type: bool
+    initial_value: 'false'
+  - id: g_fam_time
+    type: std::string
+
+script:
+  # The alarms' rules, and nothing else, so they can be run off the device as they are.
+  - id: alarm_rules
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const std::string &s = id(al_no_heat).state;
+          if (s == "on") id(g_no_heat) = true;
+          else if (s == "off") id(g_no_heat) = false;   // anything else: keep the last answer (moment 2)
+          if (id(g_quiet) && now - id(g_quiet_ms) >= 3600000UL) id(g_quiet) = false;
+          if (id(g_ringing) && !id(g_no_heat)) id(g_ringing) = false;
+          if (id(g_ringing) && now - id(g_ring_ms) >= 600000UL) {
+            id(g_ringing) = false;                      // 10 min: nobody is there. Again an hour after it began
+            id(g_quiet) = true;
+            id(g_quiet_ms) = id(g_ring_ms);
+          }
+          if (id(g_no_heat) && !id(g_ringing) && !id(g_quiet)) {
+            id(g_ringing) = true;
+            id(g_ring_ms) = now;
+          }
+          auto clock = []() -> std::string {
+            auto t = id(rtc_time).now();
+            if (!t.is_valid()) return "";
+            char b[16];
+            snprintf(b, sizeof(b), " %d:%02d %s", (t.hour + 11) % 12 + 1, (int) t.minute, t.hour < 12 ? "AM" : "PM");
+            return b;
+          };
+
+          // Moment 7. Readings already on their way count for nothing, so the first 10 s are ignored.
+          // Then 30 s of silence: twice the longest gap in a normal day (14.4 s, measured 2026-12-26).
+          if (id(g_usb) == 1) {
+            id(g_cut) = 0;
+          } else if (id(g_usb) == 0 && id(g_had_usb)) {
+            if (id(g_cut) == 0) { id(g_cut) = 1; id(g_cut_ms) = now; id(g_cut_time) = clock(); }
+            const bool settling = id(g_cut) == 1 && now - id(g_cut_ms) < 10000UL;
+            if (settling) {
+              id(g_meter_heard) = false;
+            } else if (id(g_meter_heard)) {
+              if (id(g_cut) != 2) { id(g_cut) = 2; id(g_dirty) = true; }
+            } else if (id(g_cut) == 1 && now - id(g_cut_ms) >= 40000UL) {
+              id(g_cut) = 3;
+              id(g_dirty) = true;
+              if (!id(g_out_rang)) {                    // a storm can cut the power again and again
+                id(g_out_ring) = id(g_out_rang) = true;
+                id(g_out_missed) = false;
+                id(g_out_ms) = now;
+                id(g_out_time) = id(g_cut_time);
+              }
+            }
+          }
+          if (id(g_out_ring) && (id(g_cut) != 3 || now - id(g_out_ms) >= 120000UL)) {
+            id(g_out_ring) = false;
+            id(g_out_missed) = true;
+            id(g_dirty) = true;
+          }
+          if (id(g_out_rang) && now - id(g_out_ms) >= 3600000UL) id(g_out_rang) = false;
+          if (id(g_out_missed) && now - id(g_out_ms) >= 43200000UL) id(g_out_missed) = false;
+
+          // Moment 8. HA's script: 2 blinks (up to 6 s), the disarm time, then the full flashing.
+          const std::string &f = id(fam_running).state;
+          if (f == "on" && id(g_fam_armed)) {
+            id(g_fam_armed) = false;
+            id(g_fam_wait) = true;
+            id(g_fam_ms) = now;
+          } else if (f == "off") {
+            id(g_fam_armed) = true;
+            id(g_fam_wait) = false;
+          }
+          const float grace = id(fam_grace).state;      // the disarm time in s; unreadable = none
+          if (id(g_fam_wait) && now - id(g_fam_ms) >= 6000UL + (grace > 0 ? (uint32_t) (grace * 1000.0f) : 0UL)) {
+            id(g_fam_wait) = false;
+            id(g_fam_ring) = true;
+            id(g_fam_missed) = false;
+            id(g_fam_ms) = now;
+            id(g_fam_time) = clock();
+          }
+          if (id(g_fam_ring) && id(fam_disarm).state == "on") id(g_fam_ring) = false;   // disarmed in time, or while it sounds
+          if (id(g_fam_ring) && now - id(g_fam_ms) >= 120000UL) {
+            id(g_fam_ring) = false;
+            id(g_fam_missed) = true;
+          }
+          if (id(g_fam_missed) && now - id(g_fam_ms) >= 43200000UL) id(g_fam_missed) = false;
+
+          // A test never touches g_quiet, so it cannot mute a real alarm.
+          if (id(g_testing) && now - id(g_test_ms) >= 10000UL) id(g_testing) = false;
+
+          const int what = id(g_ringing) ? 1 : id(g_out_ring) ? 2 : id(g_fam_ring) ? 3 : id(g_testing) ? 4 : 0;
+          if (what != id(g_alarm)) { id(g_alarm) = what; id(g_dirty) = true; }
+
+  - id: tapped
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const bool dark = id(g_level) <= 0;
+          id(g_touched) = true;
+          id(g_touch_ms) = now;
+          id(g_dirty) = true;
+          if (id(g_alarm) > 0) {                        // stop the one shown; another one then takes its turn
+            if (id(g_alarm) == 1) { id(g_quiet) = true; id(g_quiet_ms) = now; id(g_ringing) = false; }
+            else if (id(g_alarm) == 2) id(g_out_ring) = false;
+            else if (id(g_alarm) == 3) id(g_fam_ring) = false;
+            id(g_testing) = false;
+            id(g_alarm) = 0;
+            id(g_page) = 0;
+            return;
+          }
+          if (dark) return;                             // the first tap only lights the screen
+          id(g_page) = (id(g_page) + 1) % 5;
+
+  - id: sound
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const int what = id(g_alarm);
+          // A minute without a tap: full volume, so a low setting still wakes.
+          const uint32_t since = what == 1 ? id(g_ring_ms) : what == 2 ? id(g_out_ms) : id(g_fam_ms);
+          const bool full = what >= 1 && what <= 3 && now - since >= 60000UL;
+          const float lv = id(alarm_volume).state;
+          const float db = full || std::isnan(lv) ? 0.0f : (10.0f - std::clamp(lv, 1.0f, 10.0f)) * 4.0f;
+          id(tones).set_gain(1.0f - db / 96.0f);        // the driver spreads 0 to 1 over 96 dB
+          // A test plays all three in turn. Never three or four even beeps: those mean smoke and CO.
+          const int tune = what == 4 ? 1 + std::min<int>((now - id(g_test_ms)) / 3400UL, 2) : what;
+          if (id(tones).is_playing()) {
+            if (tune != id(g_tune)) id(tones).stop();    // the next pass starts the right one
+          } else if (tune > 0) {
+            id(g_tune) = tune;
+            id(tones).play(tune == 1   ? "nh:d=8,o=6,b=150:g,c,g,c,g,c,g,c,p,p,g,c,g,c,g,c,g,c,p,p"   // high-low
+                           : tune == 2 ? "po:d=8,o=6,b=130:a,f,2d,4p,a,f,2d,4p"                       // slow, falling
+                                       : "fr:d=16,o=6,b=150:c,e,g,c7,c,e,g,c7,8p,c,e,g,c7,c,e,g,c7,4p");  // fast, rising
+          }
+
+  - id: screen
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (id(ha_link).state) { id(g_link_ms) = now; id(g_ever_up) = true; }
+          const bool no_data = !id(ha_link).state && (!id(g_ever_up) || now - id(g_link_ms) > 120000UL);
+          if (no_data != id(g_no_data)) { id(g_no_data) = no_data; id(g_dirty) = true; }
+
+          if (id(g_touched) && now - id(g_touch_ms) > 60000UL) { id(g_touched) = false; id(g_page) = 0; id(g_dirty) = true; }
+          const bool alarm = id(g_alarm) > 0;
+          const bool awake = id(g_touched) && now - id(g_touch_ms) < 30000UL;
+          auto t = id(rtc_time).now();
+          const int hm = t.is_valid() ? t.hour * 60 + t.minute : 720;
+          const bool night = hm >= 22 * 60 + 30 || hm < 6 * 60;
+          const int level = alarm ? 100 : night ? (awake ? 20 : 0) : (awake ? 80 : 50);
+          if (level != id(g_level)) {
+            auto call = level > 0 ? id(backlight).turn_on() : id(backlight).turn_off();
+            if (level > 0) call.set_brightness(level / 100.0f);
+            call.set_transition_length(0);
+            call.perform();
+            id(g_level) = level;
+            id(g_dirty) = true;
+          }
+          // Drawing holds up the touch polling, and a quick tap can fall in that gap (Bill,
+          // 2026-12-26: missed taps). So draw on a change, on a new minute, or after 10 s; while the
+          // alarm sounds, never on the 10 s timer.
+          const int minute = t.is_valid() ? t.minute : -1;
+          if (minute != id(g_minute)) { id(g_minute) = minute; id(g_dirty) = true; }
+          if (level > 0 && (id(g_dirty) || (!alarm && now - id(g_draw_ms) >= 10000))) {
+            id(g_dirty) = false;
+            id(g_draw_ms) = now;
+            id(eval_alerts).execute();
+            // After the active alarms, before the unreadable ones: these must not hide the furnace.
+            std::string mine;
+            if (id(g_cut) == 3) mine += "!House power out" + id(g_cut_time) + "\n";
+            else if (id(g_out_missed)) mine += "!Power was out" + id(g_out_time) + "\n";
+            if (id(g_fam_missed)) mine += "!Family room motion" + id(g_fam_time) + "\n";
+            if (id(g_usb) == 0) {
+              const std::string left = id(g_batt) < 0 ? std::string("") : ", " + std::to_string(id(g_batt)) + "% left";
+              mine += "!Panel on battery" + left + "\n";
+            }
+            const size_t p = id(g_alerts).find('?');
+            id(g_alerts).insert(p == std::string::npos ? id(g_alerts).size() : p, mine);
+            const std::string &f = id(fam_running).state;
+            if (f != "on" && f != "off") id(g_alerts) += "?Family room alarm\n";
+            if (id(g_usb) < 0) {
+              id(g_alerts) += "?Panel power chip\n";
+            }
+            if (id(amp).is_failed()) id(g_alerts) = "!Alarm speaker is not working\n" + id(g_alerts);  // moment 4
+            id(g_strip) = 0;                            // script draw does the rest; a new change starts it over
+          }
+
+  # One strip per pass of the main loop. All of it at once took 0.08 s (loop time, 2026-12-26), 0.03 s
+  # of that just to send it. The driver keeps the picture and sends only the part that was drawn.
+  - id: draw
+    then:
+      - lambda: |-
+          if (id(g_strip) >= 9) return;
+          static const int edge[] = {0, 22, 45, 75, 105, 135, 165, 195, 218, 240};   // between the rows of the list pages
+          const uint32_t from = micros();
+          id(lcd).start_clipping(0, edge[id(g_strip)], 320, edge[id(g_strip) + 1]);
+          id(lcd).update();
+          id(lcd).end_clipping();
+          id(g_step_us) = std::max<uint32_t>(id(g_step_us), micros() - from);
+          id(g_strip) = id(g_strip) + 1;
+
+  # ESPHome sets the touch chip up right after resetting it, when it may not answer yet (its log
+  # says "failed to start"). This runs 1 s later: read what the chip really uses, stop the doze
+  # (USB powered, nothing to save), set the threshold if asked, and show both in HA.
+  - id: touch_setup
+    then:
+      - lambda: |-
+          auto show = []() -> std::string {
+            const uint8_t reg[6] = {0xA3, 0x80, 0x86, 0x87, 0x88, 0x89};
+            uint8_t v[6] = {0};
+            for (int i = 0; i < 6; i++) {
+              if (!id(touch_panel).read_byte(reg[i], &v[i])) return "no answer";
+            }
+            char b[80];
+            snprintf(b, sizeof(b), "id %d thr %d doze %d/%d rate %d/%d", v[0], v[1], v[2], v[3], v[4], v[5]);
+            return b;
+          };
+          if (id(g_chip_boot).empty()) id(g_chip_boot) = show();
+          id(touch_panel).write_byte(0x86, 0x00);        // 0 = stay awake when nobody touches it
+          const float thr = id(touch_threshold).state;
+          if (thr >= 1.0f) id(touch_panel).write_byte(0x80, (uint8_t) thr);
+          id(touch_chip).publish_state("boot: " + id(g_chip_boot) + "; now: " + show());
+          id(touch_count).publish_state(id(g_taps));
+
+  # Register 0x00 bit 5 = USB good; 0x01 bits 6-5 = 1 while charging (M5Unified, AXP2101_Class.inl).
+  # Not the driver's isVbusIn(): that also wants 0x01 bit 3 clear, which M5Stack's own test does not.
+  - id: power_read
+    then:
+      - lambda: |-
+          const int st = id(pmu).readRegister(0x00), ch = id(pmu).readRegister(0x01);   // -1 = no answer
+          const int usb = st < 0 || ch < 0 ? -1 : (st & 0x20) ? 1 : 0;
+          id(g_charging) = ch >= 0 && ((ch >> 5) & 3) == 1;
+          id(g_batt) = id(pmu).getBatteryPercent();
+          if (usb == 1) id(g_had_usb) = true;
+          if (usb != id(g_usb)) { id(g_usb) = usb; id(g_dirty) = true; }
+
+interval:
+  - interval: 5s
+    then:
+      - script.execute: power_read
+  - interval: 10ms
+    then:
+      - script.execute: draw
+  - interval: 250ms
+    then:
+      - script.execute: alarm_rules
+      - script.execute: sound
+      - script.execute: screen
+
+touchscreen:
+  - platform: ft63x6
+    id: touch_panel
+    i2c_id: bsp_bus
+    reset_pin: {aw9523b_id: expander, number: 0}
+    calibration: {x_min: 0, x_max: 320, y_min: 0, y_max: 240}
+    update_interval: 20ms       # polled: its interrupt line ends at the expander
+    on_touch:
+      - lambda: 'id(touch_count).publish_state(++id(g_taps));'
+      - lambda: 'ESP_LOGI("touch", "x %d y %d, alarm %d", (int) touch.x, (int) touch.y, id(g_alarm));'
+      - script.execute: tapped
+
+number:
+  - platform: template        # 4 dB a step, 10 = full, 1 = 36 dB below it. Hear it with Test Alarm Sound
+    id: alarm_volume
+    name: "Alarm Volume"
+    icon: mdi:volume-high
+    entity_category: config
+    mode: slider
+    min_value: 1
+    max_value: 10
+    step: 1
+    initial_value: 8           # as loud as the first default (6 at 2 dB a step)
+    restore_value: true
+    optimistic: true
+
+  - platform: template        # lower = more sensitive; 0 = leave the chip's own value
+    id: touch_threshold
+    name: "Touch Threshold"
+    icon: mdi:gesture-tap
+    entity_category: config
+    min_value: 0
+    max_value: 60
+    step: 1
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    on_value:
+      - if:
+          condition:
+            lambda: 'return !id(g_chip_boot).empty();'   # not before touch_setup's first run
+          then:
+            - script.execute: touch_setup
+
+button:
+  - platform: restart
+    name: "Node Restart"
+    entity_category: config
+  - platform: template
+    name: "Test Alarm Sound"  # 10 s, or until tapped
+    icon: mdi:bullhorn
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(g_testing) = true;
+          id(g_test_ms) = millis();
+
+binary_sensor:
+  - platform: status
+    name: "Node Status"
+  - platform: template
+    name: "Alarm Sounding"
+    icon: mdi:bullhorn
+    lambda: 'return id(g_alarm) > 0;'
+  - platform: template
+    name: "Alarm Speaker Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: 'return id(amp).is_failed();'
+  - platform: template        # no answer from the power chip counts as off, so it cannot pass for fine
+    name: "USB Power"
+    device_class: plug
+    entity_category: diagnostic
+    lambda: 'return id(g_usb) == 1;'
+  - platform: template
+    name: "Battery Charging"
+    device_class: battery_charging
+    entity_category: diagnostic
+    lambda: 'return id(g_charging);'
+
+sensor:
+  - platform: wifi_signal
+    name: "Node WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: "Node Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: template        # rises with nobody near = false touches
+    id: touch_count
+    name: "Touch Count"
+    icon: mdi:gesture-tap
+    accuracy_decimals: 0
+    update_interval: never
+    entity_category: diagnostic
+  - platform: template        # unknown = no battery
+    name: "Battery Level"
+    device_class: battery
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      const int v = id(pmu).getBatteryPercent();
+      return v < 0 || v > 100 ? NAN : (float) v;
+  - platform: template
+    name: "Battery Voltage"
+    device_class: voltage
+    unit_of_measurement: "V"
+    state_class: measurement
+    accuracy_decimals: 2
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      const int mv = id(pmu).getBattVoltage();
+      return mv == 0 ? NAN : mv / 1000.0f;
+  - platform: template        # compare with Node Loop Time: the rest of that is not the screen
+    name: "Screen Step Time"
+    device_class: duration
+    unit_of_measurement: "ms"
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      const float ms = id(g_step_us) / 1000.0f;
+      id(g_step_us) = 0;
+      return ms > 0 ? ms : NAN;               // nothing drawn (dark screen)
+  - platform: debug
+    free: {name: "Node Free Heap", entity_category: diagnostic}
+    loop_time: {name: "Node Loop Time", entity_category: diagnostic}
+  # --- read from HA; "unavailable" arrives as NaN and is drawn as "--" ---
+  - {platform: homeassistant, id: out_temp, entity_id: sensor.outdoor_temp_live}
+  - {platform: homeassistant, id: f1_t, entity_id: sensor.main_floor_current_temperature}
+  - {platform: homeassistant, id: f2_t, entity_id: sensor.upstairs_current_temperature}
+  - {platform: homeassistant, id: b_t, entity_id: sensor.basement_th_node_basement_temperature}
+  - {platform: homeassistant, id: f_run, entity_id: sensor.hvac_furnace_runtime_today}
+  - {platform: homeassistant, id: e_avg, entity_id: sensor.utility_electric_power_avg}
+  - {platform: homeassistant, id: bank_soc, entity_id: sensor.battery_bank_monitor_state_of_charge}
+  - {platform: homeassistant, id: bank_v, entity_id: sensor.battery_bank_monitor_battery_voltage}
+  - {platform: homeassistant, id: ups_v, entity_id: sensor.ups_monitor_battery_voltage}
+  - {platform: homeassistant, id: ups_h, entity_id: sensor.ups_monitor_runtime_remaining}
+  - {platform: homeassistant, id: ess_w, entity_id: sensor.backup_essentials_load}
+  - {platform: homeassistant, id: ess_avg, entity_id: sensor.backup_essentials_avg_24h}
+  - {platform: homeassistant, id: bank_avg_h, entity_id: sensor.backup_bank_runtime}     # at the 24 h average
+  - {platform: homeassistant, id: bank_now_h, entity_id: sensor.battery_bank_monitor_runtime_remaining}  # only while discharging
+  - {platform: homeassistant, id: fam_grace, entity_id: input_number.mmw_family_alarm_grace}
+  - platform: homeassistant   # proof that the house has power (moment 7): it changes every 2 s
+    id: meter_w
+    entity_id: sensor.sem_whole_home_power
+    on_value:
+      - lambda: 'if (x > 0) id(g_meter_heard) = true;'
+
+text_sensor:
+  - platform: version
+    name: "Node ESPHome Version"
+    entity_category: diagnostic
+  - platform: template
+    id: touch_chip
+    name: "Touch Chip"
+    icon: mdi:chip
+    update_interval: never
+    entity_category: diagnostic
+  - platform: debug
+    reset_reason: {name: "Node Reset Reason", entity_category: diagnostic}
+  - platform: wifi_info
+    ip_address: {name: "Node IP Address", entity_category: diagnostic}
+  - {platform: homeassistant, id: furnace_call, entity_id: binary_sensor.hvac_furnace_running}
+  - {platform: homeassistant, id: furnace_fire, entity_id: binary_sensor.floorplan_furnace_firing}
+  - {platform: homeassistant, id: bank_state, entity_id: sensor.battery_bank_monitor_bank_state}
+  - {platform: homeassistant, id: fam_running, entity_id: input_boolean.mmw_family_alarm_running}
+  - {platform: homeassistant, id: fam_disarm, entity_id: input_boolean.mmw_family_alarm_disarm_tonight}
+
+font:
+  - file: "gfonts://Roboto@500"
+    id: f_body
+    size: 20
+    glyphs: &txt " !\"$%&'()+,-./0123456789:=?ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz°"
+  - file: "gfonts://Roboto@700"
+    id: f_head
+    size: 26
+    glyphs: *txt
+  - file: "gfonts://Roboto@700"
+    id: f_num
+    size: 40
+    glyphs: "-0123456789°"
+  - file: "gfonts://Roboto@700"
+    id: f_clock
+    size: 76
+    glyphs: "-0123456789:"
+
+display:
+  - platform: mipi_spi
+    id: lcd
+    model: M5CORE
+    cs_pin: {number: GPIO3, ignore_strapping_warning: true}
+    dc_pin: GPIO35
+    reset_pin: {aw9523b_id: expander, number: 9}
+    data_rate: 40MHz
+    invert_colors: true
+    update_interval: never    # only script screen updates it
+    auto_clear_enabled: false # the lambda fills the screen first; clearing it twice only cost time
+    lambda: |-
+      const Color K(0, 0, 0), W(255, 255, 255), DIM(150, 150, 150), R(200, 0, 0), G(0, 110, 40), Y(255, 200, 0);
+      auto num = [](float v, int dec, const char *unit) -> std::string {
+        if (std::isnan(v)) return "--";
+        if (std::fabs(v) < 0.5f * std::pow(10.0f, -dec)) v = 0.0f;
+        char b[32];
+        snprintf(b, sizeof(b), "%.*f%s", dec, v, unit);
+        return b;
+      };
+      auto txt = [](const std::string &s) -> std::string {
+        return (s.empty() || s == "unknown" || s == "unavailable") ? std::string("--") : s;
+      };
+      auto clock = [](ESPTime t, const char *f) -> std::string {
+        if (!t.is_valid()) return "--";
+        char b[32];
+        t.strftime(b, sizeof(b), f);
+        return b[0] == '0' ? std::string(b + 1) : std::string(b);
+      };
+      auto now = id(rtc_time).now();
+
+      // Only the strip being drawn: it.fill() would walk through all 76,800 pixels each time.
+      const auto part = it.get_clipping();
+      auto background = [&](Color c) { it.filled_rectangle(part.x, part.y, part.w, part.h, c); };
+      // The rest too: outside the strip a letter or a box still costs its time, pixel by pixel.
+      auto here = [&](int y, auto *f) { const int h = f->get_height() / 2 + 2; return y + h > part.y && y - h < part.y + part.h; };
+      auto say = [&](int x, int y, auto *f, Color c, TextAlign a, const char *s) { if (here(y, f)) it.print(x, y, f, c, a, s); };
+      auto box = [&](int x, int y, int w, int h, Color c) {
+        const int top = std::max<int>(y, part.y), end = std::min<int>(y + h, part.y + part.h);
+        if (top < end) it.filled_rectangle(x, top, w, end - top, c);
+      };
+
+      // ---- moments 1, 7 and 8: the alarm covers everything
+      if (id(g_alarm) > 0) {
+        const int what = id(g_alarm);
+        const char *head[] = {"FURNACE", "HOUSE POWER", "FAMILY ROOM", "ALARM TEST"};
+        const char *sub[] = {"NOT HEATING", "IS OUT", "MOTION", "Nothing is wrong"};
+        background(what < 4 ? R : K);
+        say(160, 34, id(f_head), W, TextAlign::CENTER, head[what - 1]);
+        say(160, 66, id(f_head), W, TextAlign::CENTER, sub[what - 1]);
+        if (what == 2) {
+          { if (here(106, id(f_body))) it.printf(160, 106, id(f_body), W, TextAlign::CENTER, "Since%s", id(g_cut_time).c_str()); }
+          if (id(g_batt) >= 0) { if (here(138, id(f_body))) it.printf(160, 138, id(f_body), W, TextAlign::CENTER, "Panel battery %d%%", id(g_batt)); }
+        } else if (what == 3) {
+          { if (here(106, id(f_body))) it.printf(160, 106, id(f_body), W, TextAlign::CENTER, "Alarm at%s", id(g_fam_time).c_str()); }
+          say(160, 138, id(f_body), W, TextAlign::CENTER, "Quiet hours. Lights flash.");
+        } else {
+          { if (here(106, id(f_body))) it.printf(160, 106, id(f_body), W, TextAlign::CENTER, "Upstairs %s   Main %s",
+                    num(id(f2_t).state, 0, "°").c_str(), num(id(f1_t).state, 0, "°").c_str()); }
+        }
+        if (what == 1) {
+          say(160, 138, id(f_body), W, TextAlign::CENTER, "If you smell gas, leave");
+          say(160, 162, id(f_body), W, TextAlign::CENTER, "and call the gas company.");
+        }
+        box(20, 188, 280, 40, W);
+        say(160, 208, id(f_body), K, TextAlign::CENTER, what == 1 ? "Tap: quiet for 1 hour" : "Tap to stop");
+        return;
+      }
+
+      background(K);
+      // ---- moment 2: no link, so no numbers from HA
+      if (id(g_no_data)) {
+        box(0, 0, 320, 40, R);
+        const bool out = id(g_cut) == 3;               // moment 7: the reason is known
+        say(160, 20, id(f_head), W, TextAlign::CENTER, out ? "HOUSE POWER OUT" : "NO DATA");
+        say(160, 88, id(f_clock), W, TextAlign::CENTER, clock(now, "%I:%M").c_str());
+        if (out) { if (here(150, id(f_body))) it.printf(160, 150, id(f_body), W, TextAlign::CENTER, "Since%s, no Wi-Fi link.", id(g_cut_time).c_str()); }
+        else say(160, 150, id(f_body), W, TextAlign::CENTER, "No link to Home Assistant.");
+        say(160, 176, id(f_body), W, TextAlign::CENTER, "House alarms cannot work.");
+        if (id(g_no_heat)) say(160, 212, id(f_body), Y, TextAlign::CENTER, "Last known: not heating");
+        return;
+      }
+
+      // ---- the alert strip, on every page
+      int active = 0, unread = 0;
+      std::string first;
+      const std::string &al = id(g_alerts);
+      for (size_t p = 0; p < al.size();) {
+        size_t e = al.find('\n', p);
+        if (al[p] == '!') active++; else unread++;
+        if (first.empty()) first = al.substr(p + 1, e - p - 1);
+        p = e + 1;
+      }
+      std::string strip = "All clear";
+      Color bar = G, ink = W;
+      if (active > 0) {
+        bar = R;
+        strip = first;
+      } else if (unread > 0) {
+        bar = Y; ink = K;
+        strip = "Cannot read " + std::to_string(unread) + (unread == 1 ? " alarm" : " alarms");
+      }
+      box(0, 206, 320, 34, bar);
+      say(8, 223, id(f_body), ink, TextAlign::CENTER_LEFT, strip.c_str());
+      if (active > 1) { if (here(223, id(f_body))) it.printf(314, 223, id(f_body), ink, TextAlign::CENTER_RIGHT, "+%d", active - 1); }
+
+      auto row = [&](int y, const char *label, const std::string &val, Color c) {
+        if (y + 15 <= part.y || y - 15 >= part.y + part.h) return;   // not in this strip
+        say(8, y, id(f_body), DIM, TextAlign::CENTER_LEFT, label);
+        say(312, y, id(f_body), c, TextAlign::CENTER_RIGHT, val.c_str());
+      };
+      const int page = id(g_page);
+      const char *titles[] = {"", "Heating", "Power", "Battery bank", "Alerts"};
+      if (page > 0) say(8, 20, id(f_head), W, TextAlign::CENTER_LEFT, titles[page]);
+      if (page > 0) say(312, 20, id(f_body), DIM, TextAlign::CENTER_RIGHT, clock(now, "%I:%M %p").c_str());
+
+      if (page == 0) {
+        say(160, 42, id(f_clock), W, TextAlign::CENTER, clock(now, "%I:%M").c_str());
+        if (id(g_no_heat) && id(g_quiet)) {
+          const uint32_t gone = millis() - id(g_quiet_ms);
+          const uint32_t left = gone < 3600000UL ? (3600000UL - gone) / 60000UL + 1 : 0;
+          { if (here(94, id(f_body))) it.printf(160, 94, id(f_body), Y, TextAlign::CENTER, "Alarm quiet for %d min", (int) left); }
+        } else {
+          say(160, 94, id(f_body), DIM, TextAlign::CENTER, clock(now, "%A, %b %d").c_str());
+        }
+        auto col = [&](int x, const char *name, float v) {
+          say(x, 128, id(f_body), DIM, TextAlign::CENTER, name);
+          say(x, 168, id(f_num), W, TextAlign::CENTER, num(v, 0, "°").c_str());
+        };
+        col(56, "Upstairs", id(f2_t).state);
+        col(160, "Main", id(f1_t).state);
+        col(264, "Outside", id(out_temp).state);
+      } else if (page == 1) {
+        const std::string &call = id(furnace_call).state, &fire = id(furnace_fire).state;
+        const bool known = (call == "on" || call == "off") && (fire == "on" || fire == "off");
+        const char *st = id(g_no_heat) ? "NOT HEATING" : !known ? "Cannot read" : fire == "on" ? "Firing"
+                         : call == "on" ? "Called, not firing" : "Idle";
+        row(60, "Furnace", st, id(g_no_heat) ? Y : W);
+        row(90, "Ran today", num(id(f_run).state, 1, " h"), W);
+        row(120, "Upstairs", num(id(f2_t).state, 0, "°"), W);
+        row(150, "Main floor", num(id(f1_t).state, 0, "°"), W);
+        row(180, "Basement", num(id(b_t).state, 0, "°"), W);
+      } else if (page == 2) {
+        const std::string &ob = id(al_ups_on_batt).state;
+        row(60, "UPS", ob == "on" ? "ON BATTERY" : ob == "off" ? "On mains" : "Cannot read", ob == "off" ? W : Y);
+        if (ob == "on") row(90, "UPS time left", num(id(ups_h).state, 1, " h"), Y);
+        else row(90, "UPS battery", num(id(ups_v).state, 2, " V"), W);
+        row(120, "Battery bank", num(id(bank_soc).state, 0, "%") + "  " + num(id(bank_v).state, 2, " V"), W);
+        row(150, "Bank state", txt(id(bank_state).state), W);
+        row(180, "House, last hour", num(id(e_avg).state, 0, " W"), W);
+      } else if (page == 3) {
+        row(60, "Essentials now", num(id(ess_w).state, 0, " W"), W);
+        row(90, "Last 24 h average", num(id(ess_avg).state, 0, " W"), W);
+        row(120, "Bank charge", num(id(bank_soc).state, 0, "%") + "  " + num(id(bank_v).state, 2, " V"), W);
+        row(150, "Lasts, at average", num(id(bank_avg_h).state, 0, " h"), W);
+        const float left = id(bank_now_h).state;         // the bank's own figure; none unless it is discharging
+        if (std::isnan(left)) row(180, "Bank state", txt(id(bank_state).state), W);
+        else row(180, "Lasts, at load now", num(left, 0, " h"), Y);
+      } else {
+        int y = 56, shown = 0;
+        if (al.empty()) say(160, 110, id(f_body), W, TextAlign::CENTER, "Nothing needs attention");
+        for (size_t p = 0; p < al.size() && shown < 5; shown++) {
+          size_t e = al.find('\n', p);
+          box(8, y - 7, 14, 14, al[p] == '!' ? R : Y);
+          say(30, y, id(f_body), W, TextAlign::CENTER_LEFT, al.substr(p + 1, e - p - 1).c_str());
+          p = e + 1; y += 26;
+        }
+        if (active + unread > shown) { if (here(y, id(f_body))) it.printf(30, y, id(f_body), DIM, TextAlign::CENTER_LEFT, "and %d more", active + unread - shown); }
+        else if (unread > 0) say(30, y, id(f_body), DIM, TextAlign::CENTER_LEFT, "Yellow = cannot be read");
+      }

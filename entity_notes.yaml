@@ -57,6 +57,21 @@ binary_sensor.ac_spc_capture_stale:
 binary_sensor.ac_watts_out_of_control:
   group: SPC — AC (packages/spc.yaml)
   note: ''
+binary_sensor.bedroom_bedroom_panel_alarm_sounding:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: on while any of the three alarms (furnace, house power, family room) or a test plays
+binary_sensor.bedroom_bedroom_panel_alarm_speaker_fault:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: only covers an amplifier that fails at boot; it cannot tell that the speaker is silent
+binary_sensor.bedroom_bedroom_panel_battery_charging:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: ''
+binary_sensor.bedroom_bedroom_panel_node_status:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: while this is off, the panel cannot sound the furnace alarm (2026-12-26)
+binary_sensor.bedroom_bedroom_panel_usb_power:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: off = running on its battery; with the SEM meter silent as well, the panel calls it a power cut
 binary_sensor.climate_adjusted_efficiency_alert:
   group: CLIMATE NORMS
   note: ''
@@ -135,6 +150,12 @@ binary_sensor.furnace_start_failed:
 binary_sensor.furnace_no_heat:
   group: FURNACE CYCLE TRACKING
   note: ALARM - furnace_start_failed, or heat called and no gas-meter step for 8 min; pushes to the phone hourly (2026-12-25)
+button.bedroom_bedroom_panel_node_restart:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: also ends the 1 h quiet that a tap starts
+button.bedroom_bedroom_panel_test_alarm_sound:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: 10 s at the set volume; never silences a real alarm
 input_datetime.furnace_no_heat_last_push:
   group: FURNACE CYCLE TRACKING
   note: last REAL no-heat push; limits repeats to one an hour, a test never sets it (2026-12-25)
@@ -514,6 +535,12 @@ input_text.gas_archive_days:
 input_text.gas_archive_years:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: year each gas_archive_<mon> slot holds, Jan..Dec; gates the _ly_ roll
+number.bedroom_bedroom_panel_alarm_volume:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: 1-10, 4 dB a step from Rev 1.4 (2 before), never silent; a real alarm goes to full after 60 s without a tap
+number.bedroom_bedroom_panel_touch_threshold:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: 0 = the touch chip's own setting; not proven to change anything on this unit (2026-12-26)
 script.ha_audit:
   group: AUDIT (packages/audit.yaml)
   note: '"Run HA Audit" — the one to call'
@@ -550,6 +577,9 @@ sensor.ac_running_watts_upper:
 sensor.ac_runtime_today:
   group: SPC — AC (packages/spc.yaml)
   note: ''
+sensor.backup_bank_runtime:
+  group: BACKUP SIZING (packages/backup_sizing.yaml)
+  note: ESTIMATE at the 24 h average load; 0.88 inverter efficiency is unmeasured (P31); blank while the SEM is silent
 sensor.backup_essentials_avg_24h:
   group: BACKUP SIZING (packages/backup_sizing.yaml)
   note: THE runtime number; time-weighted, from the integral
@@ -658,6 +688,21 @@ sensor.basement_top_off_charger_tail_floor_net:
 sensor.basement_top_off_charger_tail_window_mean_net:
   group: TOP-OFF CHARGER (esphome/top-off-charger.yaml; design in DIY-LiFePO4-UPS)
   note: 'V0.8: the FW-14 window''s CHARGE delta less the Start offset, net in the firmware (report-only); restored at boot (FW-9). Unknown for a V0.7 record'
+sensor.bedroom_bedroom_panel_battery_level:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: the power chip's own estimate, 500 mAh base
+sensor.bedroom_bedroom_panel_battery_voltage:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: ''
+sensor.bedroom_bedroom_panel_screen_step_time:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: longest of the nine drawing steps in the last minute; unknown while the screen is dark
+sensor.bedroom_bedroom_panel_touch_chip:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: touch chip settings at boot and now; this unit answers 0 for all of them, its ID too (2026-12-26)
+sensor.bedroom_bedroom_panel_touch_count:
+  group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
+  note: taps since boot; a rise with nobody near is a false touch, which would quiet a real alarm for 1 h
 sensor.climate_norms_status:
   group: CLIMATE NORMS
   note: ''

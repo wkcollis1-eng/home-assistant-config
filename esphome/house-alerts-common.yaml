@@ -1,0 +1,92 @@
+# =============================================================================
+# HOUSE ALERTS  —  the alarm list and the "is Home Assistant there" test
+# -----------------------------------------------------------------------------
+# One definition for every ESPHome display. Included with:
+#   packages:
+#     alerts: !include house-alerts-common.yaml
+# Used by: bedroom-panel.yaml.
+# reterminal-e1002.yaml still carries its own older copy (Rev 1.5, 2026-12-26),
+# WITHOUT the furnace alarm. Move it onto this file at its next revision.
+#
+# Alarms are read as TEXT on purpose: the homeassistant BINARY sensor platform
+# ignores "unavailable" and keeps the last value (homeassistant_binary_sensor.cpp,
+# 2026.12.2), so a dead alarm would read OK for ever.
+#
+# After eval_alerts, g_alerts holds one line per item, worst first:
+# "!" = active, "?" = cannot be read. Empty = all clear.
+# =============================================================================
+
+globals:
+  - id: g_alerts
+    type: std::string
+
+script:
+  - id: eval_alerts
+    then:
+      - lambda: |-
+          struct Alarm { text_sensor::TextSensor *src; const char *label; };
+          const Alarm alarms[] = {
+            {id(al_no_heat),       "Furnace is not heating"},
+            {id(al_ups_on_batt),   "UPS is running on battery"},
+            {id(al_ups_lvd),       "UPS battery nearly empty"},
+            {id(al_ups_volt),      "UPS battery voltage low"},
+            {id(al_bank_crit),     "Battery bank voltage critical"},
+            {id(al_bank_warn),     "Battery bank voltage low"},
+            {id(al_water_night),   "Overnight water leak suspected"},
+            {id(al_elec_stale),    "Electric meter not reporting"},
+            {id(al_gas_stale),     "Gas meter not reporting"},
+            {id(al_water_stale),   "Water meter not reporting"},
+            {id(al_co2_fault),     "Bedroom CO2 sensor fault"},
+            {id(al_bsmt_fault),    "Basement sensor fault"},
+            {id(al_influx),        "InfluxDB writes stopped"},
+            {id(al_audit_fail),    "Nightly HA audit failing"},
+            {id(al_audit_stale),   "Nightly HA audit has not run"},
+          };
+          std::string active, unread;
+          for (const auto &a : alarms) {
+            if (a.src->state == "on") active += std::string("!") + a.label + "\n";
+            else if (a.src->state != "off") unread += std::string("?") + a.label + "\n";
+          }
+          const float leak = id(ha_leak_now).state;
+          if (std::isnan(leak)) unread += "?Water meter leak flag\n";
+          else if (leak >= 2) active += "!Water meter reports a leak now\n";
+          const float stale = id(ha_stale_count).state;
+          if (std::isnan(stale)) unread += "?Stale system count\n";
+          else if (stale > 0) active += "!" + std::to_string((int) stale) + " monitored system(s) stale\n";
+          id(g_alerts) = active + unread;
+
+binary_sensor:
+  # The ONE test of "Home Assistant is connected". An open ESPHome log window also
+  # subscribes to states, so the client's name is checked: HA calls itself
+  # "Home Assistant <version>" (esphome/const.py, 2026.12.3). If that ever changes
+  # the display shows NO DATA: wrong, but visibly wrong.
+  - platform: template
+    id: ha_link
+    internal: true
+    lambda: |-
+      if (!api::global_api_server->is_connected_with_state_subscription()) return false;
+      for (const auto &c : api::global_api_server->active_clients()) {
+        if (strncmp(c->get_name(), "Home Assistant", 14) == 0) return true;
+      }
+      return false;
+
+sensor:
+  - {platform: homeassistant, id: ha_leak_now, entity_id: sensor.water_meter_leak_now}
+  - {platform: homeassistant, id: ha_stale_count, entity_id: sensor.watchdog_stale_sensor_count}
+
+text_sensor:
+  - {platform: homeassistant, id: al_no_heat, entity_id: binary_sensor.furnace_no_heat}
+  - {platform: homeassistant, id: al_ups_on_batt, entity_id: binary_sensor.ups_monitor_on_battery}
+  - {platform: homeassistant, id: al_ups_lvd, entity_id: binary_sensor.ups_monitor_lvd_imminent}
+  - {platform: homeassistant, id: al_ups_volt, entity_id: binary_sensor.ups_monitor_voltage_warning}
+  - {platform: homeassistant, id: al_bank_crit, entity_id: binary_sensor.battery_bank_monitor_voltage_critical}
+  - {platform: homeassistant, id: al_bank_warn, entity_id: binary_sensor.battery_bank_monitor_voltage_warning}
+  - {platform: homeassistant, id: al_water_night, entity_id: binary_sensor.water_overnight_leak_suspected}
+  - {platform: homeassistant, id: al_elec_stale, entity_id: binary_sensor.electric_meter_stale}
+  - {platform: homeassistant, id: al_gas_stale, entity_id: binary_sensor.gas_meter_stale}
+  - {platform: homeassistant, id: al_water_stale, entity_id: binary_sensor.water_meter_stale}
+  - {platform: homeassistant, id: al_co2_fault, entity_id: binary_sensor.bedroom_co2_node_co2_sensor_fault}
+  - {platform: homeassistant, id: al_bsmt_fault, entity_id: binary_sensor.basement_th_node_basement_sensor_fault}
+  - {platform: homeassistant, id: al_influx, entity_id: binary_sensor.watchdog_influxdb_writes_stale}
+  - {platform: homeassistant, id: al_audit_fail, entity_id: binary_sensor.ha_audit_failing}
+  - {platform: homeassistant, id: al_audit_stale, entity_id: binary_sensor.ha_audit_stale}
