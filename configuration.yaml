@@ -221,6 +221,13 @@ lovelace:
       icon: mdi:radar
       show_in_sidebar: true
       filename: dashboards/mmwave-hallway.yaml
+    # ADDED 2026-12-26: the iPad kiosk, same pattern.
+    ipad-home:
+      mode: yaml
+      title: iPad
+      icon: mdi:tablet
+      show_in_sidebar: true
+      filename: dashboards/ipad.yaml
 
 # ===============================================================
 # LIVE WEATHER (Updates every 10 minutes)

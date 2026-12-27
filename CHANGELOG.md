@@ -128,6 +128,36 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.26] - 2026-12-26
 
+### iPad kiosk dashboard (`ipad-home`), a new yaml-mode dashboard
+
+Unattended moment: Home Assistant or the Wi-Fi drops overnight with the iPad on screen. Working means the screen looks
+out of date, never old numbers under "All clear".
+
+- **Hardware:** iPad 8th gen, reports `iPad11,6`, iPadOS 18.3.2 [M, read over USB, n=1; Bill confirms both].
+- **New:** `dashboards/ipad.yaml` and `dashboards/views/view-ipad.yaml`; one entry in `configuration.yaml` (needs a RESTART).
+- **Built-in cards only, no charts.** One screen: status, forecast, lamps, temperatures, power, used today.
+- **Status card:** the bedroom panel's alarm list (15 alarms, the leak flag, the stale count), rendered by HA. An alarm
+  that cannot be read shows "Cannot check". "Checked HH:MM" is HA's clock, so it stops when HA does.
+- **Checked in the sandbox, real frontend, headless:** list check passed clean and caught 6 of 6 planted faults [M]; a
+  planted active alarm and an unreadable one both showed; with the socket cut, "Checked" stayed at 7:42 at 7:43 and
+  "Connection lost" appeared. Fits 1080 x 810 with the content ending at 613 [M].
+- **Speed, not a win at rest:** 25.5-28.0 ms/s idle (n=3) against 26.8-31.1 for the Overview home view (n=2) [M, PC,
+  15-25 s windows]. The iPad itself is not measured.
+- **Restarted and live, 12-26 21:40:** 2,205 entities before and after, log empty, 16 tiles and no error cards on the
+  deployed page in both orientations [M, headless render on the PC, n=1 each]. Bill reports it working on the iPad, which has its own login.
+- **Rebuilt as six pages the same evening:** Bill did not like the one screen and asked for pages like the bedroom M5Stack
+  and the office reTerminal, with more on them. Home, Air, Heating, Energy, Battery, Alerts, with page buttons and the
+  status strip along the bottom. The "one screen, no charts" lines above describe the first version. No restart needed.
+- **Checked in the sandbox:** the page check passed clean and caught 9 of 9 planted faults [M]; one planted alarm and one
+  unreadable alarm showed on the strip and the Alerts page; all 15 alarms on at once listed all 15; with the socket cut the
+  clock and "Checked" stopped and "Connection lost" appeared. No error cards in either orientation [M, n=1 render each].
+- **Furnace hours are not charted by day:** `sensor.hvac_furnace_runtime_today` still holds yesterday's total just after
+  midnight, so its daily maximum read 5.24 h on 12-26 when the sensor said 3.97 h [M]. Gas used each day is drawn instead.
+- **Alerts page:** the Filters list also shows the softener salt date (`sensor.softener_add_salt_by`), asked for by Bill.
+  A blue "Add softener salt" reminder shows at the top while `binary_sensor.softener_add_salt` is on.
+- **Open:** the alarm list is a second copy; only comments tie the two together, no audit rule.
+- Also: `docs/dashboards.md` now names the yaml-mode exception; comment in `esphome/house-alerts-common.yaml` (no code).
+
 ### ha_audit.py --baseline: a known finding with a new number is no longer NEW
 
 Unattended moment: a session ends while a known finding's live percentage moves. Working means the before/after check

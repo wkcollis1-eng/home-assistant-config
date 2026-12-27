@@ -5,6 +5,8 @@
 #   packages:
 #     alerts: !include house-alerts-common.yaml
 # Used by: bedroom-panel.yaml.
+# COPIED BY: dashboards/views/view-ipad.yaml (Jinja, same list, same words).
+# Change both together.
 # reterminal-e1002.yaml still carries its own older copy (Rev 1.5, 2026-12-26),
 # WITHOUT the furnace alarm. Move it onto this file at its next revision.
 #

@@ -1,0 +1,553 @@
+# =============================================================================
+# DASHBOARD VIEWS — iPad kiosk, six pages: Home / Air / Heating / Energy /
+# Battery / Alerts. After the bedroom M5Stack and the office reTerminal.
+# REBUILT 2026-12-26. Bill did not like the one-screen tile version: "can you set
+# up pages like the m5stack or reterminal. maybe more info then they have".
+# -----------------------------------------------------------------------------
+# HOW IT WORKS: this file is a LIST of views, included by dashboards/ipad.yaml.
+#   - Built-in cards only. The look comes from the templates under `templates:`
+#     in the first view, each written once and reused through a YAML anchor. HA
+#     ignores that key; it is there because a list has nowhere else to put it.
+#   - The markdown card gives its own config to its template as `config`, so a
+#     page only lists its entities (`rows:`) and the template does the drawing.
+#   - The page buttons are in the footer because kiosk mode hides the view tabs.
+#   - No YAML merge keys (`<<:`): HA reads them, validate_ha.py does not, so the gate
+#     fails. The current page's amber button is written out instead.
+#   - A page must not override a key that comes from an anchor: HA logs that as
+#     a duplicate key. Add keys only.
+#   - Charts read hourly or 5-minute statistics, not raw history: 24 to 288
+#     points each, so a page opens fast.
+#   - Do NOT chart sensor.hvac_furnace_runtime_today by day. Just after midnight
+#     it still holds yesterday's total, so the daily maximum is wrong: 5.2 h was
+#     drawn for 12-26 when the sensor read 4.0 h. Gas per day is drawn instead.
+#   - sensor.gas_cost_this_month and the *_bill_amount helpers are the LAST BILL
+#     TYPED IN, not this month so far. They are labelled that way here.
+#   - The page title is a section, not the view `header:`, because HA limits a
+#     header card to 700 px and the clock then sits in the middle of the page.
+#   - Every page fits 1080 x 810 WITH the top bar showing: nothing may end below
+#     644 px. The strip has no background, so a page that runs under it shows
+#     through it.
+#
+# UNATTENDED MOMENT: HA or the Wi-Fi drops overnight. The time at the top right
+# and in the bottom strip is HOME ASSISTANT'S clock, re-rendered each minute; it
+# stops when HA does. Do NOT add a clock card: that runs on the iPad and would
+# keep ticking beside dead numbers.
+#
+# A reading that is unknown or unavailable shows "--", never 0.
+#
+# ALARM LIST: a COPY of esphome/house-alerts-common.yaml (the bedroom panel's
+# list), same order and same words. Change both together.
+#
+# WEATHER: "Outside" is sensor.outdoor_temp_live. Pirate Weather's own current
+# temperature can read warm (CLAUDE.md, KNOWN ISSUES); only its forecast, wind,
+# humidity and feels-like are used.
+# =============================================================================
+
+# --- HOME ---------------------------------------------------------------------
+- title: Home
+  path: home
+  icon: mdi:home
+  type: sections
+  max_columns: 2
+  templates:
+    # Page name left, date and time right.
+    title: &title >-
+      <table role="presentation" width="100%"><tr>
+      <td><font size="6"><b>{{ config.heading }}</b></font></td>
+      <td align="right"><font size="5">{{ now().strftime('%a, %b %-d') }} &nbsp; <b>{{ now().strftime('%-I:%M %p') }}</b></font></td>
+      </tr></table>
+    # One panel: a large value (`big:`), then rows with the label left and the
+    # value right. `big`, a row, and a row's `also:` (second value) take the same keys:
+    #   entity, attr (read an attribute instead of the state), digits, prefix, unit,
+    #   fmt (a time format), words (state -> text), bad (states drawn red), color.
+    # `caption:` items go on one line under the large value. `columns:` heads the
+    # value columns. A row with `only_when: [entity, state]` shows only in that state.
+    panel: &panel >-
+      {%- macro val(r) -%}
+      {%- set s = (state_attr(r.entity, r.attr) if r.attr is defined else states(r.entity)) | string -%}
+      {%- set w = r.words | default({}) -%}
+      {%- if s in w -%}{{ w[s] }}
+      {%- elif s | lower in ['unknown', 'unavailable', 'none', ''] -%}--
+      {%- elif r.fmt is defined -%}{%- set d = as_datetime(s, none) -%}{{ as_local(d).strftime(r.fmt) if d else '--' }}
+      {%- elif is_number(s) -%}{%- set d = r.digits | default(0) -%}{{ r.prefix | default('') ~ (('%.' ~ d ~ 'f') | format(s | float(0) | round(d) + 0)) ~ r.unit | default('') }}
+      {%- else -%}{{ s | replace('_', ' ') }}{%- endif -%}
+      {%- endmacro -%}
+      {%- macro cell(r, size) -%}
+      {%- set s = states(r.entity) -%}
+      {%- set c = '#ff5252' if s in r.bad | default([]) else r.color | default('') -%}
+      <font size="{{ size }}"{{ ' color="' ~ c ~ '"' if c }}><b>{{ val(r) }}</b></font>
+      {%- endmacro -%}
+      {%- if config.big is defined -%}
+      <table role="presentation" width="100%"><tr><td align="center"><big>{{ cell(config.big, 7) }}</big></td></tr>
+      <tr><td align="center"><font size="4">
+      {%- for r in config.caption | default([]) -%}
+      {{ r.name | default('') }} {{ val(r) if r.entity is defined }}{{ ' &nbsp; ' if not loop.last }}
+      {%- endfor -%}
+      </font></td></tr></table>
+      {%- endif -%}
+      <table role="presentation" width="100%">
+      {%- if config.columns is defined -%}
+      <tr><td></td>{%- for c in config.columns -%}<td align="right"><font size="3">{{ c }}</font></td>{%- endfor -%}</tr>
+      {%- endif -%}
+      {%- for r in config.rows | default([]) if r.only_when is not defined or is_state(r.only_when[0], r.only_when[1]) -%}
+      <tr><td><font size="4">{{ r.name }}</font></td><td align="right">{{ cell(r, 5) }}</td>
+      {%- if r.also is defined -%}<td align="right">{{ cell(r.also, 5) }}</td>{%- endif -%}</tr>
+      {%- endfor -%}
+      </table>
+    # The circuits that used the most today, largest first. Keys: circuits, top.
+    # A circuit that cannot be read is counted at the bottom, not dropped.
+    most: &most >-
+      {%- set ns = namespace(l=[], bad=0) -%}
+      {%- for n, e in config.circuits.items() -%}
+      {%- set s = states(e) -%}
+      {%- if is_number(s) -%}{%- set ns.l = ns.l + [(s | float(0), n)] -%}{%- else -%}{%- set ns.bad = ns.bad + 1 -%}{%- endif -%}
+      {%- endfor -%}
+      <table role="presentation" width="100%">
+      <tr><td><font size="3">Used the most today</font></td><td></td></tr>
+      {%- for v, n in (ns.l | sort(reverse=true))[:config.top] -%}
+      <tr><td><font size="4">{{ n }}</font></td><td align="right"><font size="5"><b>{{ '%.1f' | format(v) }} kWh</b></font></td></tr>
+      {%- endfor -%}
+      {%- if ns.bad -%}<tr><td><font size="4" color="#ff5252">{{ ns.bad }} cannot be read</font></td><td></td></tr>{%- endif -%}
+      </table>
+    # The strip on every page; with `full: true`, the whole list (Alerts page).
+    alerts: &alerts >-
+      {%- set alarms = [
+        ('binary_sensor.furnace_no_heat', 'Furnace is not heating'),
+        ('binary_sensor.ups_monitor_on_battery', 'UPS is running on battery'),
+        ('binary_sensor.ups_monitor_lvd_imminent', 'UPS battery nearly empty'),
+        ('binary_sensor.ups_monitor_voltage_warning', 'UPS battery voltage low'),
+        ('binary_sensor.battery_bank_monitor_voltage_critical', 'Battery bank voltage critical'),
+        ('binary_sensor.battery_bank_monitor_voltage_warning', 'Battery bank voltage low'),
+        ('binary_sensor.water_overnight_leak_suspected', 'Overnight water leak suspected'),
+        ('binary_sensor.electric_meter_stale', 'Electric meter not reporting'),
+        ('binary_sensor.gas_meter_stale', 'Gas meter not reporting'),
+        ('binary_sensor.water_meter_stale', 'Water meter not reporting'),
+        ('binary_sensor.bedroom_co2_node_co2_sensor_fault', 'Bedroom CO2 sensor fault'),
+        ('binary_sensor.basement_th_node_basement_sensor_fault', 'Basement sensor fault'),
+        ('binary_sensor.watchdog_influxdb_writes_stale', 'InfluxDB writes stopped'),
+        ('binary_sensor.ha_audit_failing', 'Nightly HA audit failing'),
+        ('binary_sensor.ha_audit_stale', 'Nightly HA audit has not run')
+      ] -%}
+      {%- set ns = namespace(on=[], unread=[]) -%}
+      {%- for e, label in alarms -%}
+        {%- set s = states(e) -%}
+        {%- if s == 'on' -%}{%- set ns.on = ns.on + [label] -%}
+        {%- elif s != 'off' -%}{%- set ns.unread = ns.unread + [label] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- set leak = states('sensor.water_meter_leak_now') | int(-1) -%}
+      {%- if leak >= 2 -%}{%- set ns.on = ns.on + ['Water meter reports a leak now'] -%}
+      {%- elif leak < 0 -%}{%- set ns.unread = ns.unread + ['Water meter leak flag'] -%}
+      {%- endif -%}
+      {%- set stale = states('sensor.watchdog_stale_sensor_count') | int(-1) -%}
+      {%- if stale > 0 -%}{%- set ns.on = ns.on + [stale ~ ' monitored system(s) stale'] -%}
+      {%- elif stale < 0 -%}{%- set ns.unread = ns.unread + ['Stale system count'] -%}
+      {%- endif -%}
+      {%- if config.full | default(false) -%}
+        {%- for a in ns.on -%}<ha-alert alert-type="error">{{ a }}</ha-alert>{%- endfor -%}
+        {%- for a in ns.unread -%}<ha-alert alert-type="warning">Cannot check: {{ a }}</ha-alert>{%- endfor -%}
+        {%- if not ns.on and not ns.unread -%}<ha-alert alert-type="success">Nothing needs attention</ha-alert>{%- endif -%}
+        {%- if is_state('binary_sensor.hvac_filter_change_alert', 'on') -%}<ha-alert alert-type="info">Change the furnace filter</ha-alert>{%- endif -%}
+        {%- if is_state('binary_sensor.water_filter_change_due', 'on') -%}<ha-alert alert-type="info">Change the water filter</ha-alert>{%- endif -%}
+        {%- if is_state('binary_sensor.softener_add_salt', 'on') -%}<ha-alert alert-type="info">Add softener salt</ha-alert>{%- endif -%}
+      {%- else -%}
+        {%- set n = ns.on | count -%}
+        {%- set u = ns.unread | count -%}
+        {%- set at = now().strftime('%-I:%M %p') -%}
+        {%- if n -%}<ha-alert alert-type="error"><b>{{ n }} alert{{ 's' if n > 1 }}: {{ ns.on[0] }}</b> &nbsp; {{ at }}</ha-alert>
+        {%- elif u -%}<ha-alert alert-type="warning"><b>Cannot check {{ u }}: {{ ns.unread[0] }}</b> &nbsp; {{ at }}</ha-alert>
+        {%- else -%}<ha-alert alert-type="success"><b>All clear</b> &nbsp; Checked {{ at }}</ha-alert>{%- endif -%}
+      {%- endif -%}
+    strip: &strip
+      type: markdown
+      text_only: true
+      content: *alerts
+      tap_action: {action: navigate, navigation_path: /ipad-home/alerts, navigation_replace: true}
+    # Page buttons. The page you are on adds `color:`.
+    nav:
+      - &nav_home
+        type: button
+        name: Home
+        icon: mdi:home
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/home, navigation_replace: true}
+      - &nav_air
+        type: button
+        name: Air
+        icon: mdi:molecule-co2
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/air, navigation_replace: true}
+      - &nav_heating
+        type: button
+        name: Heating
+        icon: mdi:fire
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/heating, navigation_replace: true}
+      - &nav_energy
+        type: button
+        name: Energy
+        icon: mdi:flash
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/energy, navigation_replace: true}
+      - &nav_battery
+        type: button
+        name: Battery
+        icon: mdi:battery-high
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/battery, navigation_replace: true}
+      - &nav_alerts
+        type: button
+        name: Alerts
+        icon: mdi:shield-home
+        icon_height: 26px
+        tap_action: {action: navigate, navigation_path: /ipad-home/alerts, navigation_replace: true}
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - *strip
+        - type: horizontal-stack
+          cards: [{type: button, name: Home, icon: mdi:home, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/home, navigation_replace: true}}, *nav_air, *nav_heating, *nav_energy, *nav_battery, *nav_alerts]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: Home, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: sensor.outdoor_temp_live, unit: °}
+          caption:
+            - {name: Feels, entity: sensor.pirate_weather_feels_like, unit: °}
+            - {name: Humidity, entity: sensor.pirate_weather_humidity, unit: "%"}
+            - {name: Wind, entity: sensor.pirate_weather_wind_speed, unit: " mph"}
+        - type: weather-forecast
+          entity: weather.pirateweather
+          show_current: false
+          show_forecast: true
+          forecast_type: daily
+          grid_options: {columns: full}
+        - {type: tile, entity: switch.family_room_2, name: Lamp 1, icon: mdi:lamp, color: amber, tap_action: {action: toggle}}
+        - {type: tile, entity: switch.family_room_3, name: Lamp 2, icon: mdi:lamp, color: amber, tap_action: {action: toggle}}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          columns: [Now, Humidity]
+          rows:
+            - {name: Office, entity: sensor.office_reterminal_e1002_temperature, unit: °, also: {entity: sensor.office_reterminal_e1002_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Main floor, entity: sensor.main_floor_current_temperature, unit: °, also: {entity: sensor.main_floor_current_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Upstairs, entity: sensor.upstairs_current_temperature, unit: °, also: {entity: sensor.upstairs_current_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Basement, entity: sensor.basement_th_node_basement_temperature, unit: °, also: {entity: sensor.basement_th_node_basement_humidity, unit: "%", color: "#3b8fe8"}}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          rows:
+            - {name: Bedroom CO2, entity: sensor.bedroom_co2_node_co2, unit: " ppm"}
+            - {name: Furnace, entity: binary_sensor.hvac_furnace_running, words: {'on': Running, 'off': Not running}}
+            - {name: House power, entity: sensor.sem_whole_home_power, unit: " W"}
+            - {name: Water today, entity: sensor.water_daily, unit: " gal"}
+            - {name: Battery bank, entity: sensor.battery_bank_monitor_state_of_charge, unit: "%"}
+
+# --- AIR ----------------------------------------------------------------------
+- title: Air
+  path: air
+  icon: mdi:molecule-co2
+  type: sections
+  max_columns: 2
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - *strip
+        - type: horizontal-stack
+          cards: [*nav_home, {type: button, name: Air, icon: mdi:molecule-co2, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/air, navigation_replace: true}}, *nav_heating, *nav_energy, *nav_battery, *nav_alerts]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: Air, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: sensor.bedroom_co2_node_co2, unit: " ppm"}
+          caption:
+            - {name: Bedroom CO2}
+        - type: statistics-graph
+          title: CO2, last 24 hours
+          entities: [{entity: sensor.bedroom_co2_node_co2, name: CO2}]
+          stat_types: [mean]
+          period: 5minute
+          days_to_show: 1
+          hide_legend: true
+          grid_options: {columns: full, rows: 5}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          columns: [Now, Humidity]
+          rows:
+            - {name: Office, entity: sensor.office_reterminal_e1002_temperature, digits: 1, unit: °, also: {entity: sensor.office_reterminal_e1002_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Main floor, entity: sensor.main_floor_current_temperature, digits: 1, unit: °, also: {entity: sensor.main_floor_current_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Upstairs, entity: sensor.upstairs_current_temperature, digits: 1, unit: °, also: {entity: sensor.upstairs_current_humidity, unit: "%", color: "#3b8fe8"}}
+            - {name: Basement, entity: sensor.basement_th_node_basement_temperature, digits: 1, unit: °, also: {entity: sensor.basement_th_node_basement_humidity, unit: "%", color: "#3b8fe8"}}
+        - type: statistics-graph
+          title: Temperature, last 24 hours
+          entities:
+            - {entity: sensor.main_floor_current_temperature, name: Main floor}
+            - {entity: sensor.upstairs_current_temperature, name: Upstairs}
+            - {entity: sensor.basement_th_node_basement_temperature, name: Basement}
+          stat_types: [mean]
+          period: 5minute
+          days_to_show: 1
+          grid_options: {columns: full, rows: 4}
+
+# --- HEATING ------------------------------------------------------------------
+- title: Heating
+  path: heating
+  icon: mdi:fire
+  type: sections
+  max_columns: 2
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - *strip
+        - type: horizontal-stack
+          cards: [*nav_home, *nav_air, {type: button, name: Heating, icon: mdi:fire, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/heating, navigation_replace: true}}, *nav_energy, *nav_battery, *nav_alerts]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: Heating, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: binary_sensor.hvac_furnace_running, words: {'on': Running, 'off': Not running}}
+          caption:
+            - {name: Furnace now}
+          rows:
+            - {name: Ran today, entity: sensor.hvac_furnace_runtime_today, digits: 1, unit: " h"}
+            - {name: Normal full day, entity: sensor.expected_runtime_today, digits: 1, unit: " h"}
+            - {name: "Degree days, 24 h", entity: sensor.hvac_hdd65_today}
+            - {name: Normal for the date, entity: sensor.expected_hdd_today}
+            - {name: "Cost today, est.", entity: sensor.hvac_daily_total_cost_estimate, digits: 2, prefix: $}
+            - {name: Filter hours left, entity: sensor.hvac_filter_hours_remaining, unit: " h", bad: ['0', '0.0']}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          columns: [Now, Set to]
+          rows:
+            - {name: Main floor, entity: climate.main_floor, attr: current_temperature, unit: °, also: {entity: climate.main_floor, attr: temperature, unit: °}}
+            - {name: Upstairs, entity: climate.upstairs, attr: current_temperature, unit: °, also: {entity: climate.upstairs, attr: temperature, unit: °}}
+        - {type: tile, entity: climate.main_floor, name: Main floor, state_content: hvac_action}
+        - {type: tile, entity: climate.upstairs, name: Upstairs, state_content: hvac_action}
+        - type: statistics-graph
+          title: Gas used each day
+          entities: [{entity: sensor.gas_daily, name: Gas}]
+          stat_types: [change]
+          chart_type: bar
+          period: day
+          days_to_show: 7
+          hide_legend: true
+          grid_options: {columns: full, rows: 4}
+
+# --- ENERGY -------------------------------------------------------------------
+- title: Energy
+  path: energy
+  icon: mdi:flash
+  type: sections
+  max_columns: 2
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - *strip
+        - type: horizontal-stack
+          cards: [*nav_home, *nav_air, *nav_heating, {type: button, name: Energy, icon: mdi:flash, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/energy, navigation_replace: true}}, *nav_battery, *nav_alerts]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: Energy and water, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: sensor.sem_whole_home_power, unit: " W"}
+          caption:
+            - {name: House now}
+            - {name: Last hour, entity: sensor.utility_electric_power_avg, unit: " W"}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          columns: [Today, This month]
+          rows:
+            - {name: Electricity, entity: sensor.utility_electric_daily, digits: 1, unit: " kWh", also: {entity: sensor.utility_electric_monthly, unit: " kWh"}}
+            - {name: Gas, entity: sensor.gas_daily, unit: " ft³", also: {entity: sensor.gas_monthly, unit: " ft³"}}
+            - {name: Water, entity: sensor.water_daily, unit: " gal", also: {entity: sensor.water_monthly, unit: " gal"}}
+            - {name: Water cost, entity: sensor.water_cost_today, digits: 2, prefix: $, also: {entity: sensor.water_cost_this_month, digits: 2, prefix: $}}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          columns: [Electric, Gas]
+          rows:
+            - {name: Last bill, entity: input_number.electricity_bill_amount, digits: 2, prefix: $, also: {entity: input_number.gas_bill_amount, digits: 2, prefix: $}}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          top: 4
+          circuits:
+            Bedroom and office: sensor.sem_bedroom_office_daily
+            Counter 1: sensor.sem_counter_1_daily
+            Counter 2: sensor.sem_counter_2_daily
+            Dining and kitchen lights: sensor.sem_dining_kitchen_lights_daily
+            Dishwasher: sensor.sem_dishwasher_daily
+            Dryer: sensor.sem_dryer_daily
+            Family room: sensor.sem_family_room_daily
+            Fridge: sensor.sem_fridge_daily
+            Furnace: sensor.sem_furnace_daily
+            Garage: sensor.sem_garage_daily
+            Laundry and bedroom: sensor.sem_laundry_bedroom_daily
+            Master suite: sensor.sem_master_suite_daily
+            Microwave: sensor.sem_microwave_daily
+            Washer: sensor.sem_washer_daily
+            Air conditioner: sensor.sem_ac_daily
+            Other: sensor.sem_other_daily
+          content: *most
+        - type: statistics-graph
+          title: Average watts each hour
+          entities: [{entity: sensor.sem_whole_home_power, name: House}]
+          stat_types: [mean]
+          chart_type: bar
+          period: hour
+          days_to_show: 1
+          hide_legend: true
+          grid_options: {columns: full, rows: 4}
+
+# --- BATTERY ------------------------------------------------------------------
+- title: Battery
+  path: battery
+  icon: mdi:battery-high
+  type: sections
+  max_columns: 2
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - *strip
+        - type: horizontal-stack
+          cards: [*nav_home, *nav_air, *nav_heating, *nav_energy, {type: button, name: Battery, icon: mdi:battery-high, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/battery, navigation_replace: true}}, *nav_alerts]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: Battery bank and UPS, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: sensor.battery_bank_monitor_state_of_charge, unit: "%"}
+          caption:
+            - {name: Battery bank}
+            - {entity: sensor.battery_bank_monitor_bank_state, words: {IDLE: Idle, CHARGING: Charging, DISCHARGING: Discharging}}
+          rows:
+            - {name: Voltage, entity: sensor.battery_bank_monitor_battery_voltage, digits: 2, unit: " V"}
+            - {name: Power, entity: sensor.battery_bank_monitor_battery_power, unit: " W"}
+            - {name: Pack temperature, entity: sensor.battery_bank_monitor_battery_pack_temperature, unit: °}
+            - {name: Last outage, entity: sensor.battery_bank_monitor_last_outage_duration, digits: 1, unit: " h"}
+            - {name: Time left, entity: sensor.battery_bank_monitor_runtime_remaining, digits: 1, unit: " h", only_when: [sensor.battery_bank_monitor_bank_state, [DISCHARGING, HEAVY_LOAD, WARNING, CRITICAL, EMERGENCY]]}
+        - {type: heading, heading: Essential circuits, icon: mdi:home-battery}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          rows:
+            - {name: Using now, entity: sensor.backup_essentials_load, unit: " W"}
+            - {name: "Bank would run them, est.", entity: sensor.backup_bank_runtime, unit: " h"}
+    - type: grid
+      cards:
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          big: {entity: binary_sensor.ups_monitor_on_battery, words: {'on': ON BATTERY, 'off': On mains}, bad: ['on']}
+          caption:
+            - {name: UPS}
+            - {entity: sensor.ups_monitor_discharge_phase}
+          rows:
+            - {name: Voltage, entity: sensor.ups_monitor_battery_voltage, digits: 2, unit: " V"}
+            - {name: Power, entity: sensor.ups_monitor_battery_power, unit: " W"}
+            - {name: Pack temperature, entity: sensor.ups_monitor_battery_temperature, unit: °}
+            - {name: Last outage, entity: sensor.ups_monitor_last_outage_duration, unit: " min"}
+            - {name: Time left, entity: sensor.ups_monitor_runtime_remaining, digits: 1, unit: " h", only_when: [binary_sensor.ups_monitor_on_battery, 'on']}
+        - {type: sensor, entity: sensor.backup_essentials_load, name: "Essential circuits, last 24 hours", graph: line, hours_to_show: 24, grid_options: {columns: full, rows: 2}}
+
+# --- ALERTS -------------------------------------------------------------------
+- title: Alerts
+  path: alerts
+  icon: mdi:shield-home
+  type: sections
+  max_columns: 2
+  footer:
+    max_width: 1060
+    card:
+      type: vertical-stack
+      cards:
+        - type: horizontal-stack
+          cards: [*nav_home, *nav_air, *nav_heating, *nav_energy, *nav_battery, {type: button, name: Alerts, icon: mdi:shield-home, icon_height: 26px, color: amber, tap_action: {action: navigate, navigation_path: /ipad-home/alerts, navigation_replace: true}}]
+  sections:
+    - type: grid
+      column_span: 2
+      cards:
+        - {type: markdown, text_only: true, grid_options: {columns: full}, heading: House alerts, content: *title}
+    - type: grid
+      cards:
+        - type: markdown
+          text_only: true
+          grid_options: {columns: full}
+          full: true
+          content: *alerts
+        - {type: heading, heading: Filters, icon: mdi:air-filter}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          rows:
+            - {name: Furnace filter hours left, entity: sensor.hvac_filter_hours_remaining, unit: " h", bad: ['0', '0.0']}
+            - {name: Change water filter by, entity: sensor.water_filter_change_by, fmt: '%b %-d'}
+            - {name: Add softener salt by, entity: sensor.softener_add_salt_by, fmt: '%b %-d'}
+    - type: grid
+      cards:
+        - {type: heading, heading: Nightly check, icon: mdi:clipboard-check}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          rows:
+            - {name: Last run, entity: input_datetime.ha_audit_last_run, fmt: '%a %-I:%M %p'}
+            - {name: Failures, entity: input_number.ha_audit_fail_count}
+            - {name: Warnings, entity: input_number.ha_audit_warn_count}
+            - {name: Last backup, entity: sensor.backup_last_successful_automatic_backup, fmt: '%a %-I:%M %p'}
+        - {type: heading, heading: Meters last heard, icon: mdi:access-point}
+        - type: markdown
+          grid_options: {columns: full}
+          content: *panel
+          rows:
+            - {name: Electric, entity: sensor.electric_meter_age, unit: " min ago"}
+            - {name: Gas, entity: sensor.gas_meter_age, unit: " min ago"}
+            - {name: Water, entity: sensor.water_meter_age, unit: " min ago"}
