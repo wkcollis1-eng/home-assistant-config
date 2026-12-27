@@ -1,6 +1,8 @@
 # =============================================================================
 # BEDROOM PANEL  —  M5Stack CoreS3 SE, primary bedroom
 # -----------------------------------------------------------------------------
+# Rev 1.6 (2026-12-26): bedroom CO2 (Bill): the reading and an arrow on the home page, and a page
+#   with the last 8 hours as a graph. No sound and no limits: it only shows the number.
 # Rev 1.5 (2026-12-26): each alarm also says what it is, after its tune (Bill). The three clips are
 #   stored in the panel (bedroom-panel-sounds/), so speech needs neither HA nor the network. The
 #   microphones stay unused. Test Alarm Sound plays each alarm once, with its words.
@@ -19,8 +21,8 @@
 # its own tune: furnace no-heat, house power out, family room motion. That is also
 # their order when two are on at once. Everything else is silent and on screen only.
 #
-# Tap = next page (home / heating / power / battery bank / alerts). Tap while it sounds =
-# stop the alarm shown; the furnace comes back in an hour if it is still not heating.
+# Tap = next page (home / bedroom CO2 / heating / power / battery bank / alerts). Tap while it
+# sounds = stop the alarm shown; the furnace comes back in an hour if it is still not heating.
 # At night the screen is dark and the first tap only lights it.
 #
 # THE UNATTENDED MOMENTS THIS FILE IS BUILT FOR
@@ -51,6 +53,8 @@
 #      Not covered: a power cut that starts while the panel is already on battery.
 #   8. Someone sets off the family room radar in quiet hours. The panel sounds when the
 #      lights start their full flashing, so the "I saw you" blinks and the disarm still work.
+#   9. The CO2 node dies overnight. The reading becomes "--", the arrow goes and the graph gets a
+#      gap: never the last number. A restart of the panel empties the graph, and it fills again.
 #
 # Hardware: ESP32-S3 rev 0.2, 16 MB flash, 8 MB PSRAM. Pins from M5Stack's CoreS3
 # SE page and their ESPHome example (esphome-yaml, common/cores3-satellite-base.yaml).
@@ -60,7 +64,7 @@
 substitutions:
   node_name: bedroom-panel
   friendly: Bedroom Panel
-  fw_version: "1.5"
+  fw_version: "1.6"
   log_level: INFO             # bench builds: esphome -s log_level DEBUG compile
 
 packages:
@@ -379,6 +383,21 @@ globals:
     initial_value: 'false'
   - id: g_fam_time
     type: std::string
+  # bedroom CO2 (moment 9): 8 h in steps of 2 min. In memory only: flash would wear for a picture
+  - id: g_co2_log             # ppm, newest last; 0 = no reading in that step
+    type: std::array<float, 240>
+  - id: g_co2_sum             # the step being filled
+    type: float
+    initial_value: '0'
+  - id: g_co2_n
+    type: int
+    initial_value: '0'
+  - id: g_co2_rate            # ppm an hour, over the last hour; NAN = cannot tell
+    type: float
+    initial_value: 'NAN'
+  - id: g_co2_dir             # 1 = rising, -1 = falling, 0 = steady
+    type: int
+    initial_value: '0'
 
 script:
   # The alarms' rules, and nothing else, so they can be run off the device as they are.
@@ -487,7 +506,7 @@ script:
             return;
           }
           if (dark) return;                             // the first tap only lights the screen
-          id(g_page) = (id(g_page) + 1) % 5;
+          id(g_page) = (id(g_page) + 1) % 6;
 
   - id: sound
     then:
@@ -640,6 +659,36 @@ script:
           id(touch_chip).publish_state("boot: " + id(g_chip_boot) + "; now: " + show());
           id(touch_count).publish_state(id(g_taps));
 
+  # One more point on the CO2 graph, and which way it goes. The slope is taken over an hour, starts to
+  # count at 40 ppm an hour and stops below 20: on 7 days of readings (to 2026-12-26) that changed 23
+  # times a day, 1.6 of them for less than 10 min. Over half an hour it was 52 and 14.
+  - id: co2_step
+    then:
+      - lambda: |-
+          auto &log = id(g_co2_log);
+          std::copy(log.begin() + 1, log.end(), log.begin());
+          log.back() = id(g_co2_n) > 0 ? id(g_co2_sum) / id(g_co2_n) : 0.0f;
+          id(g_co2_sum) = 0.0f;
+          id(g_co2_n) = 0;
+          float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+          for (int i = 0; i < 30; i++) {                // 30 steps of 2 min
+            const float v = log[log.size() - 30 + i];
+            if (v <= 0) continue;
+            const float x = i / 30.0f, y = v - log.back();   // hours; less the newest, to keep the sums small
+            n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+          }
+          const bool ok = n >= 15 && log.back() > 0;    // half an hour of readings, and the newest is there
+          const float rate = ok ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : NAN;
+          int dir = id(g_co2_dir);
+          if (!ok) dir = 0;
+          else if (rate >= 40.0f) dir = 1;
+          else if (rate <= -40.0f) dir = -1;
+          else if (dir * rate < 20.0f) dir = 0;
+          id(g_co2_rate) = rate;
+          id(g_co2_dir) = dir;
+          // in an alarm, drawing would hold up the tap that stops it
+          if (id(g_alarm) == 0 && id(g_page) <= 1) id(g_dirty) = true;
+
   # Register 0x00 bit 5 = USB good; 0x01 bits 6-5 = 1 while charging (M5Unified, AXP2101_Class.inl).
   # Not the driver's isVbusIn(): that also wants 0x01 bit 3 clear, which M5Stack's own test does not.
   - id: power_read
@@ -656,6 +705,9 @@ interval:
   - interval: 5s
     then:
       - script.execute: power_read
+  - interval: 120s
+    then:
+      - script.execute: co2_step
   - interval: 10ms
     then:
       - script.execute: draw
@@ -818,6 +870,11 @@ sensor:
   - {platform: homeassistant, id: bank_avg_h, entity_id: sensor.backup_bank_runtime}     # at the 24 h average
   - {platform: homeassistant, id: bank_now_h, entity_id: sensor.battery_bank_monitor_runtime_remaining}  # only while discharging
   - {platform: homeassistant, id: fam_grace, entity_id: input_number.mmw_family_alarm_grace}
+  - platform: homeassistant   # the node's own 1 min mean, so one reading a minute
+    id: co2
+    entity_id: sensor.bedroom_co2_node_co2
+    on_value:                 # "unavailable" is NaN here and does not count
+      - lambda: 'if (x > 0) { id(g_co2_sum) += x; id(g_co2_n)++; }'
   - platform: homeassistant   # proof that the house has power (moment 7): it changes every 2 s
     id: meter_w
     entity_id: sensor.sem_whole_home_power
@@ -973,8 +1030,14 @@ display:
         say(8, y, id(f_body), DIM, TextAlign::CENTER_LEFT, label);
         say(312, y, id(f_body), c, TextAlign::CENTER_RIGHT, val.c_str());
       };
+      // CO2 up or down: a triangle, 15 wide and 8 high, its middle at x, y. Steady or not known: none.
+      const float ppm = id(co2).state;
+      const int dir = std::isnan(ppm) ? 0 : id(g_co2_dir);
+      auto arrow = [&](int x, int y) {
+        for (int i = 0; dir != 0 && i < 8; i++) box(x - i, y + dir * (i - 4), 2 * i + 1, 1, W);
+      };
       const int page = id(g_page);
-      const char *titles[] = {"", "Heating", "Power", "Battery bank", "Alerts"};
+      const char *titles[] = {"", "Bedroom CO2", "Heating", "Power", "Battery bank", "Alerts"};
       if (page > 0) say(8, 20, id(f_head), W, TextAlign::CENTER_LEFT, titles[page]);
       if (page > 0) say(312, 20, id(f_body), DIM, TextAlign::CENTER_RIGHT, clock(now, "%I:%M %p").c_str());
 
@@ -985,7 +1048,9 @@ display:
           const uint32_t left = gone < 3600000UL ? (3600000UL - gone) / 60000UL + 1 : 0;
           { if (here(94, id(f_body))) it.printf(160, 94, id(f_body), Y, TextAlign::CENTER, "Alarm quiet for %d min", (int) left); }
         } else {
-          say(160, 94, id(f_body), DIM, TextAlign::CENTER, clock(now, "%A, %b %d").c_str());
+          say(8, 94, id(f_body), DIM, TextAlign::CENTER_LEFT, clock(now, "%a, %b %d").c_str());
+          say(dir != 0 ? 290 : 312, 94, id(f_body), W, TextAlign::CENTER_RIGHT, ("CO2 " + num(ppm, 0, " ppm")).c_str());
+          arrow(304, 94);
         }
         auto col = [&](int x, const char *name, float v) {
           say(x, 128, id(f_body), DIM, TextAlign::CENTER, name);
@@ -995,6 +1060,45 @@ display:
         col(160, "Main", id(f1_t).state);
         col(264, "Outside", id(out_temp).state);
       } else if (page == 1) {
+        const std::string big = num(ppm, 0, "");
+        const float rate = id(g_co2_rate);
+        say(8, 60, id(f_num), W, TextAlign::CENTER_LEFT, big.c_str());
+        if (!std::isnan(ppm)) say(14 + 23 * (int) big.size(), 66, id(f_body), DIM, TextAlign::CENTER_LEFT, "ppm");   // a digit is 23 wide
+        const std::string trend = std::isnan(ppm) ? std::string("No reading") : std::isnan(rate) ? std::string("No trend yet")
+                                  : dir == 0 ? std::string("Steady") : num(std::round(std::fabs(rate) / 10.0f) * 10.0f, 0, " ppm/h");
+        say(dir != 0 ? 290 : 312, 60, id(f_body), W, TextAlign::CENTER_RIGHT, trend.c_str());
+        arrow(304, 60);
+
+        // The graph: x 72 to 311, one pixel for each 2 min; y 88 to 178. At least 200 ppm high, so that
+        // the sensor's own wobble (a few ppm) does not look like movement.
+        const auto &log = id(g_co2_log);
+        float low = 1e9f, high = 0.0f;
+        for (float v : log) if (v > 0) { low = std::min(low, v); high = std::max(high, v); }
+        if (high <= 0) {
+          say(192, 133, id(f_body), DIM, TextAlign::CENTER, "No readings yet");
+        } else {
+          int step = 0, a = 0, b = 0;
+          for (int s : {100, 200, 500, 1000, 2000, 5000, 10000}) {
+            step = s;
+            a = (int) std::floor(low / s);
+            b = std::max((int) std::ceil(high / s), a + 2);
+            if (b - a <= 4) break;
+          }
+          auto at = [&](float v) { return 178 - (int) std::lround(90.0f * (v - a * step) / ((b - a) * step)); };
+          for (int k = a; k <= b; k++) {
+            box(72, at(k * step), 240, 1, Color(70, 70, 70));
+            say(64, at(k * step), id(f_body), DIM, TextAlign::CENTER_RIGHT, std::to_string(k * step).c_str());
+          }
+          for (int i = 0; i < (int) log.size(); i++) {
+            if (log[i] <= 0) continue;                  // a gap stays a gap
+            const int y = at(log[i]), was = i > 0 && log[i - 1] > 0 ? at(log[i - 1]) : y;
+            box(72 + i, std::min(y, was) - 1, 1, std::abs(y - was) + 3, W);
+          }
+        }
+        say(72, 194, id(f_body), DIM, TextAlign::CENTER_LEFT, "8 h ago");
+        say(192, 194, id(f_body), DIM, TextAlign::CENTER, "4 h");
+        say(312, 194, id(f_body), DIM, TextAlign::CENTER_RIGHT, "now");
+      } else if (page == 2) {
         const std::string &call = id(furnace_call).state, &fire = id(furnace_fire).state;
         const bool known = (call == "on" || call == "off") && (fire == "on" || fire == "off");
         const char *st = id(g_no_heat) ? "NOT HEATING" : !known ? "Cannot read" : fire == "on" ? "Firing"
@@ -1004,7 +1108,7 @@ display:
         row(120, "Upstairs", num(id(f2_t).state, 0, "°"), W);
         row(150, "Main floor", num(id(f1_t).state, 0, "°"), W);
         row(180, "Basement", num(id(b_t).state, 0, "°"), W);
-      } else if (page == 2) {
+      } else if (page == 3) {
         const std::string &ob = id(al_ups_on_batt).state;
         row(60, "UPS", ob == "on" ? "ON BATTERY" : ob == "off" ? "On mains" : "Cannot read", ob == "off" ? W : Y);
         if (ob == "on") row(90, "UPS time left", num(id(ups_h).state, 1, " h"), Y);
@@ -1012,7 +1116,7 @@ display:
         row(120, "Battery bank", num(id(bank_soc).state, 0, "%") + "  " + num(id(bank_v).state, 2, " V"), W);
         row(150, "Bank state", txt(id(bank_state).state), W);
         row(180, "House, last hour", num(id(e_avg).state, 0, " W"), W);
-      } else if (page == 3) {
+      } else if (page == 4) {
         row(60, "Essentials now", num(id(ess_w).state, 0, " W"), W);
         row(90, "Last 24 h average", num(id(ess_avg).state, 0, " W"), W);
         row(120, "Bank charge", num(id(bank_soc).state, 0, "%") + "  " + num(id(bank_v).state, 2, " V"), W);

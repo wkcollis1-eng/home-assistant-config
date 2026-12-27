@@ -4,11 +4,11 @@ ESPHome firmware that turns an [M5Stack CoreS3 SE](https://docs.m5stack.com/en/c
 screen, speaker, ESP32-S3) into a small Home Assistant panel that makes noise when the furnace stops heating. It runs
 locally with no cloud service, and it only reads Home Assistant.
 
-![Eight screens: home, furnace alarm, house power alarm, no data, heating, power, battery bank, alerts](pages.png)
+![Nine screens: home, bedroom CO2, heating, power, battery bank, alerts, furnace alarm, house power alarm, no data](pages.png)
 
 *Drawn on a PC by the panel's own drawing code, with test values.*
 
-**Firmware: [`esphome/bedroom-panel.yaml`](../esphome/bedroom-panel.yaml)** (Rev 1.5) and
+**Firmware: [`esphome/bedroom-panel.yaml`](../esphome/bedroom-panel.yaml)** (Rev 1.6) and
 [`esphome/house-alerts-common.yaml`](../esphome/house-alerts-common.yaml), the alert list it includes. They live with the
 other ESPHome nodes because Device Builder reads that folder, and there is only one copy.
 
@@ -16,7 +16,8 @@ other ESPHome nodes because Device Builder reads that folder, and there is only 
 
 | Page (tap for the next) | Shows |
 |---|---|
-| Home | Time, date, temperature upstairs, on the main floor and outside |
+| Home | Time, date, bedroom CO2, temperature upstairs, on the main floor and outside |
+| Bedroom CO2 | The reading, how fast it is rising or falling, and a graph of the last 8 hours |
 | Heating | Furnace state, hours run today, temperature by floor |
 | Power | UPS state and battery, battery bank, house load over the last hour |
 | Battery bank | Essential load now and over 24 hours, charge, how long the bank would last |
@@ -35,6 +36,8 @@ Every other alert is silent: a red or yellow strip at the bottom of each page.
 
 - **Volume:** a slider in Home Assistant, 1 to 10, 4 dB a step. It can't reach silent, and a real alarm goes to full
   volume after a minute without a tap.
+- **CO2 arrow:** up or down, from the last hour of readings. It appears at 40 ppm an hour and goes away below 20, so the
+  sensor's own wobble doesn't show. It makes no sound and doesn't say what is too high.
 - **Night:** the screen is dark, and the first tap only lights it.
 - **Test Alarm Sound:** a button in Home Assistant that plays each alarm once with its words, about 17 seconds.
 - **Also in Home Assistant:** USB power, battery level, touch count, loop time and other
@@ -94,8 +97,9 @@ with the public domain voice `en_US-ljspeech-high`, on a PC and offline.
 
 ## Known limits
 
-- **The voice is clear, but has not been tried from bed yet.** The panel is not in the bedroom yet. Press Test
-  Alarm Sound once it is, and check the Wi-Fi signal there too.
+- **The voice is clear, but has not been tried from bed yet.**
+- **The CO2 graph starts empty after a restart of the panel.** It is kept in memory only. The arrow needs half an hour of
+  readings. If the CO2 node goes offline, the reading becomes `--` and the graph gets a gap.
 - **The house power and family room alarms** have passed in simulation but have not yet gone off for real. The furnace
   alarm was tested end to end on Rev 1.0.
 - **The battery has not been run flat yet.** It went from 100 % to 47 % in 2 h 8 min with the screen in use [M, n=1 run].

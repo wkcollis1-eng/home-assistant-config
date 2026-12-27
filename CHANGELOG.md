@@ -261,6 +261,22 @@ has lost HA it says so instead of showing old values. No UPS. Built without a ba
     yet, so this does not show that they can be heard from bed. Loop time 31 to 33 ms [M, n=4, 16:04 to 16:08], as in Rev
     1.4. The device log was not read.
   - *README corrected:* the speaker's data pin is 13, as the firmware has it. The README said 14, which is the microphone.
+- **Rev 1.6 (installed 19:13), bedroom CO2** (Bill: "since the core3 se is in the bedroom can we add the co2
+  reading and maybe a graph showing the direction of movement"):
+  - *Home page:* the CO2 reading and an arrow, next to a shorter date. *New page after home:* the reading, how fast it moves
+    and the last 8 hours as a graph. No sound, no limits and no new entities in HA.
+  - *The arrow* uses the slope over the last hour. It appears at 40 ppm an hour and goes away below 20. On 7 days of
+    recorded readings that changes 23 times a day, 1.6 of them for less than 10 min; over half an hour it would be 52 and
+    14 [M, n=10,084 readings to 12-26 18:57, replayed on the PC]. The 40 and the 20 are Claude's choices.
+  - *When the CO2 node dies* the reading becomes `--`, the arrow goes and the graph gets a gap. The graph is in memory only,
+    so a restart of the panel empties it.
+  - *Checked:* 87 broken copies of the rules and 5 of the screens each failed, and the real one passed;
+    it compiled (exit 0, fresh object) and a copy with a type error failed.
+  - *Claude's own error, caught by the simulation:* the first draft redrew the screen for CO2 while an alarm sounds, which
+    holds up the tap that stops it. It no longer does.
+  - *On the panel:* loop time 36 ms in the first minute, then 33 to 34 ms [M, n=6, 19:14 to 19:19, with the pages being
+    tapped through], against 31 to 34 on Rev 1.5. Longest strip 17 to 18 ms [M, n=6, same span]. Bill: "looks good". The
+    graph was still filling, so a full one has not been timed.
 - **On battery, longer run:** 100 % to 47 % from 13:14 to 15:22, 2 h 8 min [M, n=1 run, HA history]. The screen was in use and the
   panel restarted twice for updates, so a night with a dark screen may differ.
 - **Charging works:** 47 % at 15:22, when USB power came back, to 71 % at 16:08 [M, n=1 run, HA history].
