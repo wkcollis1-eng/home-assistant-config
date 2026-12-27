@@ -260,8 +260,8 @@ template:
       # corrected the SOURCE - the family room's SEM CT channel is the right
       # measure of what's actually wired to the bank, not one smart plug on that
       # circuit). Both prior unique_ids (backup_coffee_maker_peak_watts,
-      # backup_living_room_tv_sonos_homatics_peak_watts[_r2]) are now orphaned;
-      # see CHANGELOG.md 2026.09.11 for the full trail.
+      # backup_living_room_tv_sonos_homatics_peak_watts[_r2]) are now orphaned
+      # (registry rows deleted 2026-12-27); see CHANGELOG.md 2026.09.11 for the full trail.
       - name: "Family Room Peak Watts"
         unique_id: backup_family_room_peak_watts
         unit_of_measurement: "W"

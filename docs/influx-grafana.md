@@ -22,7 +22,8 @@ needed. "Above"/"below" in this text may point into CLAUDE.md.
   narrative) back into this "current state" section. Re-verified 2026-09-12:
   `:8086 /ping` → `X-Influxdb-Version: 1.12.4`; `sensor.influxdb_cpu_percent`
   (the 1.8.10 add-on) = `unavailable`; `sensor.influxdb_1_12_local_fork_*`
-  active. **Lesson for future sessions: a narrative entry in CHANGELOG.md does
+  active. (Since 2026-12-27 that sensor and `sensor.influxdb_memory_percent`
+  are disabled in HA, so they are absent, not `unavailable`.) **Lesson for future sessions: a narrative entry in CHANGELOG.md does
   NOT update this file's own "current state" prose — that has to be done as
   its own edit, the same day, or this file drifts exactly like this.**
 - **CORRECTED 2026-09-17: the store add-on is BACK as v6.0.0 - and v6.0.0 is

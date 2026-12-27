@@ -147,6 +147,17 @@ stops growing because of it, and the reads-per-minute chart still shows a deaf r
 - **Not yet verified:** the excludes load only at the next Home Assistant restart. Rows already written age out over the
   14-day retention, and the file itself shrinks only at a repack, so the size alarm can still trip.
 
+### Registry: three orphaned peak-watts sensors deleted, two retired InfluxDB sensors disabled
+
+Unattended moment: a real sensor dies. Working means it is not lost in a list of entities known to be dead.
+
+- **Deleted:** `sensor.coffee_maker_peak_watts`, `sensor.living_rm_tv_sonos_homatics_peak_watts` and
+  `sensor.living_room_tv_sonos_homatics_peak_watts`. No YAML has created them since 2026-09-11.
+- **Disabled, not deleted:** `sensor.influxdb_cpu_percent` and `sensor.influxdb_memory_percent`, which belong to the
+  stopped 1.8.10 add-on. The add-on stays installed as the rollback. The live 1.12 fork has its own pair.
+- **Checked:** all five read `unavailable` before and are absent from `/api/states` after. Nothing in the YAML, scripts,
+  dashboards or the Grafana JSON files in `grafana/` uses them. The dashboards in the running Grafana were not checked.
+
 ### New package `office_pc.yaml`: the PC's speakers switch off when the PC sleeps
 
 Unattended moment: the PC sleeps or wakes while Home Assistant or a plug is restarting. Working means the speakers end
