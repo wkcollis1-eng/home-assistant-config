@@ -338,10 +338,24 @@ After the flash, in order:
    design-edits §8 blockers; L6 versus O34.
 ```
 
-### P29 — battery bank `soc_offset_ma`: set it from the first all-Rev-2 bracket [LOW]
+### P29 — battery bank `soc_offset_ma`: APPROVED, set "-1.54" in the next battery-bank-monitor firmware change [LOW]
 ```
 Opened 2026-11-13 at Bill's request ("how do we make this data actionable").
 Figures and reasoning: CHANGELOG [2026.11.13]. Nothing deployed.
+
+TRIGGER FIRED 2026-12-24 18:20:50Z (CHANGELOG [2026.12.27]): i = -1.540 mA,
+b_in 27.4821 Ah, b_out 28.7151 Ah, h 985.8083 [M]; 2 s = 0.853 mA [D], so step 3
+applies: propose soc_offset_ma "-1.54". Step 6: unseen drain +1.550 mA [D], not
+below 0, so JP's offset is not falsified. It moves SOC 0.28 % of 397 Ah a month [D].
+
+APPROVED BY BILL 2026-12-27, not yet done: when esphome/battery-bank-monitor.yaml
+is next changed for another reason, set the substitution soc_offset_ma from "0.0"
+to "-1.54" in the same build. No flash for this alone. Gate: R2, DoD step 6, Bill
+installs. Expect SOC to step UP at that boot by 1.54 mA x hours_since_anchor
+(0.77 Ah at 500 h) [D: firmware, soc_offset_ma / 1000 x hours_since_anchor]; that
+is the correction, not a fault. If another clean full charge closes before the
+flash, rerun steps 1-3 on it and take a changed value back to Bill. A board, shunt
+or sense-path change before the flash voids the -1.54. After the flash: step 5.
 
 TRIGGER: the first clean full charge at or after 2026-11-27 16:31Z, seen as an
 update of sensor.basement_battery_bank_monitor_suggested_offset_current. The
