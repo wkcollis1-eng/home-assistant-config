@@ -831,6 +831,17 @@ template:
         state: >
           {{ (states('sensor.water_meter_reads_count_10min') | float(0) / 10) | round(2) }}
 
+      # Electric Meter Reads Per Minute is in its own block just below.
+
+  # Once a minute, not on every packet (2026-12-27). The electric meter has
+  # sent about 7 packets a second since 2026-12-24, and following each one
+  # wrote 121,030 recorder rows/day [M, 12-26]; this writes at most 1,440.
+  # The value is a 10-minute count, so a once-a-minute reading loses nothing
+  # the chart shows. Gas and water stay as they are: about 2,000 packets a day.
+  - trigger:
+      - platform: time_pattern
+        minutes: "/1"
+    sensor:
       - name: "Electric Meter Reads Per Minute"
         unique_id: sdr_electric_meter_reads_per_min
         unit_of_measurement: "/min"

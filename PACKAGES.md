@@ -8,7 +8,7 @@ comment, where the code is - not in a summary that has to be kept in
 step with it.
 
 ```
-configuration.yaml                      414 lines   command_line:3, counter:1, frontend:1, input_boolean:1, input_text:1 +6 more
+configuration.yaml                      428 lines   command_line:3, counter:1, frontend:1, input_boolean:1, input_text:1 +6 more
 packages/audit.yaml                     820 lines   automation:1, input_datetime:1, input_number:3, script:8 +2 more
 packages/backup_sizing.yaml             624 lines   input_button:1, sensor:3, template:14
 packages/billing_overview.yaml          689 lines   automation:1, input_datetime:2, input_number:50, input_text:4 +1 more
@@ -24,7 +24,7 @@ packages/mmwave_presence.yaml          3372 lines   automation:30, input_boolean
 packages/office_pc.yaml                 120 lines   automation:2
 packages/sem_meter.yaml                 664 lines   mqtt:1, sensor:1, utility_meter:34
 packages/spc.yaml                      4096 lines   automation:11, input_datetime:13, input_number:49, script:3, sensor:14 +3 more
-packages/utility_meters.yaml           1557 lines   automation:6, input_boolean:1, input_datetime:2, input_number:25 +3 more
+packages/utility_meters.yaml           1568 lines   automation:6, input_boolean:1, input_datetime:2, input_number:25 +3 more
 packages/watchdog.yaml                 1009 lines   automation:11, input_boolean:5, input_datetime:5, input_number:6 +2 more
 packages/water_cost.yaml                216 lines   input_datetime:1, input_number:6, template:1
 packages/water_softener.yaml            462 lines   automation:3, input_button:3, input_datetime:2, input_number:9 +1 more

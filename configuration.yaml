@@ -143,6 +143,20 @@ recorder:
       - sensor.gas_meter_last_seen
       - sensor.water_meter_last_seen
       - sensor.electric_meter_last_seen
+      # --- Electric read-count helpers (excluded 2026-12-27) ---------
+      # On 2026-12-24 the electric meter went from one packet every 11.42 s
+      # to about 7 a second. These two, plus reads_per_minute, went from
+      # 20,646 to 327,028 rows/day [M, recorder, 12-23 vs 12-26] and the
+      # database grew by over 100 MiB a day.
+      #
+      # Safe to exclude: only the reads_per_minute template and the count
+      # sensor itself read them, both from the LIVE value. The count keeps
+      # its 10 minutes in memory. It reads the recorder only to refill after
+      # a restart, so for the first 10 minutes it now counts up from zero.
+      # reads_per_minute IS still recorded, once a minute
+      # (packages/utility_meters.yaml).
+      - sensor.electric_meter_last_seen_epoch
+      - sensor.electric_meter_reads_count_10min
       # --- Basement TH node churn control --------------------------
       # The node adds roughly 58k recorder rows/day (see handover note):
       # ~43k of that is five analog channels at 10 s, which is the whole

@@ -128,6 +128,25 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.27] - 2026-12-27
 
+### Recorder: the electric meter's read-count helpers stop filling the database
+
+Unattended moment: nobody looks at the database for weeks and the meter stays in its fast mode. Working means the file
+stops growing because of it, and the reads-per-minute chart still shows a deaf receiver.
+
+- **Cause:** the electric meter went from one packet every 11.42 s to about 7 a second on 2026-12-24 at 21:08. That
+  day's `sampling_size` change fixed the read count, not the rows written. Three helper sensors went from 20,646 to
+  327,028 recorder rows a day [M, recorder `states`, one full day each, 12-23 and 12-26].
+- **Database:** 4,973.6 MiB on 12-13, 5,980.9 MiB on 12-27 [M, `sensor.recorder_db_size`]. The size alarm trips above
+  6,144 MiB. These sensors are one part of that growth; how much of it they explain was not measured.
+- **`configuration.yaml`:** `sensor.electric_meter_last_seen_epoch` and `sensor.electric_meter_reads_count_10min` are
+  no longer recorded. Only `sensor.electric_meter_reads_per_minute` uses the count, and it reads the live value.
+- **`packages/utility_meters.yaml`:** `sensor.electric_meter_reads_per_minute` now updates once a minute, so it writes
+  at most 1,440 rows a day [D: 24 x 60] against 121,030 [M, recorder, 12-26]. Same name, unique_id and formula.
+- **Side effect:** the count can no longer refill from the recorder at startup. For the first 10 minutes after a restart
+  the chart climbs from zero.
+- **Not yet verified:** the excludes load only at the next Home Assistant restart. Rows already written age out over the
+  14-day retention, and the file itself shrinks only at a repack, so the size alarm can still trip.
+
 ### New package `office_pc.yaml`: the PC's speakers switch off when the PC sleeps
 
 Unattended moment: the PC sleeps or wakes while Home Assistant or a plug is restarting. Working means the speakers end
