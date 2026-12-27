@@ -144,8 +144,11 @@ stops growing because of it, and the reads-per-minute chart still shows a deaf r
   at most 1,440 rows a day [D: 24 x 60] against 121,030 [M, recorder, 12-26]. Same name, unique_id and formula.
 - **Side effect:** the count can no longer refill from the recorder at startup. For the first 10 minutes after a restart
   the chart climbs from zero.
-- **Not yet verified:** the excludes load only at the next Home Assistant restart. Rows already written age out over the
-  14-day retention, and the file itself shrinks only at a repack, so the size alarm can still trip.
+- **Verified after the 13:01 restart:** the two excluded sensors wrote no rows in the 9 minutes to 13:10, and reads per
+  minute wrote at most one a minute [M, recorder `states`, 13:01:38 to 13:10:38]. This once the count refilled from rows
+  written before the change, so the chart did not climb from zero; later restarts will.
+- **Still open:** rows already written age out over the 14-day retention, and the file itself shrinks only at a repack,
+  so the size alarm can still trip.
 
 ### Registry: three orphaned peak-watts sensors deleted, two retired InfluxDB sensors disabled
 
