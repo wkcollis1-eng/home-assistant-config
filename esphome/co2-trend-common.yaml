@@ -1,0 +1,73 @@
+# =============================================================================
+# CO2 TREND  —  the last 8 h of bedroom CO2, and which way it is going
+# -----------------------------------------------------------------------------
+# One definition for the ESPHome displays. Included with:
+#   packages:
+#     co2_trend: !include co2-trend-common.yaml
+# Used by: reterminal-e1002.yaml (Rev 1.7).
+# COPIED FROM bedroom-panel.yaml Rev 1.6, which still carries the original: same
+# rules, same names. Change both together, and move that panel onto this file at its
+# next revision (it also has to set g_dirty after each step).
+#
+# A step with no reading is 0 and is drawn as a gap. The CO2 node sent something in
+# every one of 1440 steps of 2 min [M, 48 h to 2026-12-27, 2884 states], so a gap
+# means that the node, the link or this display was down.
+# =============================================================================
+
+globals:
+  # 8 h in steps of 2 min. In memory only: flash would wear for a picture
+  - id: g_co2_log             # ppm, newest last; 0 = no reading in that step
+    type: std::array<float, 240>
+  - id: g_co2_sum             # the step being filled
+    type: float
+    initial_value: '0'
+  - id: g_co2_n
+    type: int
+    initial_value: '0'
+  - id: g_co2_rate            # ppm an hour, over the last hour; NAN = cannot tell
+    type: float
+    initial_value: 'NAN'
+  - id: g_co2_dir             # 1 = rising, -1 = falling, 0 = steady
+    type: int
+    initial_value: '0'
+
+sensor:
+  - platform: homeassistant
+    id: co2
+    entity_id: sensor.bedroom_co2_node_co2
+    on_value:
+      - lambda: 'if (x > 0) { id(g_co2_sum) += x; id(g_co2_n)++; }'
+
+interval:
+  - interval: 120s
+    then:
+      - script.execute: co2_step
+
+script:
+  # One more point on the graph, and which way it goes. The slope is taken over an hour, starts to
+  # count at 40 ppm an hour and stops below 20: on 7 days of readings (to 2026-12-26) that changed 23
+  # times a day, 1.6 of them for less than 10 min. Over half an hour it was 52 and 14.
+  - id: co2_step
+    then:
+      - lambda: |-
+          auto &log = id(g_co2_log);
+          std::copy(log.begin() + 1, log.end(), log.begin());
+          log.back() = id(g_co2_n) > 0 ? id(g_co2_sum) / id(g_co2_n) : 0.0f;
+          id(g_co2_sum) = 0.0f;
+          id(g_co2_n) = 0;
+          float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+          for (int i = 0; i < 30; i++) {                // 30 steps of 2 min
+            const float v = log[log.size() - 30 + i];
+            if (v <= 0) continue;
+            const float x = i / 30.0f, y = v - log.back();   // hours; less the newest, to keep the sums small
+            n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+          }
+          const bool ok = n >= 15 && log.back() > 0;    // half an hour of readings, and the newest is there
+          const float rate = ok ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : NAN;
+          int dir = id(g_co2_dir);
+          if (!ok) dir = 0;
+          else if (rate >= 40.0f) dir = 1;
+          else if (rate <= -40.0f) dir = -1;
+          else if (dir * rate < 20.0f) dir = 0;
+          id(g_co2_rate) = rate;
+          id(g_co2_dir) = dir;

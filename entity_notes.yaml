@@ -249,6 +249,9 @@ binary_sensor.water_softener_regen_last_night:
 button.office_reterminal_e1002_redraw_screen:
   group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
   note: redraws the page now showing; about 30 s
+select.office_reterminal_e1002_page:
+  group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
+  note: the page showing; picking one redraws the panel, about 30 s (2026-12-27)
 button.top_off_charger_acknowledge:
   group: TOP-OFF CHARGER (esphome/top-off-charger.yaml; design in DIY-LiFePO4-UPS)
   note: 'clears a latched DONE or FAULT; the charger stays latched until pressed'

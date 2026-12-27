@@ -156,6 +156,33 @@ Unattended moment: Home Assistant or the radar node restarts at 3 am with nobody
 - **Seen end to end:** PC asleep, office empty, then a walk-in. The PC was awake 7 s after the radar turned on and its
   screen was lit 3 s later; Windows named the network card as the wake source [M, n=1, 2026-12-27].
 
+### reTerminal E1002 Rev 1.7: two more pages, and pages can be changed from Home Assistant
+
+Unattended moment: a restart, or a dead CO2 node, overnight. Working means a gap in the graph and no trend figure, never
+a line drawn across the gap or an old reading shown as current.
+
+- **Rev 1.6, Page dropdown** (`select.office_reterminal_e1002_page`): shows the page and changes it. The physical buttons
+  do not depend on it, so they work with Home Assistant down. Bill installed it: "flashed and works well".
+- **Rev 1.7, page 4, Bedroom CO2:** the reading, rising or falling and how fast, and the last 8 hours. Same rules as the
+  bedroom M5Stack: steps of 2 minutes, in memory only, the rate over the last hour, gaps stay gaps. The graph starts
+  empty after every restart.
+- **Rev 1.7, page 5, Water filter and salt:** share of the 10,000 gal limit used and the date to change the filter;
+  regenerations of salt left and the date to add salt; the next regeneration. The limit is Bill's four-month habit, not a
+  cartridge rating, so the page says "Change at" and never "filter life". A date is shown only while its flag is readable.
+- **House alerts is now page 6,** still last, so the left button from page 1 still reaches it.
+- **New shared file `esphome/co2-trend-common.yaml`** (R10): the CO2 history and trend. `bedroom-panel.yaml` Rev 1.6 still
+  carries the original, because its firmware was not touched; the header says to move it at its next revision.
+- **The alarm list now comes from `esphome/house-alerts-common.yaml`,** as that file's header asked. The office panel's own
+  copy was older and had no furnace no-heat alarm; it has one now.
+- **Checked:** the edit reverses to the live file byte for byte. Compile gate on ESPHome 2026.12.2: current and new
+  firmware built with fresh objects, a planted type error failed at its own line. Both new pages were drawn on the PC with
+  live, worst-case, dead and gap values. CO2 gave a value in every one of 1,440 two-minute steps [M, 48 h to 2026-12-27,
+  n=2,884 states, `sensor.bedroom_co2_node_co2`].
+- **Installed by Bill, live 09:06:** the panel reports config hash 0xb3799834, the hash the Device Builder compiled, and
+  the dropdown lists all six pages [M, n=1 read of `/api/states`]. Bill, after seeing it: "looks good".
+- **My error, caught before any harm:** I planned to flash the build made on the PC. Its `secrets.yaml` holds dummy
+  credentials and it would have taken the panel off Wi-Fi. Only a Device Builder build is ever installed.
+
 ## [2026.12.26] - 2026-12-26
 
 ### iPad kiosk dashboard (`ipad-home`), a new yaml-mode dashboard

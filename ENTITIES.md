@@ -394,6 +394,7 @@ switch.office_computer_speakers  Kasa plug on the PC strip, on/off only; follows
 ```
 binary_sensor.office_reterminal_e1002_node_status  display only - nothing in HA depends on it (2026-12-25)
 button.office_reterminal_e1002_redraw_screen       redraws the page now showing; about 30 s
+select.office_reterminal_e1002_page                the page showing; picking one redraws the panel, about 30 s (2026-12-27)
 sensor.office_reterminal_e1002_battery_level       the panel's own backup battery; USB powered all the time
 sensor.office_reterminal_e1002_humidity            SHT4x inside the case; not compared with a reference
 sensor.office_reterminal_e1002_temperature         SHT4x inside the case; not compared with a reference
