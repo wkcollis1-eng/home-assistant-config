@@ -122,6 +122,8 @@ notify_short_cycling_furnace           state:binary_sensor.hvac_furnace_short_cy
 notify_spc_capture_stale               state:binary_sensor.spc_capture_stale_any                             single     spc.yaml
 notify_thermostat_offline              state:climate.main_floor +1 more                                      single     hvac_performance.yaml
 notify_weather_sources_down            state:sensor.hvac_outdoor_temp_hartford_proxy                         single     hvac_performance.yaml
+office_pc_speakers_follow              numeric_state, numeric_state, homeassistant                           restart    office_pc.yaml
+office_pc_wake_on_entry                state:binary_sensor.mmw_office_occupied                               single     office_pc.yaml
 reset_automation_failure_counter       00:00:00                                                              single     automations.yaml
 reset_filter_runtime_button            state:input_button.reset_filter_runtime                               single     hvac_performance.yaml
 reset_monthly_hdd                      00:01:00, homeassistant                                               single     hvac_performance.yaml
@@ -161,4 +163,4 @@ watchdog_reset_failed                  state:binary_sensor.watchdog_battery_bank
 water_filter_changed                   state:input_button.water_filter_changed                               single     water_softener.yaml
 ```
 
-152 automations.
+154 automations.

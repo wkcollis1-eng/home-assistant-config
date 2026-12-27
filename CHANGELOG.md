@@ -126,6 +126,36 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.27] - 2026-12-27
+
+### New package `office_pc.yaml`: the PC's speakers switch off when the PC sleeps
+
+Unattended moment: the PC sleeps or wakes while Home Assistant or a plug is restarting. Working means the speakers end
+up matching the PC and are never cut off while it is awake.
+
+- **Why:** the office PC now sleeps by itself, and Bill turned off the outlet's 23:30 to 07:00 Kasa schedule, so the 3.1
+  sound system would have drawn 11 to 15 W all night. Bill put it on its own plug, `switch.office_computer_speakers`.
+- **`automation.office_pc_speakers_follow_the_pc`:** on when the PC's outlet rises above 25 W, off after 2 minutes below
+  it, and one check of the level when HA starts. The levels behind 25 W are in the package header.
+- **Checked against history:** the rule was replayed over 9 days of `sensor.computer_outlet_current_consumption` and
+  compared with Windows' own sleep, wake, boot and shutdown log. It never switched off while the PC was awake, and it
+  switched on at every logged wake and boot [M, 2026-12-18 to 12-27, n=75,466 readings, 17 awake spans].
+- **Limit of that check:** the speakers were always on in that history, so the level of an awake PC with a dark screen and
+  the speakers off (about 33 W) is arithmetic, not a reading [D: 44.5 - (15.1 - 3.8)].
+- **Fault test:** a misspelled plug id gave `entity-ref-unresolved`; a broken indent failed the validator.
+
+### Walking into the office wakes the PC
+
+Unattended moment: Home Assistant or the radar node restarts at 3 am with nobody there. Working means the PC stays asleep.
+
+- **`automation.office_pc_wake_on_entry`** (`office_pc.yaml`): `binary_sensor.mmw_office_occupied` going from "off" to "on"
+  presses `button.office_pc_wake` three times, a second apart. Coming back from unavailable does not count.
+- **`button.office_pc_wake`** is Home Assistant's own Wake on LAN integration, added in the UI. The PC's network address is
+  stored there, not in this repo, and no restart was needed.
+- **Fault test:** a misspelled button id and a misspelled radar id each gave `entity-ref-unresolved`.
+- **Seen end to end:** PC asleep, office empty, then a walk-in. The PC was awake 7 s after the radar turned on and its
+  screen was lit 3 s later; Windows named the network card as the wake source [M, n=1, 2026-12-27].
+
 ## [2026.12.26] - 2026-12-26
 
 ### iPad kiosk dashboard (`ipad-home`), a new yaml-mode dashboard

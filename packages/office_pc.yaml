@@ -1,0 +1,119 @@
+# ===============================================================
+# OFFICE PC - things that follow the PC being awake or asleep
+# ===============================================================
+# Added 2026-12-27. The sound system (3.1) drew 11 to 15 W around the clock
+# while the PC slept or was shut down. Bill put it on its own Kasa plug,
+# switch.office_computer_speakers (on/off only, no power reading).
+#
+# WIRING [M, 2026-12-27]: the speaker plug is plugged into the PC's strip, so
+# sensor.computer_outlet_current_consumption reads PC + monitor + speakers.
+# Switching the speakers on raised it from 48.9 to 60.9 W (medians, n=9 each).
+#
+# UNATTENDED MOMENT: the PC sleeps or wakes while HA or a plug is restarting.
+# Working means the speakers end up matching the PC, and are never cut off
+# while it is awake.
+#   - outlet reading unavailable: nothing is switched. numeric_state re-arms on
+#     "unavailable", so the first good reading acts on a change that was missed
+#     [S: HA 2026.12.3 homeassistant/triggers/numeric_state.py, armed_entities].
+#   - HA restarted: a trigger that attaches while already in range is NOT armed,
+#     so the start trigger below reads the level once itself.
+#   - HA or Wi-Fi down when the PC wakes: the speakers stay off until HA is back.
+#     The button on the plug works without HA.
+#
+# WHY 25 W, one level for both directions. Outlet readings:
+#   PC asleep or off, speakers off    3.7 to 4.0 W   [M, 2026-12-27, n=4]
+#   PC asleep or off, speakers on    15 to 21 W once the amplifier has gone
+#                                    quiet; up to 34 W before that [M, 9 days]
+#   PC awake, screen off, speakers on    44.3 W and up [M, 2026-12-27, 9 min]
+#   the same with the speakers off   about 33 W [D: 44.5 - (15.1 - 3.8)]
+# A higher level would switch off sooner after a sleep, but 38 W sits above the
+# 33 W of an awake PC with a dark screen. Being late costs a fraction of a cent;
+# cutting the sound of a PC that is awake is the fault to avoid.
+#
+# Turning the speakers off by hand while the PC is awake sticks until the next
+# wake or HA restart: the triggers act on the PC changing, not on the plug.
+#
+# WAKE ON ENTRY (second automation). Walking into the office sends the PC a
+# wake packet through button.office_pc_wake, made in Settings > Devices >
+# Wake on LAN. The PC's network address is stored there and not in this file,
+# because this repo is public.
+# UNATTENDED MOMENT: HA or the radar node restarts at 3 am with nobody there.
+# Working means the PC stays asleep, so only a real "off" to "on" counts; a
+# sensor coming back from unavailable or unknown does not.
+#   - The PC lights its own screen after this wake (Documents/pc-power/
+#     pc_power.py on the PC) and the same program puts it back to sleep after
+#     20 minutes without use. That matters: of 31 entries with the PC down, 14 were not followed
+#     by using it within 10 minutes [M, 2026-12-18 to 12-27, occupancy and
+#     outlet power].
+#   - No check that the PC is asleep: a packet to a PC that is awake does
+#     nothing, and a check would add the outlet as one more thing to fail.
+#   - HA, Wi-Fi or the radar down: the keyboard and mouse still wake the PC.
+# ===============================================================
+
+automation:
+  - id: office_pc_speakers_follow
+    alias: "Office PC Speakers Follow The PC"
+    description: >-
+      Speakers on when the PC wakes or boots, off 2 minutes after it sleeps or
+      shuts down. Judged by the power at the PC's outlet; header has the levels.
+    mode: restart
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.computer_outlet_current_consumption
+        above: 25
+      - platform: numeric_state
+        entity_id: sensor.computer_outlet_current_consumption
+        below: 25
+        for:
+          minutes: 2
+      - platform: homeassistant
+        event: start
+    condition: []
+    action:
+      # Only the start trigger can get here without a reading. After 5 minutes
+      # neither choice below matches, so nothing is switched; when the outlet
+      # does come back, its own trigger fires.
+      - wait_template: "{{ has_value('sensor.computer_outlet_current_consumption') }}"
+        timeout:
+          minutes: 5
+        continue_on_timeout: true
+      - choose:
+          - conditions:
+              - condition: numeric_state
+                entity_id: sensor.computer_outlet_current_consumption
+                above: 25
+            sequence:
+              - service: switch.turn_on
+                target:
+                  entity_id: switch.office_computer_speakers
+          - conditions:
+              - condition: numeric_state
+                entity_id: sensor.computer_outlet_current_consumption
+                below: 25
+            sequence:
+              - service: switch.turn_off
+                target:
+                  entity_id: switch.office_computer_speakers
+        default: []
+
+  - id: office_pc_wake_on_entry
+    alias: "Office PC Wake On Entry"
+    description: >-
+      Wakes the PC when someone walks into the office. Sent three times, a
+      second apart, because a network packet can be lost without notice.
+    mode: single
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.mmw_office_occupied
+        from: "off"
+        to: "on"
+    condition: []
+    action:
+      - repeat:
+          count: 3
+          sequence:
+            - service: button.press
+              target:
+                entity_id: button.office_pc_wake
+            - delay:
+                seconds: 1

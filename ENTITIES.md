@@ -382,6 +382,13 @@ sensor.hvac_runtime_per_hdd_month
 sensor.outdoor_temp_mean_month
 ```
 
+## OFFICE PC (packages/office_pc.yaml)
+
+```
+button.office_pc_wake            Wake on LAN entry made in the HA UI; pressed on office entry. State = time of the last press
+switch.office_computer_speakers  Kasa plug on the PC strip, on/off only; follows the PC, off 2 min after it sleeps
+```
+
 ## RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
 
 ```
