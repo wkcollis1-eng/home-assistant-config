@@ -129,6 +129,41 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.27] - 2026-12-27
 
+### Context hygiene and token efficiency, 8 weeks 2026-11-01..12-26: rescore across the move to Opus 5.6 (no HA config change)
+
+- **Method:** main-thread transcripts, `scorecard.py week|recovery` per UTC week plus `calls_1227.py`, `weeks_1227.py`,
+  `turns_1227.py`, `growth_1227.py`, `images_1227.py` and `comp_1227.py` in `C:/sandbox/token_replay/`; outputs in
+  `weeks_1227/`. Identity: the six weeks shared with the 12-20 rescore reproduce its exports byte for byte [M].
+  Units = input + 0.05 x cache read + 2 x cache write + 5 x output. Opus 5.6 lists at the 5.5 prices [S: Anthropic pricing page, 12-27].
+- **Per week** [M; per-call and per-1K columns are D = column sums / calls]:
+
+  | week from | sessions | calls | units | units/call | cw tok/call | median ctx/call | compactions / 1K calls | first call, fresh session |
+  |---|---|---|---|---|---|---|---|---|
+  | 11-01 | 8 | 1,079 | 23.2M | 21.5K | 3.78K | 104.8K | 18.5 | 39.1K |
+  | 11-08 | 23 | 2,313 | 55.4M | 24.0K | 4.72K | 106.3K | 22.0 | 39.2K |
+  | 11-15 | 20 | 1,320 | 31.6M | 24.0K | 4.60K | 102.8K | 22.7 | 41.7K |
+  | 11-22 | 23 | 3,112 | 62.9M | 20.2K | 3.77K | 109.5K | 20.9 | 40.6K |
+  | 11-29 | 48 | 5,876 | 115.1M | 19.6K | 3.57K | 107.1K | 19.4 | 40.2K |
+  | 12-06 | 66 | 3,793 | 64.2M | 16.9K | 3.01K | 102.7K | 10.5 | 41.2K |
+  | 12-13 | 43 | 3,038 | 49.5M | 16.3K | 3.10K | 101.3K | 10.9 | 42.9K |
+  | 12-20 | 57 | 3,496 | 87.1M | 24.9K | 5.96K | 110.6K | 29.5 | 44.2K |
+
+- **The per-call rise is mostly batching, not waste.** Opus 5.6 at `xhigh` runs 1.88 tools per call against 1.22 for 5.5 at
+  `xhigh`, so each call is dearer and there are fewer of them. Per typed prompt it costs less: median 205K units (n=255)
+  against 303K (n=436), Mann-Whitney p=1e-4; per tool use 13.3K against 15.2K, p=2.8e-09 [M]. **Per-call columns are
+  not comparable across the 5.5 to 5.6 change; use per prompt and per tool.** Against 5.5 at `high`: per tool the same (13.3K vs
+  13.0K, p=0.49), per prompt more (205K vs 122K, p=1.7e-06) [M]. Work mix is not controlled beyond task class.
+- **Checkpoints:** all 8 sections in 103 of 103 compactions (30 of 33 the week before), 0 older than a commit. 0 calls over 200K,
+  max 174K; 1 cache miss in 3,586 calls from 12-22 [M].
+- **Weak spot: compactions.** 103 in 3,496 calls against 73 in 6,831 the two weeks before (binomial p=2.5e-11); per 1K tool uses
+  18.1 on 5.6 `xhigh` against 14.0 on 5.5 `xhigh` [M, no test run on this pair]. The first call after one took 11.7 % of the week's
+  units against 5.0 % [D, n=103 and 73]. 11 of 57 sessions hold 61 of them [M]. Images are 17 % of context growth, so they are not
+  the main cause; tool text is [D, n=4,149 calls].
+- **Fixed start context** up from 40.2K to 44.2K tokens since 11-29 [M, n=48 and 57]. Our files account for about 0.8K of
+  it [D: CLAUDE.md +772 B, hard-rules.md 454 B, MEMORY.md +556 B, x 0.47 tok/B]; the rest is probably the harness [I: falsified if
+  a bare session outside this project shows no such rise].
+- **Not established:** what 5.6 costs at `high` (30 prompts, too few), or whether `xhigh` gives better work.
+
 ### SDR meters: one bad reading can no longer add use that never happened (P18, layer A)
 
 Unattended moment: a corrupted packet arrives while nobody is looking, or while Home Assistant is restarting. Working
