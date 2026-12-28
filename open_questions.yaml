@@ -4604,6 +4604,116 @@
     are 2/0 AWG, not 2 AWG; battery-to-busbar leads 2 AWG, all five 5.9";
     each battery a 100 A MRBF; the inverter cable a 250 A MEGA/AMG fuse.
     He asked for an inverter-charger recommendation against the spec.
+- asked: 2026-12-16
+  question: >-
+    For each of the two garage door openers, what brand and model number is
+    on the motor-unit label, and what colour is its "Learn" button?
+  blocks: >-
+    Any Home Assistant open/closed status (or control) for the two garage
+    doors. MyQ cannot be the source: in HA 2026.12.2 homeassistant/components/
+    myq is a removal stub that only raises an "integration_removed" repair
+    (Chamberlain closed the API, HA blog 2023-11-06), and the iPhone Companion
+    app cannot read another app's notifications. The local path (a ratgdo-
+    class ESPHome board on the opener's wall-button terminals) depends on the
+    opener's protocol, which the label and Learn-button colour identify.
+  answered: >-
+    Bill, 2026-12-16: "2 chamberlain model 84501" - both openers the same
+    model. Learn-button colour not given. Protocol from the model [S]: the
+    LiftMaster "Accessories Compatibility Chart" (myQ, undated, has a 2025+
+    column), page 1 header, lists 84501 in BOTH yellow-button Security+ 2.0
+    columns (2011-2021, 2022+) and NOT in the white-button Security+ 3.0
+    column (2100L 2220L 2300L 2420L 6690L 6580L 4690L). Source copy:
+    community.konnected.io/uploads/short-url/5h0Kd98bGWyMaD9KwFvbCnjDSYz.pdf.
+    R16: the chart is LiftMaster-branded, Bill's label reads Chamberlain; same
+    maker (The Chamberlain Group), same model number. Falsifier: a WHITE
+    round Learn button on either unit means Security+ 3.0, which the ratgdo
+    FAQ (ratcloud.llc) says is "not supported" - check before ordering.
+    PRIMARY [S], same day: the LiftMaster 84501 Product Guide, doc
+    LMGDENPG84501_202201_MC21 (c 2022, Bill supplied the text), Specifications
+    section: "Garage Door Opener Code Format: Security+2.0". The pack-in wall
+    control is the 882LMW, which has no motion detector, so ratgdo exposes no
+    motion entity (ratgdo features page, footnote 3).
+- asked: 2026-12-16
+  question: >-
+    Is there a free 120 V outlet within reach of a USB cable (about 6 ft) of
+    each garage door opener's motor unit, after the opener itself is plugged
+    in?
+  blocks: >-
+    Power for Garage GDO Rev 1 (one XIAO ESP32C3 board per opener, design in
+    OneDrive Desktop "Garage GDO Rev 1 - Dec 2026"). The board takes 5 V on
+    the XIAO's USB-C. Powering it from the opener's red wall-control line
+    FAILED in testing [S, Kaldek rat-ratgdo FAQ], so the board has no other
+    supply path.
+  answered: >-
+    Bill, 2026-12-16: "yes outlet for usb cable is within reach". Board
+    power is a USB-C supply at each opener. He also asked whether the opener
+    has a 5 V or 3.3 V rail to tap: none is exposed on the 84501's external
+    terminals; red-line power failed [S, mflagg2814/rat-ratgdo "Using red
+    wire for power"], and the 84501 Product Guide lists no standby-battery
+    connector (the other documented tap).
+- asked: 2026-12-16
+  question: >-
+    On one 84501, with a DC voltmeter (black probe on the white wall-control
+    terminal, red probe on the red one), what does the red line read with the
+    door at rest? And what colours are the four terminals on the back of the
+    motor unit, left to right?
+  blocks: >-
+    Confirming the Garage GDO Rev 1 RED-line clamp: the PTVS15VS1UR stands
+    off 15 V [S, distributor data] against a line the sources call "+12 V"
+    [S, Kaldek rat-ratgdo README]; an idle reading above 15 V would make the
+    clamp conduct. The terminal colours fix which opener terminal the board's
+    third (obstruction) wire lands on: the ratcloud Security+ 2.0 wiring page
+    says only "respective colored terminals".
+  answered: >-
+    CLOSED, NOT ANSWERED. Bill, 2026-12-21: "will not move forward with the
+    GDO project so question on voltage across red/white is not relevant" (two
+    typos corrected). The red-line idle voltage and the terminal colours were
+    never read: if the project is revived, ask this again before trusting the
+    PTVS15VS1UR clamp or landing the third wire.
+- asked: 2026-12-16
+  question: >-
+    Do you hand-solder SOT-23 parts, or should the three MOSFETs (AO3400A,
+    2N7002 x2) be through-hole?
+  blocks: >-
+    Garage GDO Rev 1 footprints for Q1-Q3. The SOT-23 parts are the ones the
+    reference boards were built and tested with (mflagg2814 XIAO ESP32C6
+    board) [S]; a through-hole TX part with the AO3400A's 1.45 V maximum
+    threshold [S, AOS Rev 3.1] has not been chosen.
+  answered: >-
+    Bill, 2026-12-16: "looks like i can hand solder the sot-23 parts".
+    Q1-Q3 stay SOT-23 (AO3400A, 2N7002) as on the reference board.
+- asked: 2026-12-21
+  question: >-
+    What make and model is on the label of the condensate pump the E080 and the
+    Navien share, and what do its two unconnected wires read on an ohmmeter
+    (pump unplugged, no voltage on them) with the float at rest and with the
+    high-water float raised? And does the E080, or its manual 10015109, show
+    FLOAT SWITCH terminals with a factory jumper?
+  blocks: >-
+    Leak Detector Rev 1: wiring the pump's high-water switch to the E080 so it
+    stops before the pump overflows. That the two wires are such a switch is
+    [I]; the terminals and the normally-closed contact are documented for the
+    E080CS only [S: Aprilaire 10015561, PDF p.7].
+  answered: >-
+    CLOSED, NOT ANSWERED. Bill, 2026-12-21: "will not move forward with
+    condensate pump sensor so close out that question". The pump's make and
+    model, what its two unconnected wires do, and whether the E080 has FLOAT
+    SWITCH terminals were never established; "high-water switch" stays [I].
+    If the project is revived, ask this again before wiring anything.
+- asked: 2026-12-23
+  question: >-
+    On one garage door opener, how many inches of bare center beam are there
+    between the trolley and the wall above the door with the door closed, and
+    between the trolley and the motor unit with the door fully open?
+  blocks: >-
+    Garage door open/closed status from two contacts on the opener's center
+    beam, sensing a magnet on the outer trolley half (no connection to the
+    opener's wiring). The bracket position, contact type and air gap depend on
+    the room past each end of the trolley's travel.
+  answered: >-
+    CLOSED, NOT ANSWERED. Bill, 2026-12-23: he does not want a solution that
+    needs that much wiring; the garage ceiling is about 14 ft. The two-contact
+    beam layout is dropped, so the two measurements are no longer needed.
 - asked: 2026-12-25
   question: >-
     What do the furnace control board's last six faults (menu L6F) show: is

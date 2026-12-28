@@ -856,6 +856,15 @@ Unattended moment: a chart is checked on a phone; a reading outside its limits m
 - **Undo:** `python liveband.py restore 20261222-201614` in `C:/sandbox/apex_v3_1222` (needs `HA_TOKEN`) removes only the
   bands and the label fix, plus any later edit to those two dashboards.
 
+## [2026.12.21] - 2026-12-21
+
+### Garage GDO Rev 1 and the condensate pump sensor: Bill is not going ahead; both open questions closed (no HA config change)
+
+Bill, 2026-12-21: he will not move forward with the GDO project, nor with the condensate pump sensor. The two
+unanswered entries in `open_questions.yaml` (84501 red-line voltage and terminal colours, filed 2026-12-16; condensate
+pump label, spare wires and E080 float-switch terminals, filed 2026-12-21) are closed as NOT ANSWERED. None of those
+facts was measured, so a revival has to ask them again. The earlier Garage GDO entries below stay as the design record.
+
 ## [2026.12.20] - 2026-12-20
 
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
@@ -913,7 +922,92 @@ the snapshot, 474 lines). Not yet verified: that a fresh session actually loads 
   entry dropped, no "read before" trigger removed -> 6,492 B, 58 entries, titles and links identical to the 12-20
   snapshot except the one retitled entry [M].
 
+## [2026.12.18] - 2026-12-18
+
+### Garage GDO Rev 1: enclosure drawing v10, Samtec SLW low-profile XIAO sockets (no HA config change)
+
+Bill chose low-profile sockets for the XIAO (Samtec SLW-107-01-G-S, 4.57 tall [S Samtec SLW catalog]; the stock
+sockets stood 8.5 [M]), put the part in the WKC library and the board, and asked for the drawing to follow.
+`enclosure/gdo_in_zulkit.dxf` + `.pdf` are now v10, NOT committed (not asked).
+- **Board [M]:** KiCad save 15:28 (sha256 9fc8dc1d...). The XIAO model sits 4.0 lower (z offset 11.25 -> 7.25):
+  USB mouth centre 11.45 above the board bottom (v9 15.45), XIAO top 13.06. The 15:24 save left the USB-C plug
+  model where it was, 4 above the mouth. Bill moved it at 15:28 (offset z 14 -> 9.75), and its centre is now
+  0.105 below the mouth centre [D]. U1 pad drills are still 1.0, not Samtec's 0.86 [S SLW footprint drawing Rev B].
+- **Pins:** the SLW takes only 2.16..2.92 of pin [S Samtec SLW catalog]. The XIAO's header pins are 6.04 long
+  below the plastic [M model], so they must be cut. Note 1 says so.
+- **Placement [D]:** USB hole dia 6.4 centred 14.45 above the floor, 11.25..17.65, so all of it is in the base wall,
+  2.35 below the rim. The 9.5 grommet flange ends 0.8 below the rim. XIAO top 16.06, 10.9 under the lid ceiling.
+  Floor holes, J1 and the underside parts are unchanged from v9.
+- **Open, Bill's call:** v9's assembly (slit the grommet, lay the cable into the half-hole, close the lid) no longer
+  works with the hole fully in the base. Either the cable's far end goes through the 6.4 hole, or a slot to the rim
+  is cut, which also cuts the lid seal. Note 4 says so.
+- LibreCAD's autosave (15:25) matched v9 on 651 of 651 entities, so there were no unsaved edits by Bill. v9 is kept
+  in `C:\sandbox\gdo_encl_1218b\v9_repo_backup`; the install replaced it only after its hash matched.
+- Checks: 4 + 7 span replacements, and reversing them gives each original byte for byte. Plus two hand edits, each
+  diffed: the plug note after the 15:28 save, and a note line that overran the border. ezdxf audit 0 errors;
+  dxf2pdf rc 0; sheet inspected.
+
+Files on H: this file only. Generator `C:\sandbox\gdo_encl_1218b\build_gdo.py` + `sil_gdo.py`.
+
+**REVERTED the same afternoon.** Bill on the cable: "this will not work. lets revert back to the previous dwg." The repo
+drawing is v9 again: dxf 6dd4b760, pdf 52aa5724, both hashes checked after the restore. LibreCAD's 15:36 autosave
+matched v10 on 700 of 700 entities, so there were no edits by Bill to lose. v10 is kept in
+`C:\sandbox\gdo_encl_1218b\v10_kept`. The KiCad board (15:28 save) still has the SLW sockets and the lowered XIAO;
+v9 matches the 14:51 save with the 8.5 sockets.
+
+### Garage GDO Rev 1: enclosure drawing v9 for the smaller board, TE 282834-3 J1 (no HA config change)
+
+Bill saved a smaller board again (KiCad save 14:51, sha256 7a88742e...) and asked for the LibreCAD drawing to follow.
+`enclosure/gdo_in_zulkit.dxf` + `.pdf` in the private repo are now v9, NOT committed (not asked).
+- **Board [M]:** 18.14 x 30.05 (v8 18.23 x 33.17). U1 and the plug model unmoved; the XIAO model sits 0.25 lower
+  (z offset 11.5 -> 11.25), USB mouth centre 15.45 above the board bottom (v8 15.70). J1 is now the TE 282834-3
+  (2.54 pitch); its wire-entry face and opening height (2.75..7.23) are read off the vendor model only, as no 282834
+  drawing is in the repo. H2 moved to mid-board, D3 moved and turned 180, R9 went to B.Cu.
+- **Standoff:** the board file now carries a 10 mm hex spacer model at H1/H2 (z -9.905..0.095 [M]). Bill: "the
+  standoff will be 3mm in practice", so the drawing keeps 3 mm and its note 3 says the model is not drawn.
+- **Placement [D]:** board edge 29.0 from the USB-end wall (unchanged), 17.95 from the far wall. USB hole dia 6.4
+  centred 18.45 above the floor: 4.75 in the base wall, 1.65 in the lid. XIAO top 20.06, 6.9 under the lid ceiling.
+  Floor holes: H1 X 31.96 CL +0.11, H2 X 49.66 CL -4.38. J1 pins 1.2 above the floor, R6-R9 bodies 1.31.
+- LibreCAD's autosave `#gdo_in_zulkit.dxf` (14:50) matched v8 on 624 of 624 entities: no unsaved edits by Bill.
+  v8 is kept in `C:\sandbox\gdo_encl_1218\v8_repo_backup` (hashes match the v8 record).
+- Checks: 2 + 20 span replacements, and reversing them gives each original byte for byte. Plus one hand edit (note 3
+  overran the border). ezdxf audit 0 errors; dxf2pdf rc 0; sheet inspected.
+
+Files on H: this file only. Generator `C:\sandbox\gdo_encl_1218\build_gdo.py` + `sil_gdo.py`.
+
 ## [2026.12.17] - 2026-12-17
+
+### Garage GDO Rev 1: enclosure drawing v8, smaller board + GRO025121A on the USB cable (no HA config change)
+
+Bill shrank the board (KiCad save 22:23, sha256 edba6452...) and asked for the LibreCAD drawing to show it, with the
+smaller-ID grommet on the USB-C cable too. `enclosure/gdo_in_zulkit.dxf` + `.pdf` in the private repo are now v8,
+NOT committed (not asked). Earlier today, v6/v7 (also uncommitted, not logged here until now) had added grommets
+GR3146A (USB) and GRO025121A (opener wires) and replaced a guessed USB plug with the cable STEP Bill put on U1.
+- **Board [M]:** 18.23 x 33.17 (was 19.06 x 40.56). U1 moved -6.00 in KiCad y; its sockets, headers and plug model
+  are vertex-identical after that shift. The XIAO model offset changed to (6.1, -1.75), so the XIAO moved
+  (+0.10, -5.75). J1 is now the GCT TAD05-03-1-L-G (wire entry on the bevelled face [S TAD05 spec p.1 drawing]).
+  R6/R7/R8 are on B.Cu.
+- **Placement [D]:** board edge 29.0 from the USB-end wall (was 23.0), so the plug sits where v7 drew it.
+  GRO025121A [S Essentra p.410: hole 6.4, ID 4.0, overall 8.0] stands 2.49 inside the wall, leaving 1.76 to the
+  plug's strain relief (v7: 2.56). USB hole dia 6.4 centred 18.70 above the floor: 4.5 in the base wall,
+  1.9 in the lid wall. Cable 3.3 [M model] is 0.7 loose in the 4.0 ID.
+- **Clearances [D on M model]:** R6/R7/R8 bodies 1.31 above the floor, J1 pins 0.59, on 3 mm standoffs.
+  Floor holes: H1 X 32.25 CL +1.00, H2 X 58.89 CL -5.86.
+- LibreCAD's autosave `#gdo_in_zulkit.dxf` (22:21) matched v7 on 576 of 576 entities before v8 replaced the file:
+  no unsaved edits by Bill. v7 + autosave are kept in `C:\sandbox\gdo_encl_1217\v7_repo_backup`.
+- Checks: the build_gdo.py patch is 26 span replacements, and reversing them gives the original byte for byte.
+  ezdxf audit 0 errors; dxf2pdf rc 0; sheet inspected (Detail C label overran the border, fixed).
+- Committed and pushed as fdff70e (DXF + PDF only; HEAD = origin/main = ls-remote). The KiCad sch/pro/pcb commit is
+  HELD: the new schematic moves R1 (4.7k) from ESP_TX to the Q2 gate net. The repo's `tools/netcheck.py` gives
+  "mismatches: 2" on it (HEAD: 0), the README says chip side, and as a divider the worst-case gate is 2.18 V
+  [D: 2.64 x 4.7/5.7] against the 2.5 V RDS(on) spec point. Asked Bill whether the move is intended.
+  DRC with --schematic-parity on the working copy: parity 0, unconnected 0, 16 silk/lib-mismatch warnings.
+- Bill confirmed the R1 move is intended: "if r2 fails, r1 holds" (gate-side pull-down keeps Q2 off with R2 open).
+  Committed and pushed bc1219e (kicad sch/pro/pcb) and b826eed (README section 2 diagram, netlist rows, R1 role, D1,
+  D8, TX hold-off row; netcheck.py intent). netcheck: bc1219e netlist "mismatches: 0", previous netlist "mismatches: 2".
+  HEAD = origin/main = ls-remote b826eed. tools/gen_gdo.py still has R1 on ESP_TX (stale generator, not edited).
+
+Files on H: this file only. Generator `C:\sandbox\gdo_encl_1217\build_gdo.py` + `sil_gdo.py`.
 
 ### Garage GDO Rev 1: rolling code across a power cut, C3/C6 difference + planned boot jump (no HA config change)
 
@@ -948,6 +1042,193 @@ pre-edit snapshot gives byte-identical text (sha 7cba0eea / 04bc7b7a); a one-byt
 Gates: no HA config touched, so `gate.py`, 2c on config and `check_config` do not apply.
 Left open: the YAML step is not written or compiled (needs Bill's go and the esp-firmware-validation gate);
 the 84501 red-line voltage and terminal colours (open_questions.yaml) still block the clamp check.
+
+### Garage GDO Rev 1: board review of dividers and traces (no HA config change)
+
+Bill asked for a review of the board's dividers and traces. Review only: his board file (open in KiCad) was not
+edited. The kit, `C:\Users\wkcol\pcb-eval\garage-gdo` (local, in no repo), has the method and every figure, in
+its README section "12-17 review".
+- **Traces [M]:** a new label-blind copper check (`tools/copperconn.py`) joins exactly the intended pads on all 12
+  used nets. It was proven both ways: an injected open SPLIT the net, and an injected short MIXED four nets.
+  Schematic netcheck 0 mismatches; DRC 0 unconnected and no short, saved fills = refill.
+- **Parity:** 6 warnings, R6/R7/R8 pads 1/2 swapped against the schematic. Electrically identical, but the next
+  Update PCB from Schematic would move those nets under the existing copper.
+- **Q2 TX divider:** R1 4.7k is on the pin side, so the gate gets the full pin voltage (>= 2.64 V worst [D]). The
+  repo README D1 (2.72/2.18 V) and its diagram describe a gate-side divider the board does not have.
+- Still open from 12-16: there is no fabricated USB-orientation mark on U1. A reversed XIAO would drive Q2 and hold
+  RED low [I, untested].
+
+## [2026.12.16] - 2026-12-16
+
+### Garage door open/closed status: MyQ route closed; opener question filed (no HA config change)
+
+Bill asked for a script linking the MyQ app's status for the two garage doors
+into HA. **NO CHANGE built**, for these reasons:
+
+- `homeassistant/components/myq` at the deployed 2026.12.2 (`ha_source.py`, R6)
+  is a removal stub. `async_setup_entry` only raises an
+  `integration_removed` repair that points at the HA blog of 2023-11-06.
+  Chamberlain closed its API to third parties, so no MyQ-cloud script exists to
+  write.
+- The phone is `Apple iPhone17,5`, Companion app 27.2.1 (device registry).
+  iOS gives no notification-listener sensor, so MyQ push notifications cannot
+  be relayed into HA either.
+- The workable route is local: a ratgdo-class ESPHome board on each opener's
+  wall-button terminals, or a door contact/tilt sensor if status alone is
+  enough. Which board fits depends on the opener's protocol. That is a
+  physical fact (R14), filed in `open_questions.yaml` 2026-12-16: brand, model
+  and Learn-button colour of each opener.
+
+Files: `open_questions.yaml` (+1 entry, pure append), this file.
+Audit: 0 FAIL, 1 WARN, 3 INFO. The WARN is that new open question.
+
+**Answered the same day:** two Chamberlain 84501. The LiftMaster Accessories
+Compatibility Chart (page 1 header) [S] lists the 84501 as Security+ 2.0 with a
+yellow Learn button, not 3.0. So ratgdo and Konnected blaQ both apply. The
+falsifier is a white round Learn button, which would mean Security+ 3.0; the
+ratgdo FAQ says 3.0 is "not supported". Nothing built yet: the board choice is
+Bill's. Confirmed by the 84501 Product Guide itself
+(LMGDENPG84501_202201_MC21, Specifications section) [S]: "Garage Door Opener
+Code Format: Security+2.0". The pack-in wall control is the 882LMW, which has
+no motion detector, so there will be no motion entity.
+
+### Garage GDO Rev 1: ESP32-C3 board schematic + firmware compile; three open questions (no HA config change)
+
+Bill asked for a KiCad 10 schematic of a DIY ratgdo-type board (one per 84501
+opener; 1 board for 2 doors rejected: esphome-ratgdo `MULTI_CONF = False` and
+`UART_NUM_1` hard-coded [S, `__init__.py:13`, `ratgdo_uart_esp32.cpp:37`], and
+one failure would take both doors dark).
+
+- Design: XIAO ESP32C3 (WKC socketed footprint) + mflagg2814/rat-ratgdo
+  interface values [S]: AO3400A TX open-drain with 4.7k gate pull-down,
+  2N7002 RX inverter, optional 2N7002 obstruction inverter (R6 omittable,
+  firmware then takes obstruction over serial [S, `ratgdo.cpp:404`]),
+  PTVS15VS1UR clamps, USB-C power (red-line power FAILED for Kaldek [S]).
+  Pins TX GPIO3, RX GPIO4, OBST GPIO5; GPIO21 avoided because it carries the
+  ROM boot log [S, ESP32-C3 datasheet v2.5 Table 2-1].
+- Checks [M]: ERC "Errors 0 Warnings 3" (all lib_symbol_mismatch, cosmetic);
+  `netcheck.py` 19 nets, 0 mismatches, and fires on an injected J1.3->J1.2
+  fault. Firmware `C:\sandbox\garage_gdo_c3` compiled with ESPHome 2026.11.3
+  (add-on version), exit 0, ratgdo UART + secplus2 built for esp32c3.
+  **Not built, not tested on an opener.** Compiled is not working.
+- Risks carried into the README: C3 not an upstream-tested target [I]; red-line
+  idle voltage unmeasured vs the 15 V TVS standoff; photo-eye LOW level unknown
+  (must be < 1.1 V [D, 2N7002 Vth min 1.0 V x 110k/100k]); unattended close
+  has no warning strobe (blaQ has one [S]).
+- Delivered to `Desktop\Garage GDO Rev 1 - Dec 2026\` (KiCad project, PDF, BOM,
+  netlist, ERC, firmware yaml + log, datasheets, generator, README with the
+  tagged fact/risk tables and a bring-up test plan).
+- R14: three questions filed in `open_questions.yaml` (outlet at each opener;
+  red-white idle voltage and terminal colours; SOT-23 hand soldering).
+
+Files: `open_questions.yaml` (+3 entries, pure append), this file.
+
+**Answered the same day:** outlet within USB reach of each opener (yes) and
+SOT-23 hand soldering (yes); both recorded in `open_questions.yaml` (+10 lines,
+pure insert). The red-line voltage / terminal-colour question stays open. New
+[S] fact: the one tested XIAO ESP32-C6 build (mflagg2814/rat-ratgdo, commit
+dd6b98d) runs `secplus_gdo` (gdolib), not esphome-ratgdo, and its opener needed
+a gdolib RX-framing patch. So "C6 is safer" holds only for C6 + secplus_gdo,
+the exact tested combination; C6 + esphome-ratgdo is as untested as C3. MCU and
+firmware choice left to Bill.
+
+**Dual-module board, same day (Bill: "can the board be designed for both
+options? just switch out the socketed esp?"): yes.** U1 is unchanged (WKC
+XIAO socketed footprint). TX moved to D4 (pad 5) and RX to D10 (pad 11), with
+OBST still on D3. These are C6 GPIO22/GPIO18/GPIO21 and C3 GPIO6/GPIO10/GPIO5
+[S, Seeed XIAO wiki pin tables; C3 column also M, from 6 deployed configs].
+The C6 pins match mflagg's tested board. None of the three is a strapping pin
+on either chip, and none drives an output at reset [S, ESP32-C3 datasheet
+v2.5 Table 2-1/p30; ESP32-C6 datasheet v1.6 Table 2-2/p33]. Schematic: ERC
+"ERC messages: 3  Errors 0  Warnings 3"; netcheck "total nets: 19 |
+mismatches: 0"; the old C3 netlist against the new intent gave "mismatches: 2".
+Firmware, ESPHome 2026.11.3:
+- C6 + secplus_gdo (grgdo package pinned to 6bae37d): EXIT=0, "Successfully
+  compiled program."
+- C3 + esphome-ratgdo, repinned: EXIT=0, "Successfully compiled program."
+Compiled is not working; neither has been on an opener.
+mflagg's gdolib RX-framing patch is not upstream: secplus_gdo now pins gdolib
+v1.2.13, which has no header framing [S], and the patch does not apply to it
+("patch failed: gdo.c:2086" [M]). mflagg reports that basic open/close and
+light worked without it [S]. Desktop folder refreshed.
+
+Moved 2026-12-16 at Bill's request to the PRIVATE GitHub repo
+`wkcollis1-eng/Garage-Door-Controller` (clone `C:\repos\Garage-Door-Controller`,
+first commit 7b17e4f, 23 files incl. the vendor datasheet PDFs; `.gitignore` keeps the
+KiCad backups and `.kicad_prl` out). The Desktop folder is emptied. Not scrubbed for
+public: it holds local paths, "in stock" notes, the private kicad-lib datasheet path,
+and its XIAO footprint lives only in the private kicad-lib.
+
+Repo commit 3374334 (2026-12-16): status LED (LTL-4231N via R9 1k on XIAO D5; ~1.2 mA [D]);
+heartbeat while starting, solid when working, 5 Hz on fault, in both firmware files
+(both compile, EXIT=0 [M, n = 1 build each]). Corrected my own R6 overstatement: R6 may
+be fitted with a C6 (D3 unread). README section 11 lists pre-close warning options
+(opener's own time-to-close warning, board sounder, HA-side warning) against
+16 CFR 1211.14 [S]; tapping the opener's speaker is not recommended.
+Bill chose option A (2026-12-16), which makes the C6 the primary build. Repo commit
+3c9ff10: the C6 firmware declares secplus_gdo's close_notification switch and turns
+it ON at every boot (it defaults OFF), so every close from HA first starts the
+opener's own warning and closes 11 s later [S, gdo_door.cpp]. Not verified on an
+84501 [I]: with no opener TTC the door still closes, unwarned (bring-up 5b, risk R19).
+
+### Garage GDO Rev 1: board laid out in the Zulkit IP65 box, LibreCAD DXF (no HA config change)
+
+Bill is considering the Zulkit IP65 box (3.27 x 2.28 x 1.30 in [S listing title], 4-pack) and asked
+for a LibreCAD layout, with the board on 3 mm nylon standoffs [Bill]. The box is not in hand,
+so every box figure comes from the listing.
+
+- New files in the private repo, untracked and NOT committed:
+  `enclosure/gdo_in_zulkit.dxf` (mm; plan, elevation A-A, section B-B, notes) and its
+  LibreCAD `dxf2pdf` render `.pdf`. Generator: `C:\sandbox\gdo_encl_1216\build_gdo.py`; the
+  box figures are parameters at its top. Board outlines come from the KiCad GLB of the 21:12
+  board save (sha256 e3c9d17d...). The placed extents match the GLB within 0.06 mm [M, 4
+  block/layer extents checked].
+- The listing contradicts itself. Its "inner 57 wide" cannot fit inside a 2.28 in (57.91)
+  outer, and the photo's pixel scale gives 51 [D]. Its 64 and 61 labels do not match their
+  arrows.
+- On 3 mm standoffs the USB-C centre sits 17.09 above the floor [D]. A 6.5 mm plug [I]
+  reaches 20.34, past the 20 mm rim [S listing, +/-2], so the USB cable has to leave through
+  a rim notch, and IP65 is lost there. A 25 mm straight plug [I] ends 1 mm from the wall,
+  which leaves no room to clamp the cable inside: support it outside the box instead.
+  This corrects my own first plan (R13), made before delivery, to clamp the cable inside.
+- J1 pins end 0.10 above the floor [D, Phoenix 1984620 model]. The Anytek BOM part's pin
+  length is unread. Trim the leads.
+- XIAO top is 19.81 above the floor, 7.2 under the lid ceiling [D, C3 model]. The C6 has no
+  model, so its height is unchecked.
+- Floor holes: H1 X 26.24, CL +3.46; H2 X 60.28, CL -6.26. X is measured from the USB-end
+  inner wall, CL from the cavity centreline.
+- **Correction, same evening (R13, my errors).** Two bullets above are wrong; the DXF/PDF in
+  `enclosure/` are now v4 (still not committed).
+  - "The C6 has no model" was false. Its STEP has been in kicad-lib since 16:44, and Bill's
+    21:45 save embeds it on U1 (offset z 11.5) with both C3 models hidden (sha256 d9f19d51...).
+    Only U1's model list changed: the other 17 GLB exports are vertex-identical [M].
+  - The 17.09 USB-C centre came from the C3 shell's side walls, which run down into the PCB.
+    The receptacle mouth face spans 13.60..16.81 above the board bottom, centre 15.20 [M]:
+    v3 drew the plug 1.11 low.
+  - With the C6 as placed: USB centre 18.70 above the floor, XIAO top 20.31, 6.7 under the
+    lid ceiling [D]. A 4 mm cable [I] tops out at 20.70, above the 20 rim, so the lid wall
+    needs a matching notch: base 3.8 deep, lid 1.2 deep, both 5 wide [D]. The 25 mm plug [I]
+    ends 0.9 from the wall.
+  - As placed, the C6 PCB underside is 0.25 above the header plastic top [M model]. The
+    drawing uses the placement as saved.
+  - `check_dxf.py` now also checks the C6 underside and the notch. It MISMATCHes v3 on 3
+    checks and passes v4 on all 5, within 0.06 mm [M].
+- **Committed and pushed, 22:26 (Bill asked).** Bill re-saved the board at 22:15. Compared with
+  21:45, only D2 moved: +1.00 mm in KiCad x. That came from a vertex compare of the GLB exports
+  (17 parts plus the board); the other 16 parts and the board were identical [M]. D2 is drawn
+  in the plan and B-B views, so I redrew the sheet as v5. An entity diff of v4 against v5 replaces
+  13 of v4's 513 entities with 14 new ones, all of them D2 or note 1 [M]. `check_dxf.py` has no per-part
+  check, so it could not see the move: both v4 and v5 pass it. The DRC on the 22:15 board, run
+  with `--schematic-parity`, found 0 violations, 0 unconnected items and 0 parity issues. Changing
+  R9's value in a copy produced 1 parity issue [M].
+  Garage-Door-Controller (private) is now `80d51d7..d4a3f21`, in three commits:
+  `7517a21` enclosure DXF + PDF; `e039ec4` Q1/Q3 -> Microchip 2N7002-G (README, schematic, project
+  file); `d4a3f21` PCB (synced from the schematic, D2 moved, re-routed, 3D models embedded
+  including the C6). Each commit passed the staged gitleaks scan, and every blob matches its file.
+  Not committed: LibreCAD's autosave `enclosure/#gdo_in_zulkit.dxf`, and the untracked
+  2N7002-G datasheet PDF (Bill did not ask for it).
+
+Files on H: this file only.
 
 ## [2026.12.15] - 2026-12-15
 
