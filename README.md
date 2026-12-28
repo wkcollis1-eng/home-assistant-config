@@ -4,13 +4,13 @@
 
 ![Build Status](https://github.com/wkcollis1-eng/home-assistant-config/workflows/Validate%20Home%20Assistant%20Config/badge.svg)
 ![License](https://img.shields.io/github/license/wkcollis1-eng/home-assistant-config)
-[![Baseline Analysis](https://img.shields.io/badge/Baseline-v1.4.0-blue)](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-)
+[![Baseline Analysis](https://img.shields.io/badge/Baseline-v1.7.0-blue)](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-)
 
 > **📊 Real-time implementation of:** [Residential HVAC Performance Baseline](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-) - Four-year statistical analysis establishing monitoring thresholds
 
 ## Overview
 
-This Home Assistant configuration implements **real-time monitoring** of HVAC performance against rigorously-established baselines derived from four years of operational analysis (2022–present). The system applies statistical process control methodology typically used in manufacturing to residential heating systems.
+This Home Assistant configuration implements **real-time monitoring** of HVAC performance against rigorously-established baselines derived from four years of operational analysis (2022–2025). The system applies statistical process control methodology typically used in manufacturing to residential heating systems.
 
 All target values, statistical thresholds, and alert logic are derived from the companion [Residential HVAC Performance Baseline](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-) repository, which documents the comprehensive energy analysis that established these diagnostic thresholds.
 
@@ -19,12 +19,14 @@ All target values, statistical thresholds, and alert logic are derived from the 
 - **HDD/CDD Tracking** - Heating/cooling degree days with 7-day rolling averages
 - **Efficiency Monitoring** - Runtime per HDD with auto-calculated statistical bounds (±2σ)
 - **Recovery Rate Analysis** - Setback recovery tracking with weather adjustment
-- **Climate Norms Comparison** - 18-year historical data for performance context
+- **Climate Norms Comparison** - NCEI 1991–2020 daily normals (Bradley Airport) for performance context
 - **Filter Tracking** - Runtime-based filter change alerts
 - **Furnace Cycle Analysis** - Zone overlap detection and chaining index
 - **Daily/Monthly Reporting** - CSV exports for long-term analysis
 
 ## 📊 Dashboard Gallery
+
+*Screenshots from early February 2026. Baselines and control limits have changed since; see [Performance Baselines](#performance-baselines) for current values.*
 
 ### Real-time Performance Monitoring
 
@@ -47,7 +49,7 @@ All target values, statistical thresholds, and alert logic are derived from the 
     <td><img src="docs/images/dashboard-daily-runtime.png" alt="Daily Runtime" width="400"/></td>
   </tr>
   <tr>
-    <td align="center"><b>7-Day Rolling Efficiency</b><br/>Current: 9.1 min/HDD vs control limits (6-14 min/HDD)</td>
+    <td align="center"><b>7-Day Rolling Efficiency</b><br/>Current: 9.1 min/HDD | 7-Day Mean: 9.2 min/HDD</td>
     <td align="center"><b>Daily Runtime per HDD</b><br/>Today: 7.5 min/HDD | 7-Day Mean: 9.2 min/HDD</td>
   </tr>
 </table>
@@ -61,7 +63,7 @@ All target values, statistical thresholds, and alert logic are derived from the 
   </tr>
   <tr>
     <td align="center"><b>System Health Dashboard</b><br/>Real-time alerts for efficiency degradation & data integrity</td>
-    <td align="center"><b>Performance Metrics</b><br/>CCF/1k HDD: 90.3 | Building UA: 493 BTU/hr-°F</td>
+    <td align="center"><b>Performance Metrics</b><br/>Month to date: 92.0 CCF/1k HDD | Building UA: 378 BTU/hr-°F</td>
   </tr>
 </table>
 
@@ -93,9 +95,9 @@ This configuration is designed for homeowners and DIY enthusiasts who want to:
 | --- | --- |
 | **Square Footage** | 2,440 ft² |
 | **Location** | Central Connecticut |
-| **Heating** | Gas furnace, 60,556 BTU/hr input |
-| **Zones** | 1F and 2F (Honeywell Lyric T6 Pro) |
-| **Annual HDD** | 6,270 (65°F base) |
+| **Heating** | Gas furnace, 100,000 BTU/hr nameplate input (81,300 measured, October 2026) |
+| **Zones** | 1F and 2F (Ecobee; Honeywell T6 Pro until June 2026) |
+| **Annual HDD** | 5,629 (65°F base, Bradley Airport, 2025) |
 | **Balance Point** | 59.0°F |
 | **Site EUI** | 41.7 kBTU/ft²-yr |
 
@@ -130,7 +132,7 @@ This monitoring system implements the analysis from the companion [**Residential
 | **Purpose** | Establish diagnostic thresholds | Monitor against thresholds |
 | **Timeframe** | 4-year retrospective (2022-2025) | Real-time, continuous |
 | **Data Source** | Utility bills, weather data | HVAC telemetry, sensors |
-| **Output** | Target values (90.3 CCF/1k HDD, 493 BTU/hr-°F UA) | Performance vs targets |
+| **Output** | Target values (102.0 CCF/1k HDD, 593 BTU/hr-°F UA) | Performance vs targets |
 | **Methodology** | Billing-aligned statistical analysis | Statistical process control |
 
 **📊 See the baseline analysis for:**
@@ -141,14 +143,14 @@ This monitoring system implements the analysis from the companion [**Residential
 
 ## What This Tracks
 
-### Current Performance Metrics
+### Example Readings
 
-Based on live monitoring data:
+From the early February 2026 screenshots above:
 
-- **Zone Balance**: Maintains 55-60% balance between floors (target: balanced distribution)
-- **Efficiency**: Current 9.1 min/HDD vs 7-day mean of 9.2 min/HDD
+- **Zone Balance**: 55.6% of runtime on the 2nd floor (45-65% counts as balanced)
+- **Efficiency**: 9.1 min/HDD over 7 days vs a 7-day mean of 9.2 min/HDD
 - **Cycle Performance**: 6.0 min average cycle (1F), 6.6 min (2F)
-- **Statistical Bounds**: Auto-calculated ±2σ control limits (6-14 min/HDD)
+- **Statistical Bounds**: Control limits auto-calculated as the 7-day mean ±2σ
 - **Recovery Tracking**: Monitors setback recovery with weather adjustment
 - **Zone Overlap**: 19% concurrent operation, chaining index 1.38
 
@@ -158,11 +160,11 @@ These are the targets my system is measured against, derived from the [Residenti
 
 | Metric | Target | Alert Threshold | Source Document |
 |--------|--------|-----------------|-----------------|
-| **Heating Intensity** | 95.5 CCF/1k HDD | +10% | [BASELINE_REPORT.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/BASELINE_REPORT.md) |
-| **Building UA** | 493 BTU/hr-°F | Reference only | [METHODOLOGY.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/METHODOLOGY.md) |
-| **Site EUI** | 41.7 kBTU/ft²-yr | ±5% | [DATA_SUMMARY.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/DATA_SUMMARY.md) |
+| **Heating Intensity** | 102.0 CCF/1k HDD | None (fixed alert retired February 2026 for ±2σ runtime limits) | [DATA_SUMMARY.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/DATA_SUMMARY.md) |
+| **Building UA** | 593 BTU/hr-°F | Flagged above +10% | [METHODOLOGY.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/METHODOLOGY.md) |
+| **Site EUI** | 41.7 kBTU/ft²-yr | Flagged above +5% | [DATA_SUMMARY.md](https://github.com/wkcollis1-eng/Residential-HVAC-Performance-Baseline-/blob/main/DATA_SUMMARY.md) |
 | **Balance Point** | 59.0°F | Fixed | Baseline HDD optimization |
-| **Runtime/HDD Bounds** | 6-14 min/HDD | ±2σ | Statistical process control |
+| **Runtime/HDD Limits** | 7-day mean | ±2σ, recalculated from the last 7 days | Statistical process control |
 
 **How Baselines Drive This Implementation:**
 - Template sensors use baseline-derived constants (UA, balance point, equipment capacity)
@@ -177,10 +179,10 @@ These are the targets my system is measured against, derived from the [Residenti
 | Feature | This Repo | Typical HA Setup |
 |---------|-----------|------------------|
 | **Statistical Rigor** | ±2σ control limits, 7-day rolling | Manual thresholds |
-| **Climate Context** | 18-year daily normals | Current weather only |
+| **Climate Context** | NCEI 1991–2020 daily normals | Current weather only |
 | **Zone Analysis** | Balance tracking, overlap detection | Basic on/off |
 | **Long-term Data** | CSV exports, monthly aggregation | Lost on restart |
-| **Validation** | CI/CD with yamllint + HA check | Manual only |
+| **Validation** | CI on every push: yamllint + HA config check | Manual only |
 | **Documentation** | Engineering methodology documented | Config files only |
 
 ## System Architecture
@@ -219,37 +221,45 @@ These are the targets my system is measured against, derived from the [Residenti
 ## File Structure
 
 ```
-├── configuration.yaml      # Main HA config with sensors and input helpers
-├── automations.yaml        # All automations (HDD capture, alerts, etc.)
-├── scripts.yaml            # Bill archive seeding scripts
+├── configuration.yaml      # Core: recorder, includes, shell commands, maintenance helpers
+├── packages/               # One file per subsystem: helpers, sensors, automations
+│   ├── hvac_performance.yaml   # Baselines, runtime, cycles, HVAC control limits
+│   ├── spc.yaml                # Statistical process control for other loads
+│   ├── weather.yaml            # Outdoor temperature, HDD/CDD, climate normals
+│   └── ...                     # Full list in PACKAGES.md
+├── automations.yaml        # Housekeeping automations only
+├── scripts.yaml            # Weather update script
 ├── scenes.yaml             # Light scenes
 ├── secrets.yaml            # API keys, passwords (not in repo)
-├── climate_daily_norms.csv # 18-year climate normals by day-of-year
-├── CLAUDE.md               # Detailed entity reference and architecture notes
-├── scripts/
-│   └── climate_norms_today.py  # Daily climate lookup script
-├── dashboards/
-│   └── cards/              # Reusable dashboard card snippets
+├── climate_daily_norms_bdl.csv # NCEI 1991-2020 daily normals, Bradley Airport
+├── PACKAGES.md             # Generated: package summary
+├── ENTITIES.md             # Generated: entity reference
+├── AUTOMATIONS.md          # Generated: every automation and its trigger
+├── CHANGELOG.md            # Dated record of changes
+├── CLAUDE.md               # Working rules for AI-assisted sessions
+├── docs/                   # Baselines, dashboards, data capture timing, screenshots
+├── dashboards/             # Source copies of dashboards, plus reusable cards/
+├── esphome/                # Firmware for ESP32 nodes
+├── grafana/                # Grafana dashboards and provisioning
+├── scripts/                # Validation, audit, CSV and data-fetch scripts
 ├── reports/
 │   ├── hvac_daily_YYYY.csv # Daily HVAC data
 │   └── hvac_monthly.csv    # Monthly summary
-├── docs/
-│   └── images/             # Dashboard screenshots
 ├── custom_components/
-│   ├── hacs/               # Home Assistant Community Store
+│   ├── haghs/              # Home Assistant Global Health Score
 │   └── pirateweather/      # Pirate Weather integration
 └── themes/                 # UI themes
 ```
 
 ## Sample Output
 
-**Daily HVAC Report** (`reports/hvac_daily_2025.csv`):
+**Daily HVAC Report** (`reports/hvac_daily_2026.csv`, first 13 of 21 columns):
 
 ```csv
-Date,HDD,1F_Runtime,2F_Runtime,Total_Runtime,Runtime_per_HDD,1F_Cycles,2F_Cycles
-2025-01-21,29.8,116,145,261,8.8,19,22
-2025-01-22,32.1,128,159,287,8.9,21,24
-2025-01-23,28.5,110,138,248,8.7,18,20
+date,outdoor_high,outdoor_low,outdoor_mean,hdd65,cdd65,furnace_runtime_min,furnace_cycles,avg_min_per_cycle,zone_calls_total,chaining_index,runtime_1f_min,runtime_2f_min
+2026-12-05,61.6,42.4,52.0,11.0,0.0,32.5,2,16.2,3,1.5,13.1,32.5
+2026-12-06,43.2,32.2,37.7,26.5,0.0,172.6,17,10.2,18,1.1,60.8,119.9
+2026-12-07,65.0,38.2,51.6,9.4,0.0,58.9,4,14.7,5,1.2,19.8,57.0
 ```
 
 ## Validation
@@ -266,7 +276,7 @@ yamllint configuration.yaml automations.yaml scripts.yaml scenes.yaml
 
 ```bash
 docker run --rm -v "$(pwd)":/config homeassistant/home-assistant:stable \
-  python -m homeassistant --script check_config --config /config
+  python -m homeassistant --script check_config --config /config --fail-on-warnings
 ```
 
 ### Automated CI
@@ -283,30 +293,26 @@ Check the [Actions tab](https://github.com/wkcollis1-eng/home-assistant-config/a
 ### How This Repo Connects to Home Assistant
 
 ```
-┌─────────────────┐         ┌─────────────────┐
-│   This Repo     │         │  Home Assistant │
-│   (GitHub)      │         │  (HA OS/Docker) │
-└────────┬────────┘         └────────┬────────┘
-         │                           │
-         │  1. Push changes          │
-         ▼                           │
-┌─────────────────┐                  │
-│  GitHub Actions │                  │
-│  (validates)    │                  │
-└────────┬────────┘                  │
-         │                           │
-         │  2. If valid, pull        │
-         │     to HA via SMB/SSH     │
-         ▼                           ▼
 ┌─────────────────────────────────────────────┐
 │              /config directory              │
+│   Live Home Assistant config and git clone  │
 │         (mapped as H:\ on Windows)          │
+└──────────────────────┬──────────────────────┘
+                       │  1. Edit, validate, commit, push
+                       ▼
+┌─────────────────────────────────────────────┐
+│              This Repo (GitHub)             │
+└──────────────────────┬──────────────────────┘
+                       │  2. On every push
+                       ▼
+┌─────────────────────────────────────────────┐
+│          GitHub Actions (validates)         │
 └─────────────────────────────────────────────┘
 ```
 
 ### Making Changes
 
-1. **Edit files** via SMB share (H:) or directly in GitHub
+1. **Edit files** via SMB share (H:), then run `python3 scripts/gate.py <edited files>`
 2. **Commit and push:**
 
    ```bash
@@ -326,17 +332,19 @@ Check the [Actions tab](https://github.com/wkcollis1-eng/home-assistant-config/a
 | `automations.yaml` | Reload Automations |
 | `scripts.yaml` | Reload Scripts |
 | `scenes.yaml` | Reload Scenes |
-| `configuration.yaml` (template sensors) | Reload Template Entities |
-| `configuration.yaml` (input_*) | Restart required |
+| `packages/*.yaml` (templates) | Reload Template Entities |
+| `packages/*.yaml` (automations, scripts) | Reload Automations / Scripts |
+| `packages/*.yaml` (input_*) | Restart |
+| Any file (shell_command, statistics sensors) | Restart |
 | `configuration.yaml` (major changes) | Full restart |
 
 ## Getting Started
 
 1. **Clone or fork this repository**
-2. **Review `secrets.yaml.example`** - Copy to `secrets.yaml` and add your API keys
-3. **Adjust baseline values** in `configuration.yaml` to match your system
-4. **Update `climate_daily_norms.csv`** with your local climate data (or use mine as a starting point)
-5. **Configure thermostats** - Update entity IDs in `configuration.yaml` to match your devices
+2. **Create `secrets.yaml`** - Add a value for each `!secret` name used in the config
+3. **Adjust baseline values** in `packages/hvac_performance.yaml` to match your system
+4. **Replace `climate_daily_norms_bdl.csv`** with normals for your station (`scripts/build_bdl_daily_norms.py` shows how mine was built)
+5. **Configure thermostats** - Update entity IDs in `packages/` to match your devices
 6. **Install custom components** via HACS: Pirate Weather
 7. **Import dashboards** from `dashboards/cards/`
 
@@ -350,14 +358,13 @@ This baseline repository provides the scientific foundation; this Home Assistant
 
 ## Documentation
 
-See [CLAUDE.md](CLAUDE.md) for detailed documentation including:
-
-* Complete entity ID reference
-* Baseline values and statistical approach
-* Automation descriptions
-* Dashboard architecture
-* Database configuration
-* Architecture decisions
+* [ENTITIES.md](ENTITIES.md) - Entity ID reference
+* [AUTOMATIONS.md](AUTOMATIONS.md) - Automations and triggers
+* [PACKAGES.md](PACKAGES.md) - Package summary
+* [docs/baselines.md](docs/baselines.md) - Baseline values and how they were derived
+* [docs/dashboards.md](docs/dashboards.md) - Dashboard architecture
+* [docs/influx-grafana.md](docs/influx-grafana.md) - InfluxDB and Grafana
+* [CHANGELOG.md](CHANGELOG.md) - Changes and the reasons for them
 
 ## Excluded from Version Control
 
@@ -394,7 +401,7 @@ Standard home energy monitors show you *what* you're using. This configuration t
 - Comparing current performance to statistically-derived baselines
 - Accounting for weather variations using HDD normalization
 - Alerting when efficiency degrades beyond acceptable bounds
-- Providing context through 18-year climate normals
+- Providing context through NCEI 1991–2020 climate normals
 
 **Companion Repository:**
 
@@ -407,12 +414,10 @@ Unless otherwise noted, this project is licensed under the **MIT License** (see 
 
 This repository vendors third-party components under `custom_components/`, which remain under their respective upstream licenses:
 
-- `custom_components/hacs` — MIT (HACS)  
-  - Upstream: https://github.com/hacs/integration  
-  - License: `custom_components/hacs/LICENSE`
-- `custom_components/pirateweather` — Apache-2.0 + NOTICE (Pirate Weather)  
+- `custom_components/haghs` — Apache-2.0 (Home Assistant Global Health Score)  
+  - Upstream: https://github.com/HA-Pulse/home-assistant-global-health-score  
+- `custom_components/pirateweather` — Apache-2.0 (Pirate Weather)  
   - Upstream: https://github.com/Pirate-Weather/pirate-weather-ha  
-  - License/Notice: `custom_components/pirateweather/LICENSE`, `custom_components/pirateweather/NOTICE`
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
 
@@ -424,4 +429,4 @@ Developed and maintained by Bill Collis, a retired engineer applying professiona
 
 ---
 
-*Last Updated: February 2026*
+*Last Updated: December 2026*
