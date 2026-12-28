@@ -796,8 +796,10 @@ reflash. V1.35 was never flashed on its own, so one flash covers both.
 - **HA side:** HA removed both entities itself when V1.36 came up. Their `entity_notes.yaml` entries are gone (500 ->
   498, the rest identical) and `ENTITIES.md` is regenerated. Before that the audit read 3 FAIL, 2 WARN, all five from
   these two ids; after it, 0 FAIL, 0 WARN, 3 INFO.
-- **Open:** their history is still stored [M: 2026-12-22]: gauge 20,884 recorder rows, 2,110 hourly statistics rows from
-  09-25, 126,166 InfluxDB points; state 26 rows and 103 points. Not deleted: asked Bill.
+- **History kept, P30 closed.** Bill, 2026-12-22: "No may need the historical data". Stored [M: 2026-12-22]: gauge
+  20,884 recorder rows, 2,110 hourly statistics rows from 09-25, 126,166 InfluxDB points; state 26 rows and 103 points.
+  InfluxDB is the lasting copy: first point 09-25, and its retention is infinite. The recorder rows age out at 14 days
+  (`purge_keep_days`). The hourly statistics stay unless someone deletes them under Developer Tools > Statistics.
 
 ### apexcharts-card v3: 56 live charts corrected, saved through HA's own API (dashboards only, no HA config change)
 
