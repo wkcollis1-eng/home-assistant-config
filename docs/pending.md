@@ -122,30 +122,20 @@ change by same-hour A/B, not day against day.
 
 ---
 
-### P18 — SDR reading guard + add-on config drift check: build it [HIGH]
+### P18 — SDR add-on config drift check (layer B); the reading guard is live [MEDIUM]
 ```
-NEXT SESSION ITEM, at Bill's request 2026-09-18. The full design is in
-CHANGELOG.md [2026.09.18], "NEXT SESSION: SDR reading guard" - read that, not
-this summary.
+LAYER A IS DONE, 2026-12-27: the reading guard is in packages/utility_meters.yaml
+(header comment "READING GUARD") and CHANGELOG.md [2026.12.27]. Do not go back to
+the rate rule in CHANGELOG.md [2026.09.18]: it blocks winter gas.
 
-WHY: 9/13 water zeros were a valid-but-wrong add-on protocol (Bill's typo), and
-nothing downstream questioned a 0. Two glitches had to be hand-repaired out of
-statistics, utility meters, InfluxDB, the CSV and recorder states.
+LAYER B, not built: export the rtlamr2mqtt options to a tracked file, and an
+ha_audit rule sdr-config-drift. WHY: the 9/13 water zeros were a valid-but-wrong
+add-on protocol (a typo). The guard now refuses those zeros and rings the bell
+after 10 minutes, but it does not name the cause. Layer B would.
 
-WHAT: Layer A - the three *_meter_* template sensors become trigger-based and
-reject/hold implausible readings (limits from measured max rates), with a
-10-min alarm and a reanchor script. Layer B - export the rtlamr2mqtt options to
-a tracked file, and an ha_audit rule sdr-config-drift.
-
-STATE: design only, replay-tested offline. Nothing deployed.
-
-FIRST ACTION: ask Bill the two open decisions in that entry (hold-vs-unavailable,
-drift-rule workflow). Build nothing that depends on them until answered.
-
-REPLAY VECTOR, 2026-10-02: gas_meter_volume 569842 -> 569840 at 09-21 08:23:29,
-back to 569842 at 08:24:01 [M, InfluxDB]. sensor.gas_monthly lost 2 ft3 there
-and 2 more at 09-15 11:02:18, so its September last_period is 1050 against the
-register's 1054 [M].
+FIRST ACTION: ask Bill whether it is OK that the rule fires on every add-on
+config change, intended ones too, until the tracked file is updated. Build
+nothing until answered.
 ```
 
 ### P19 — `*_last_year` bill helpers: a second copy, with a guard that misfires [LOW]

@@ -129,6 +129,53 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.27] - 2026-12-27
 
+### SDR meters: one bad reading can no longer add use that never happened (P18, layer A)
+
+Unattended moment: a corrupted packet arrives while nobody is looking, or while Home Assistant is restarting. Working
+means the counters, the CSV and the bill estimate never see it.
+
+- **What happened:** at 10:09:47 one electric packet read 4,096 counts high (one flipped bit) for 0.6 s. Its checksum was
+  valid for the wrong number, so the receiver had no reason to reject it. `utility_meter` adds a rise and ignores the
+  fall, so the daily and monthly counters each gained 40.96 kWh [D: 4,096 x 0.01].
+- **The guard** (`packages/utility_meters.yaml`, header comment "READING GUARD"): `sensor.gas_meter_volume`,
+  `sensor.water_meter_volume` and `sensor.electric_meter_energy` are now trigger-based. A rise of up to 6 ft3, 10 gal or
+  0.20 kWh passes at once. A larger one is held until the next reading agrees, or the meter repeats it 60 s later. A fall,
+  a zero, or a rise beyond about half a year of use is refused. Same entity ids, unique_ids and units.
+- **Changed on purpose:** the three sensors keep their last good value while the raw reading is unavailable, instead of
+  going unavailable. `binary_sensor.*_meter_stale` still reports a silent meter.
+- **New:** `binary_sensor.sdr_reading_refused`; `automation.sdr_meter_reading_refused_alert` (bell only, after 10 minutes
+  unbroken); `script.sdr_guard_reanchor`, which accepts a real change such as a new meter. Each sensor counts what it
+  refused in `refused_count`, with `last_refused` and `last_refused_at`.
+- **Not the design of 2026-09-18.** That one limited the rate of rise, and the gas rate came from summer data. Replayed
+  over the heating season it held 3,829 of 7,968 real gas steps and never caught up [M, 08-21 to 12-27].
+- **Replay of the deployed template text** [M, every raw change 08-21 to 12-27: gas n=7,968, water n=5,858, electric
+  n=135,167]: held 1, 171 and 27 real steps, for 3.0 min at most; refused none; all three ended on the register. Today's
+  bad reading is held and then dropped.
+- **Injected single-bit flips** [M, n=3,816 gas, 3,816 water, 3,840 electric]: the largest let through were 4 ft3,
+  6.4 gal and 0.16 kWh. Such a flip adds nothing in the end: the sensor waits until real use passes it.
+- **Run in a sandbox Home Assistant 2026.12.3:** glitch, zero, fall, real jump, raw reading missing, restart with a
+  reading held, reanchor and alarm, 0 failures. The alarm's 10 minutes was shortened to 4 s for that test.
+- **Two faults the tests found before deployment:** the confirm window first grew with time and let a 51 gal flip through;
+  and the guard first read its last value back from its own state, which Home Assistant converts when a unit is changed.
+  It now reads its `accepted` attribute.
+- **Limits:** two bad packets in a row that agree with each other would pass. Steps up to the limit always pass.
+- **[I] Possible contributor:** the electric meter has sent about 7 packets a second since 12-24, so there are more
+  chances for a bad one. Falsified if `refused_count` does not rise faster than the two bad readings seen since August.
+- **Still open:** layer B, the add-on configuration drift check (P18).
+
+### SDR electric counters: the false 40.96 kWh removed
+
+Unattended moment: midnight and January 1, when the counters close and their totals are archived.
+
+- **Counters:** `sensor.utility_electric_daily` 56.06 -> 15.10 and `sensor.utility_electric_monthly` 399.60 -> 358.64
+  [M, `utility_meter.calibrate`, 19:21:54]. Statistics sums were corrected by -40.96 from 10:05, and the amounts the
+  calibration itself added were taken out again. The counters and the register now agree within 0.01 kWh on every
+  5-minute row since 09:00 [M].
+- **InfluxDB:** 1,105 points per counter rewritten, value only, and read back [M].
+- **Not repaired:** the recorder's raw history of the two counters from 10:09 to 19:21 still shows the high values and
+  ages out in 14 days. The power graph keeps its spike, and the register keeps one bad point at 10:09:47.
+- **Not affected:** the billing figures, the CSV export and the Energy dashboard's electricity.
+
 ### Recorder: the electric meter's read-count helpers stop filling the database
 
 Unattended moment: nobody looks at the database for weeks and the meter stays in its fast mode. Working means the file
@@ -12151,6 +12198,9 @@ cleared: audit 0 FAIL, 0 WARN, 2 INFO.
 ## [2026.09.18] - 2026-09-18
 
 ### NEXT SESSION: SDR reading guard + add-on config drift check (DESIGN ONLY, nothing built)
+
+**SUPERSEDED 2026-12-27 for layer A: do not build the rate rule below.** Its gas limit was fitted to summer data and
+blocks winter gas for good. See [2026.12.27]. Layer B is still open as P18.
 
 Open item at Bill's request; tracked as P18 in `docs/pending.md`. The next session
 implements it.

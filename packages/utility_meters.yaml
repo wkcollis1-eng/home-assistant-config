@@ -307,21 +307,190 @@ input_datetime:
 
 
 template:
-  - sensor:
-      # --- engineering units -------------------------------------------------
+  # =========================================================================
+  # READING GUARD (2026-12-27, docs/pending.md P18)
+  #
+  # WHY. One corrupted packet at 2026-12-27 10:09:47 read 4,096 counts high (one
+  # flipped bit) for 0.6 s, with a VALID checksum, and left 40.96 kWh of use that
+  # never happened in the daily and monthly counters. 2026-09-18 did the same with
+  # 1,048,576 counts. utility_meter adds a rise and ignores the fall back, so a
+  # single bad reading stays until the counter resets.
+  #
+  # WHAT. These three sensors feed every consumer (counters, CSV, billing,
+  # softener), so the check sits here. The raw *_reading entities stay raw.
+  #   - rise up to `step`: accepted at once
+  #   - larger rise: HELD until the next reading is within one `step` above it, or
+  #     the meter repeats the same value at least 60 s later. A real jump after an
+  #     outage passes then.
+  #   - fall, zero, or a rise beyond `max`: refused; the last good value stays
+  # A flip no larger than `step` is accepted and then waits for real use to pass
+  # it ("lag"), so it adds nothing in the end.
+  #
+  # LIMITS are fixed steps, not rates. The rate limit designed on 2026-09-18 was
+  # fitted to summer gas and would have held 3,829 of 7,968 real gas steps, never
+  # catching up [M, replay of every reading 2026-08-21 to 12-27]. These held 1 gas,
+  # 171 water and 27 electric steps, for 3.0 min at most, refused none, and all
+  # ended on the register.
+  # `max` is about half a year of use, so a long SDR outage recovers by itself.
+  # They are not input_numbers on purpose: replay before changing one
+  # (Bill's PC, ha-data-repairs/2026-12-27-sdr-bitflip/guard).
+  #
+  # The last good value is read from the `accepted` attribute, never from the state:
+  # HA converts a state when the unit is changed in the UI, and the guard would then
+  # compare ft3 with m3 [found in a sandbox HA set to metric, 2026-12-27].
+  #
+  # NO availability: ON PURPOSE. The sensor keeps its last good value while the
+  # raw reading is unavailable; binary_sensor.*_meter_stale reports a silent
+  # meter. No unique_id on the trigger blocks: it would change all three ids.
+  #
+  # A real change it refuses (meter replaced, scale edited):
+  # script.sdr_guard_reanchor accepts the current reading as it is.
+  # =========================================================================
+  - triggers:
+      - trigger: state
+        entity_id: sensor.gas_meter_reading
+        not_to: ["unknown", "unavailable"]
+        id: gas
+      - trigger: time_pattern
+        minutes: "/1"
+        id: gas
+      - trigger: event
+        event_type: sdr_guard_reanchor
+        event_data:
+          meter: gas
+        id: gas
+    variables: &sdr_guard_vars
+      inp: >-
+        {%- set k = {
+          'gas': {'raw': 'sensor.gas_meter_reading', 'scale': 'input_number.gas_meter_scale',
+                  'seen': 'sensor.gas_meter_last_seen', 'out': 'sensor.gas_meter_volume',
+                  'dp': 1, 'step': 6, 'max': 40000},
+          'water': {'raw': 'sensor.water_meter_reading', 'scale': 'input_number.water_meter_scale',
+                    'seen': 'sensor.water_meter_last_seen', 'out': 'sensor.water_meter_volume',
+                    'dp': 2, 'step': 10, 'max': 20000},
+          'electric': {'raw': 'sensor.electric_meter_reading', 'scale': 'input_number.electric_meter_scale',
+                       'seen': 'sensor.electric_meter_last_seen', 'out': 'sensor.electric_meter_energy',
+                       'dp': 3, 'step': 0.2, 'max': 4000}
+        }[trigger.id] -%}
+        {%- set raw = states(k.raw) -%}
+        {%- set scale = states(k.scale) -%}
+        {{ {'c': (raw | float(0) * scale | float(0)) | round(k.dp) if is_number(raw) and is_number(scale) else none,
+            'a': state_attr(k.out, 'accepted'),
+            'p': state_attr(k.out, 'pending'),
+            'pt': state_attr(k.out, 'pending_since') | float(0),
+            'st': state_attr(k.out, 'status') or 'ok',
+            'n': state_attr(k.out, 'refused_count') | int(0),
+            'last': state_attr(k.out, 'last_refused'),
+            'last_at': state_attr(k.out, 'last_refused_at'),
+            'seen': as_timestamp(states(k.seen), 0),
+            'now': now().timestamp() | round(0),
+            'force': trigger.platform == 'event',
+            'step': k.step, 'max': k.max} }}
+      guard: >-
+        {%- set i = inp -%}
+        {%- set e = 0.0001 -%}
+        {%- if i.c is none -%}{%- set r = [i.a, i.st, i.p, i.pt] -%}
+        {%- elif i.force -%}{%- set r = [i.c, 'ok', none, 0] -%}
+        {%- elif i.c <= 0 -%}{%- set r = [i.a, 'refused', none, 0] -%}
+        {%- elif i.a is none or i.c == i.a -%}{%- set r = [i.c, 'ok', none, 0] -%}
+        {%- elif i.c < i.a -%}{%- set r = [i.a, 'lag' if i.a - i.c <= i.step + e else 'refused', none, 0] -%}
+        {%- elif i.c - i.a <= i.step + e -%}{%- set r = [i.c, 'ok', none, 0] -%}
+        {%- elif i.c - i.a > i.max -%}{%- set r = [i.a, 'refused', none, 0] -%}
+        {%- elif i.p is not none and i.c == i.p and i.seen - i.pt >= 60 -%}{%- set r = [i.c, 'ok', none, 0] -%}
+        {%- elif i.p is not none and i.c > i.p and i.c - i.p <= i.step + e -%}{%- set r = [i.c, 'ok', none, 0] -%}
+        {%- elif i.p is not none and i.c == i.p -%}{%- set r = [i.a, 'held', i.p, i.pt] -%}
+        {%- else -%}{%- set r = [i.a, 'held', i.c, i.now] -%}
+        {%- endif -%}
+        {%- set bad = i.c if r[1] == 'refused' and i.c is not none and (i.st != 'refused' or i.c != i.last)
+                      else i.p if i.p is not none and i.c is not none and i.c < i.p else none -%}
+        {{ {'value': r[0], 'status': r[1], 'pending': r[2], 'pending_since': r[3],
+            'n': i.n + (0 if bad is none else 1),
+            'last': i.last if bad is none else bad,
+            'last_at': i.last_at if bad is none else i.now | timestamp_custom('%Y-%m-%d %H:%M:%S')} }}
+    # The minute tick only settles a held reading; otherwise it writes nothing.
+    conditions: &sdr_guard_cond
+      - "{{ trigger.platform != 'time_pattern' or inp.st == 'held' or inp.a is none }}"
+    sensor:
       - name: "Gas Meter Volume"
         unique_id: sdr_gas_meter_volume
         unit_of_measurement: "ft³"
         device_class: gas
         state_class: total_increasing
-        availability: >
-          {{ states('sensor.gas_meter_reading') not in
-             ['unknown', 'unavailable', 'none', ''] }}
-        state: >
-          {{ (states('sensor.gas_meter_reading') | float(0)
-              * states('input_number.gas_meter_scale') | float(100))
-             | round(1) }}
+        state: "{{ guard.value }}"
+        attributes: &sdr_guard_attrs
+          accepted: "{{ guard.value }}"
+          status: "{{ guard.status }}"
+          pending: "{{ guard.pending }}"
+          pending_since: "{{ guard.pending_since }}"
+          refused_count: "{{ guard.n }}"
+          last_refused: "{{ guard.last }}"
+          last_refused_at: "{{ guard.last_at }}"
 
+  - triggers:
+      - trigger: state
+        entity_id: sensor.water_meter_reading
+        not_to: ["unknown", "unavailable"]
+        id: water
+      - trigger: time_pattern
+        minutes: "/1"
+        id: water
+      - trigger: event
+        event_type: sdr_guard_reanchor
+        event_data:
+          meter: water
+        id: water
+    variables: *sdr_guard_vars
+    conditions: *sdr_guard_cond
+    sensor:
+      - name: "Water Meter Volume"
+        unique_id: sdr_water_meter_volume
+        unit_of_measurement: "gal"
+        device_class: water
+        state_class: total_increasing
+        state: "{{ guard.value }}"
+        attributes: *sdr_guard_attrs
+
+  - triggers:
+      - trigger: state
+        entity_id: sensor.electric_meter_reading
+        not_to: ["unknown", "unavailable"]
+        id: electric
+      - trigger: time_pattern
+        minutes: "/1"
+        id: electric
+      - trigger: event
+        event_type: sdr_guard_reanchor
+        event_data:
+          meter: electric
+        id: electric
+    variables: *sdr_guard_vars
+    conditions: *sdr_guard_cond
+    sensor:
+      - name: "Electric Meter Energy"
+        unique_id: sdr_electric_meter_energy
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        state: "{{ guard.value }}"
+        attributes: *sdr_guard_attrs
+
+  - binary_sensor:
+      # A bad packet clears within a reading. On for 10 min means the raw reading is
+      # wrong and staying wrong: see automation sdr_reading_refused_alert.
+      - name: "SDR Reading Refused"
+        unique_id: sdr_reading_refused
+        device_class: problem
+        availability: >
+          {{ state_attr('sensor.gas_meter_volume', 'status') is not none
+             and state_attr('sensor.water_meter_volume', 'status') is not none
+             and state_attr('sensor.electric_meter_energy', 'status') is not none }}
+        state: >
+          {{ state_attr('sensor.gas_meter_volume', 'status') in ['held', 'refused']
+             or state_attr('sensor.water_meter_volume', 'status') in ['held', 'refused']
+             or state_attr('sensor.electric_meter_energy', 'status') in ['held', 'refused'] }}
+
+  - sensor:
+      # --- engineering units -------------------------------------------------
       - name: "Gas Meter Therms"
         unique_id: sdr_gas_meter_therms
         unit_of_measurement: "therm"
@@ -334,19 +503,6 @@ template:
               * states('input_number.gas_btu_factor') | float(1030)
               * states('input_number.gas_pressure_factor') | float(1.0)
               / 100000) | round(4) }}
-
-      - name: "Water Meter Volume"
-        unique_id: sdr_water_meter_volume
-        unit_of_measurement: "gal"
-        device_class: water
-        state_class: total_increasing
-        availability: >
-          {{ states('sensor.water_meter_reading') not in
-             ['unknown', 'unavailable', 'none', ''] }}
-        state: >
-          {{ (states('sensor.water_meter_reading') | float(0)
-              * states('input_number.water_meter_scale') | float(0.1))
-             | round(2) }}
 
       # =====================================================================
       # R900 STATUS FIELDS (added 2026-08-22)
@@ -606,19 +762,6 @@ template:
         state_class: measurement
         icon: mdi:counter
         state: "{{ states('input_number.water_night_bins') | int(0) }}"
-
-      - name: "Electric Meter Energy"
-        unique_id: sdr_electric_meter_energy
-        unit_of_measurement: "kWh"
-        device_class: energy
-        state_class: total_increasing
-        availability: >
-          {{ states('sensor.electric_meter_reading') not in
-             ['unknown', 'unavailable', 'none', ''] }}
-        state: >
-          {{ (states('sensor.electric_meter_reading') | float(0)
-              * states('input_number.electric_meter_scale') | float(1.0))
-             | round(3) }}
 
       # --- utility-meter live power -----------------------------------------
       # sensor.utility_electric_power is produced by the derivative platform
@@ -1141,6 +1284,35 @@ automation:
     mode: queued
     max: 5
 
+  # Notify on failure only: single bad packets are refused silently and counted in
+  # refused_count. This is the case the guard cannot fix by itself.
+  - id: sdr_reading_refused_alert
+    alias: "SDR meter reading refused - alert"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.sdr_reading_refused
+        to: "on"
+        for:
+          minutes: 10
+    conditions:
+      - condition: state
+        entity_id: input_boolean.sdr_alerts_enabled
+        state: "on"
+    actions:
+      - action: persistent_notification.create
+        data:
+          notification_id: sdr_reading_refused
+          title: "SDR meter reading refused for 10 minutes"
+          message: >
+            The guard is keeping the last good value. Gas:
+            {{ state_attr('sensor.gas_meter_volume', 'status') }}, water:
+            {{ state_attr('sensor.water_meter_volume', 'status') }}, electric:
+            {{ state_attr('sensor.electric_meter_energy', 'status') }}. Compare the raw
+            sensor.*_meter_reading with the meter, then check the rtlamr2mqtt add-on
+            config. If the raw reading is right (new meter, changed scale), run
+            script.sdr_guard_reanchor.
+    mode: single
+
   # ENABLED 2026-08-22. sensor.water_meter_leak now exists (see the R900
   # STATUS FIELDS block above), so the precondition this was waiting on -
   # "confirm it in Developer Tools and disable this automation if absent" - is
@@ -1565,3 +1737,21 @@ automation:
         data:
           notification_id: sdr_water_leak_now_high
     mode: single
+
+script:
+  sdr_guard_reanchor:
+    alias: "SDR guard: accept the current reading"
+    description: >
+      Accepts one meter's raw reading as it is now, past the reading guard. For a
+      real change only: meter replaced, scale factor edited.
+    fields:
+      meter:
+        name: Meter
+        required: true
+        selector:
+          select:
+            options: ["gas", "water", "electric"]
+    sequence:
+      - event: sdr_guard_reanchor
+        event_data:
+          meter: "{{ meter }}"

@@ -137,6 +137,7 @@ save_dhw_button                        state:input_button.save_dhw              
 save_electric_bill_button              state:input_button.save_electric_bill                                 single     electricity.yaml
 save_gas_bill_button                   state:input_button.save_gas_bill                                      single     gas_dhw.yaml
 sdr_meter_stale_alert                  state:binary_sensor.gas_meter_stale +2 more                           queued     utility_meters.yaml
+sdr_reading_refused_alert              state:binary_sensor.sdr_reading_refused                               single     utility_meters.yaml
 sdr_water_leak_flag                    numeric_state                                                         single     utility_meters.yaml
 sdr_water_leak_now                     numeric_state                                                         single     utility_meters.yaml
 sdr_water_leak_now_cleared             numeric_state                                                         single     utility_meters.yaml
@@ -163,4 +164,4 @@ watchdog_reset_failed                  state:binary_sensor.watchdog_battery_bank
 water_filter_changed                   state:input_button.water_filter_changed                               single     water_softener.yaml
 ```
 
-154 automations.
+155 automations.

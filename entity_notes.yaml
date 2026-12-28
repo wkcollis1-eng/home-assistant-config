@@ -24,6 +24,9 @@ automation.nightly_rolling_buffer_backup:
 automation.notify_spc_capture_stale:
   group: SPC — CAPTURE WATCHDOG (packages/spc.yaml)
   note: persistent_notification, 2h debounce
+automation.sdr_meter_reading_refused_alert:
+  group: SDR READING GUARD (packages/utility_meters.yaml)
+  note: 'bell id sdr_reading_refused; a reading held or refused for 10 min unbroken (2026-12-27)'
 automation.sdr_water_meter_leak_flag_set:
   group: SDR WATER METER — R900 (packages/utility_meters.yaml)
   note: Leak day-bins; OUTAGE BACKSTOP
@@ -150,6 +153,9 @@ binary_sensor.furnace_start_failed:
 binary_sensor.furnace_no_heat:
   group: FURNACE CYCLE TRACKING
   note: ALARM - furnace_start_failed, or heat called and no gas-meter step for 8 min; pushes to the phone hourly (2026-12-25)
+binary_sensor.sdr_reading_refused:
+  group: SDR READING GUARD (packages/utility_meters.yaml)
+  note: 'any of the three guards holding or refusing a reading right now; a single bad packet clears within a reading'
 button.bedroom_bedroom_panel_node_restart:
   group: BEDROOM PANEL, CORES3 SE (esphome/bedroom-panel.yaml)
   note: also ends the 1 h quiet that a tap starts
@@ -249,6 +255,9 @@ binary_sensor.water_softener_regen_last_night:
 button.office_reterminal_e1002_redraw_screen:
   group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
   note: redraws the page now showing; about 30 s
+script.sdr_guard_reanchor:
+  group: SDR READING GUARD (packages/utility_meters.yaml)
+  note: 'accepts one meter''s raw reading as it is; only after a real change (new meter, scale edited)'
 select.office_reterminal_e1002_page:
   group: RETERMINAL E1002 PANEL, OFFICE (esphome/reterminal-e1002.yaml)
   note: the page showing; picking one redraws the panel, about 30 s (2026-12-27)
@@ -835,6 +844,9 @@ sensor.electric_billing_period_kwh:
 sensor.electric_bills_ytd:
   group: BILLING OVERVIEW (packages/billing_overview.yaml)
   note: THE YTD definition - state $; attrs kwh, cost/kwh_last_year, missing_months[_last_year]
+sensor.electric_meter_energy:
+  group: SDR READING GUARD (packages/utility_meters.yaml)
+  note: 'reading x electric_meter_scale, kWh, past the reading guard; keeps its last good value; refused_count in attributes'
 sensor.electric_meter_ert_type:
   group: SDR WATER METER — R900 (packages/utility_meters.yaml)
   note: ''
@@ -1040,6 +1052,9 @@ sensor.gas_meter_tamper_enc:
 sensor.gas_meter_tamper_phy:
   group: SDR WATER METER — R900 (packages/utility_meters.yaml)
   note: SCM; watch for a CHANGE, never the value
+sensor.gas_meter_volume:
+  group: SDR READING GUARD (packages/utility_meters.yaml)
+  note: 'reading x gas_meter_scale, ft3, past the reading guard; keeps its last good value; refused_count in attributes'
 sensor.hallway_mmwave_ambient_light:
   group: MMWAVE HALLWAY NODE (esphome/mmwave-hallway-node.yaml)
   note: VEML7700, node 3 (top of the stairs, 2026-10-29). At the presence edge it already includes the stair light, so the lamp decision reads sensor.mmw_hallway_lux_before_presence
@@ -1555,7 +1570,7 @@ sensor.water_meter_reading:
   note: rtlamr2mqtt; carries the whole
 sensor.water_meter_volume:
   group: SDR WATER METER — R900 (packages/utility_meters.yaml)
-  note: reading x water_meter_scale, gal
+  note: reading x water_meter_scale, gal, past the reading guard; keeps its last good value
 sensor.water_next_bill_estimate:
   group: WATER COST (packages/water_cost.yaml)
   note: $ next CWC bill, truncated kgal since last read; unavailable if no read, read > 45 d old, or SDR deaf

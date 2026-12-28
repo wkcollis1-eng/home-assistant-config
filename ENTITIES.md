@@ -417,6 +417,16 @@ sensor.utility_electric_power_avg   60 min mean W from the COUNTER; use this for
 sensor.utility_electric_power_rate  statistics change_second, kWh/s; precision 9 or it reads 0.0
 ```
 
+## SDR READING GUARD (packages/utility_meters.yaml)
+
+```
+automation.sdr_meter_reading_refused_alert  bell id sdr_reading_refused; a reading held or refused for 10 min unbroken (2026-12-27)
+binary_sensor.sdr_reading_refused           any of the three guards holding or refusing a reading right now; a single bad packet clears within a reading
+script.sdr_guard_reanchor                   accepts one meter's raw reading as it is; only after a real change (new meter, scale edited)
+sensor.electric_meter_energy                reading x electric_meter_scale, kWh, past the reading guard; keeps its last good value; refused_count in attributes
+sensor.gas_meter_volume                     reading x gas_meter_scale, ft3, past the reading guard; keeps its last good value; refused_count in attributes
+```
+
 ## SDR WATER METER — R900 (packages/utility_meters.yaml)
 
 ```
@@ -439,7 +449,7 @@ sensor.water_meter_leak                      Leak, 4 bits, day bins / 35 d
 sensor.water_meter_leak_now                  LeakNow, 2 bits, past 24 h 0-3
 sensor.water_meter_no_use                    NoUse, 6 bits — ENCODING UNCONFIRMED,
 sensor.water_meter_reading                   rtlamr2mqtt; carries the whole
-sensor.water_meter_volume                    reading x water_meter_scale, gal  [pipeline: capture_daily_water_overnight]
+sensor.water_meter_volume                    reading x water_meter_scale, gal, past the reading guard; keeps its last good value  [pipeline: capture_daily_water_overnight]
 ```
 
 ## SDR WATER — OVERNIGHT MINIMUM FLOW (packages/utility_meters.yaml)
