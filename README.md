@@ -248,6 +248,7 @@ These are the targets my system is measured against, derived from the [Residenti
 ├── custom_components/
 │   ├── haghs/              # Home Assistant Global Health Score
 │   └── pirateweather/      # Pirate Weather integration
+├── licenses/               # License texts for custom_components/
 └── themes/                 # UI themes
 ```
 
@@ -416,8 +417,10 @@ This repository vendors third-party components under `custom_components/`, which
 
 - `custom_components/haghs` — Apache-2.0 (Home Assistant Global Health Score)  
   - Upstream: https://github.com/HA-Pulse/home-assistant-global-health-score  
+  - License: [licenses/haghs/LICENSE](licenses/haghs/LICENSE)
 - `custom_components/pirateweather` — Apache-2.0 (Pirate Weather)  
   - Upstream: https://github.com/Pirate-Weather/pirate-weather-ha  
+  - License/Notice: [licenses/pirateweather/LICENSE](licenses/pirateweather/LICENSE), [licenses/pirateweather/NOTICE](licenses/pirateweather/NOTICE)
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
 

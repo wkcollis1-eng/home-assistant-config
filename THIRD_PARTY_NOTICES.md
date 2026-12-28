@@ -5,16 +5,17 @@ Those components are distributed under their respective upstream licenses. The r
 
 ## Included components
 
-### HACS (`custom_components/hacs`)
-- Upstream: https://github.com/hacs/integration
-- License: MIT
-- Local license file: `custom_components/hacs/LICENSE`
-- Modifications: none 
+### Home Assistant Global Health Score (`custom_components/haghs`)
+- Upstream: https://github.com/HA-Pulse/home-assistant-global-health-score
+- License: Apache-2.0
+- Local license file: `licenses/haghs/LICENSE`
+- Modifications: none
 
 ### Pirate Weather (`custom_components/pirateweather`)
 - Upstream: https://github.com/Pirate-Weather/pirate-weather-ha
 - License: Apache-2.0
-- Local license file: `custom_components/pirateweather/LICENSE`
-- Local NOTICE file: `custom_components/pirateweather/NOTICE`
+- Local license file: `licenses/pirateweather/LICENSE`
+- Local NOTICE file: `licenses/pirateweather/NOTICE`
 - Modifications: none
 
+The license texts are kept in `licenses/`, not in the component folders, because updating a component replaces its whole folder.

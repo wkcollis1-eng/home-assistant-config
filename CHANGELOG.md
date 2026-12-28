@@ -129,6 +129,20 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.27] - 2026-12-27
 
+### Third-party licenses: Apache-2.0 texts restored for Pirate Weather and HAGHS (no HA config change)
+
+Unattended moment: the next component update replaces its whole folder. Working means the license texts are still there.
+
+- **What was wrong:** `custom_components/pirateweather/LICENSE` was deleted by the 2026-02-07 update to v1.8.4 (`ed06cf8`), and
+  `THIRD_PARTY_NOTICES.md` kept naming it. `custom_components/haghs` was added 2026-10-26 (`bedd7c0`) with no license text.
+  Both are Apache-2.0, whose section 4(a) requires giving recipients a copy [S: Apache License 2.0, section 4(a)].
+- **Added:** `licenses/pirateweather/` (LICENSE and NOTICE) and `licenses/haghs/LICENSE`, taken from the upstream tags v1.10.0
+  and v2.5.0, the versions in the two manifests. Pirate Weather's texts have line endings and trailing spaces normalised.
+- **"Modifications: none" checked:** both component folders match those tags, line endings aside [M: `diff -r`, 2026-12-27].
+- **`THIRD_PARTY_NOTICES.md` and `README.md`:** HACS dropped from the notices (removed from the repo 2026-11-29), HAGHS added, paths corrected.
+- **Left open:** other bundled third-party files have no license text here either: the three cards in `www/community/`,
+  `themes/noctis/`, and Home Assistant's stock files in `blueprints/`.
+
 ### Context hygiene and token efficiency, 8 weeks 2026-11-01..12-26: rescore across the move to Opus 5.6 (no HA config change)
 
 - **Method:** main-thread transcripts, `scorecard.py week|recovery` per UTC week plus `calls_1227.py`, `weeks_1227.py`,
