@@ -867,6 +867,30 @@ facts was measured, so a revival has to ask them again. The earlier Garage GDO e
 
 ## [2026.12.20] - 2026-12-20
 
+### Token economy: is a Haiku agent for scanned PDFs worth building? NO (analysis only, no HA config change)
+
+Bill asked whether PDF parsing should move off the main Opus context. The web-fetch agent cannot parse a PDF
+(WebFetch only; the harness saves the bytes and the main context parses them). Scan:
+`C:/sandbox/token_replay/pdf_scan_1220.py` on `D:/Backup/archive/claude-transcripts`, 243 sessions, 20,617 calls,
+events 2026-11-05..12-20 (46 d). Token size of each PDF result = context growth of the next call minus the
+previous call's output [D]. Priced with the same carried-cost model as `agent_candidates_1211.py`. Text layer
+checked with pypdf on the file where it still exists [M].
+- All PDF handling in the main context: 906 events, $14.45 carried [D].
+- Scanned (no text layer), the only slice an OCR agent could take: $1.00 confirmed (Read 8 + rendered pages 13)
+  [D]. Upper bound $5.39 [D], counting every PDF whose file is gone (55) and every render whose source path did
+  not parse (105) as scanned. The named unparsed sources are mostly datasheets and my own KiCad plots, so the
+  bound is generous.
+- Text-layer PDFs opened with Read: 71 events, $3.33 [D]. pypdf plus grep would replace these with no model.
+- Classifier proved both ways on real files: a scanned house drawing set read as scanned (0
+  chars/page), and the Littelfuse 251 datasheet as text (2,516 chars/page) [M].
+- First cut counted every image read after any PDF render (319 events) and pulled in phone photos and PCB
+  renders. It was tightened twice the same day, and the history is in the script (R13).
+
+Decision basis: the most an agent could save is $1.00-5.39 in 46 d [D]. That is before its spawn cost (about $0.015
+each on Haiku [D: web-fetch $1.06 / 71 spawns, 11-11..12-11]), its report carried in the main context, and the
+re-read of one cited page that R16 needs before an OCR figure gets [S]. Not built. Does NOT establish: the cost of the
+thinking spent on PDFs, or anything outside these 46 days.
+
 ### CLAUDE.md: three hard rules that lived only in memory added to CONSTRAINTS (no HA config change)
 
 Claude Code 2.1.348 [S: anthropics/claude-code CHANGELOG.md, 2.1.348] changed auto memory so that `MEMORY.md` "is no
