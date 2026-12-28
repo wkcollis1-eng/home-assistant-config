@@ -946,6 +946,81 @@ the snapshot, 474 lines). Not yet verified: that a fresh session actually loads 
   entry dropped, no "read before" trigger removed -> 6,492 B, 58 entries, titles and links identical to the 12-20
   snapshot except the one retitled entry [M].
 
+### Generator: Champion 201321 open-frame dual fuel inverter as an alternative to the 200991 (analysis only, no HA config change)
+
+Bill asked whether the 201321 meets the load, run time on 5 gal gasoline plus one 20 lb LPG
+cylinder, and whether a wheel/handle kit exists. Sources: `Desktop\201321-om-english.pdf`
+(5720-M-OP REV 20261201) and Champion's 201321 product page. Load inputs are this file's
+2026-12-15 generator entries, unchanged.
+- **Ratings** [S: 201321 OM p35]: 4500/3650 W gasoline, 4500/3285 W LPG, 120 V only, 30.4 A
+  running, neutral floating, 4.02 gal tank, 92.6 lb, start 5-104 degF. The product page adds
+  LPG running 27.4 A, starting 37.5 A, 64 dB(A), "Wheels | No" [S: championpowerequipment.com 201321 spec table].
+  Against the 200991: +150 W gas running and +135 W LPG running [D: 3650-3500, 3285-3150], same 4500 W starting.
+- **Load: running fits, surge unchanged.** Worst minute with charger 2953 W: 332 W under LPG running,
+  697 W under gasoline [D]; session-window worst 2757 W, 528 W under LPG [D]. Surge 4486 W against
+  4500 W is the same 14 W lower-bound margin as on the 200991 (R18), still unproven.
+- **New, from the bridged inlet:** 30.4 A gasoline running is over the 30 A neutral limit (3600 W)
+  set on 2026-12-15 [D: 3650 > 3600]; the 200991's 29.2 A was under it. The
+  2-pole breaker sees half per pole, so only the generator's own TT-30R breaker (rating not stated
+  in the OM) caps the neutral. The measured load stays below it: 2953 W is 24.6 A at PF 1 [D]; the
+  charger's PF is still unread.
+- **Run time** [S: product page]: 22 h at 1/4 load on 4.02 gal, 21 h at 1/4 load on a 20 lb
+  cylinder. At 1/4 load: 0.200 gal/kWh, 1.16 lb/kWh [D: 4.02/22 h at 912 W; 20/21 h at 821 W];
+  5 gal = 27.4 h [D]. At the planned 1718-1947 W session load and those per-kWh rates: 5 gal
+  12.8-14.5 h, 20 lb 8.9-10.0 h, total 21.7-24.5 h [D] = 3.2 design days (6.7 gen h/day) or 4.2
+  cold-week days (5.2 h) at the low end [D]. A LOWER bound if fuel per kWh improves with load
+  [I: falsified by the delivery weigh test showing more than 0.200 gal/kWh or 1.16 lb/kWh at ~1.9 kW].
+  Draw ~2.0-2.3 lb/h from one 20 lb cylinder in a CT winter; OM p26 warns frost can choke LPG
+  flow. Cold-cylinder delivery is untested.
+- **Wheel kit:** none in the box (OM p16, product page), none on the product page's accessory
+  list (100319 parallel kit, C90018 cover). Champion's generic open-frame wheel kit (2800-4800 W)
+  is not confirmed for this frame; ask Champion support before buying.
+- **Against the WEN DG4500iX** (an earlier session's candidate) [S: WEN manual 2022-11-25 p3, p9, p26]:
+  the same 3650/3285 W running, 4500 W surge both fuels, and the same 30.4 A total, so the neutral
+  point above applies to both. WEN adds an L5-30R, includes wheels and a handle (p9), weighs 90.8 lb
+  with them; 4 gal tank; 12 h at half load on gasoline and on a 20 lb cylinder; overload cut-off
+  "in 3 to 16 seconds, depending on the load" (p26). Half load is 0.183 gal/kWh and 1.01 lb/kWh
+  [D: 4/12 h at 1825 W; 20/12 h at 1642 W]; at 1718-1947 W, 5 gal + 20 lb = 24.2-27.4 h [D]. Not
+  comparable with the Champion's 21.7-24.5 h: different load points (1/2 vs 1/4), manufacturer
+  claims, no common test. Noise 68 dBA at 22 ft and 25 % load (WEN) [S: p3] vs 64 dB(A), no distance
+  given (Champion): not comparable either.
+- **Warranty, service, parts, ratings (Bill asked):**
+  - Champion [S: CPE "3 Year Limited Warranty" PDF, linked from the 201321 page]: 3 years parts AND
+    labor; register within 10 days with receipt; transport to service at owner's cost; phone
+    troubleshooting first, then an authorised CPE service center by case number. Excludes "prime
+    power ... where utility power is present" and units "connected incorrectly to any electrical
+    component". The OM p6 asks for a listed 30 A transfer switch; whether the bridged plug could
+    be cited against a claim is untested [I: falsified by Champion accepting an interlock + bridged-cord claim].
+  - WEN [S: DG4500iX diagrams PDF 2022-11-25 p9]: 3 years or 500 h, whichever first; parts and
+    labor 1 year, parts only years 2-3; ship to WEN prepaid and insured in the original box,
+    return free; buy from a direct vendor. 500 h = 71 outage days at 7 gen h/day [D].
+  - Service near 06424: no Champion portable service center confirmed (Generator Systems LLC
+    claims CT Champion dealer, address and portable-unit service not read); WEN is ship-in.
+  - Parts: WEN store 2026-12-20 carburetor and ignition coil SOLD OUT [M, session 7b83f337];
+    Champion: "available for most Champion models" via support, no online store or stocking
+    period stated [S: CPE parts disclosure 2025-09-25]; per-part stock not checked.
+  - Ratings: 201321 at Tractor Supply 4.8, n = 284 (236/44/3/0/1 by star), many syndicated from
+    Champion's own site [M: Bill's paste]. DG4500iX: Walmart n = 1, Lowe's 2.7 n = 3 [S: search
+    snippets]; no larger model-specific sample found. Ratings are not reliability data.
+- **Correction (Bill, 2026-12-20):** the existing bridged-leg cord is the battery-bank inverter's
+  cord to the inlet (manual 30 A 2-pole interlock breaker). The 2026-12-15 "bridge is in the plug,
+  leaves with the generator" is superseded. A 120 V-only generator (TT-30R) into the 2-pole
+  interlock breaker needs its own bridged cord, or only one leg's circuits are fed. Bridged
+  service puts the SUM of both legs on any shared neutral (multiwire branch circuit) and gives
+  240 V loads 0 V. Whether the panel has any multiwire branch circuits is not known; that also
+  applies to the inverter cord in use today.
+  ANSWERED (Bill, 2026-12-20): no shared neutrals; the electrician confirmed it at the interlock
+  install. Bridged cords (inverter today, generator later) are sound within the 30 A total
+  inlet-neutral limit. The hazard returns only if a multiwire circuit is added later.
+  Bill (2026-12-20): an ABB panel surge protective device, THQLSURGE7 (Bill, off the label), was
+  added a few weeks ago, after the generator inlet wiring. Retailer listings (not an ABB
+  datasheet, which timed out): Type 1, 120/240 V, 75 kA per phase, 2-pole bus plug-on with a
+  neutral pigtail, "LED indicator"; what the LED monitors is not stated. Not a load and not a branch
+  circuit, so neither answer above changes; its L1-L2 element sees 0 V on a bridged source.
+  Inlet as built (Bill, 2026-12-20): Reliance PB30, an L14-30P. A TT-30P to L14-30R cord with
+  both hots bridged (e.g. Kanayu 10 AWG/3C, ETL) mates with it; prove the bridge by continuity on
+  arrival.
+
 ## [2026.12.18] - 2026-12-18
 
 ### Garage GDO Rev 1: enclosure drawing v10, Samtec SLW low-profile XIAO sockets (no HA config change)
