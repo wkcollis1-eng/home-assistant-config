@@ -127,6 +127,23 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2026.12.28] - 2026-12-28
+
+### iPad dashboard: progress bars for the furnace filter, the water filter and the softener salt
+
+Unattended moment: the water meter or Home Assistant stops reporting overnight. Working means an empty bar and "--", never
+a plausible part-full bar.
+
+- **Alerts page, Filters:** the three text rows are now three bars, asked for by Bill to match the reTerminal. Each has the
+  date it is due, the bar, and the figures. A bar turns red when its own due flag is on.
+- **Water filter and salt use the reTerminal's measures.** The salt bar is gallons since the last regen against the last
+  cycle, not salt left; salt left is the count beside it. The reTerminal has no furnace filter bar; this one is hours used
+  against hours used + hours left, so the 1000 h limit is not copied here.
+- **Drawn as an SVG image inside the markdown card,** which strips styles and `<progress>`. No custom card.
+- **Checked in the sandbox, real frontend, headless Chrome:** unreadable values gave empty bars and "--"; swapped due flags
+  turned the bars red; all three reminders at once end at 663 px, above the page buttons at 704 [M, n=1 render each]. The
+  other five pages are unchanged. Safari on the iPad is not tested from here.
+
 ## [2026.12.27] - 2026-12-27
 
 ### Third-party licenses: texts added for the three dashboard cards (no HA config change)
