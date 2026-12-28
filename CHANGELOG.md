@@ -129,6 +129,19 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.27] - 2026-12-27
 
+### Third-party licenses: texts added for the three dashboard cards (no HA config change)
+
+Unattended moment: the next card update replaces its folder in `www/community/`. Working means the license texts are still there.
+
+- **Added:** `licenses/lovelace-mushroom/` (Apache-2.0), `licenses/mini-graph-card/` (MIT) and `licenses/apexcharts-card/` (MIT), from
+  the upstream tags v5.4.0, v0.13.0 and v3.0.0. Mushroom and mini-graph-card versions are read from the bundles [M]; apexcharts-card's
+  is from commit `059dfcd`. The bundles were not compared with the upstream release files.
+- **ApexCharts.js is not MIT.** apexcharts-card 3.0.0 includes it under its own license. Home use is free; organizations at or over
+  $2M a year, and selling or hosting the card commercially, need a license [S: apexcharts-card v3.0.0, `docs/source/licence.md`].
+  The notices link to that license; its text is not in the repo.
+- **Still open:** `themes/noctis/`, whose upstream repo has no license file [M, 2026-12-27], and Home Assistant's stock files in
+  `blueprints/`, not checked.
+
 ### Third-party licenses: Apache-2.0 texts restored for Pirate Weather and HAGHS (no HA config change)
 
 Unattended moment: the next component update replaces its whole folder. Working means the license texts are still there.

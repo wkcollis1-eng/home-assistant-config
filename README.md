@@ -248,7 +248,8 @@ These are the targets my system is measured against, derived from the [Residenti
 ├── custom_components/
 │   ├── haghs/              # Home Assistant Global Health Score
 │   └── pirateweather/      # Pirate Weather integration
-├── licenses/               # License texts for custom_components/
+├── licenses/               # License texts for bundled third-party code
+├── www/community/          # Dashboard cards (third-party)
 └── themes/                 # UI themes
 ```
 
@@ -413,7 +414,7 @@ For the complete methodology behind the baseline targets used in this configurat
 
 Unless otherwise noted, this project is licensed under the **MIT License** (see [LICENSE](LICENSE)).
 
-This repository vendors third-party components under `custom_components/`, which remain under their respective upstream licenses:
+This repository vendors third-party components under `custom_components/` and `www/community/`, which remain under their respective upstream licenses:
 
 - `custom_components/haghs` — Apache-2.0 (Home Assistant Global Health Score)  
   - Upstream: https://github.com/HA-Pulse/home-assistant-global-health-score  
@@ -421,6 +422,15 @@ This repository vendors third-party components under `custom_components/`, which
 - `custom_components/pirateweather` — Apache-2.0 (Pirate Weather)  
   - Upstream: https://github.com/Pirate-Weather/pirate-weather-ha  
   - License/Notice: [licenses/pirateweather/LICENSE](licenses/pirateweather/LICENSE), [licenses/pirateweather/NOTICE](licenses/pirateweather/NOTICE)
+- `www/community/lovelace-mushroom` — Apache-2.0 (Mushroom)  
+  - Upstream: https://github.com/piitaya/lovelace-mushroom  
+  - License: [licenses/lovelace-mushroom/LICENSE](licenses/lovelace-mushroom/LICENSE)
+- `www/community/mini-graph-card` — MIT  
+  - Upstream: https://github.com/kalkih/mini-graph-card  
+  - License: [licenses/mini-graph-card/LICENSE](licenses/mini-graph-card/LICENSE)
+- `www/community/apexcharts-card` — MIT, except the ApexCharts.js it includes, which has [its own license](https://apexcharts.com/license/)  
+  - Upstream: https://github.com/RomRider/apexcharts-card  
+  - License: [licenses/apexcharts-card/LICENSE](licenses/apexcharts-card/LICENSE)
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
 
