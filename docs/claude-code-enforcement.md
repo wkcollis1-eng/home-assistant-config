@@ -581,6 +581,8 @@ In `~/.claude/settings.json`:
   code.claude.com/docs/en/model-config.md L711, fetched 12-12]. A settings edit
   does not reach the running session [M, n=4 calls]. Falsifier: the CHANGELOG
   prediction-ledger row of 2026-12-12. To restore: set it back to `xhigh`.
+  Each model has its own entry: `claude-opus-5-6` ran at `xhigh` from 2026-12-22
+  until Bill set it to `high` on 2026-12-27.
 
 `~/.claude/tools/spanedit.py` is a library, not a hook. Use it for any scripted
 text edit, above all on a CRLF file (until 2026-10-25 also on an H: `.md`,
