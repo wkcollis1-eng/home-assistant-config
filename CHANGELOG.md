@@ -137,7 +137,8 @@ Unattended moment: the furnace stops at 3 AM while the screen is dark. Working m
   on the panel's own clock, so Home Assistant is not needed for it. An alarm still lights it fully, and a tap still lights it dim.
 - **Checked:** the rule run for every minute of a day gives two switches, 21:30 dark and 06:30 lit. Compiled on ESPHome 2026.12.3
   (the add-on's version): unchanged and edited copies built, a copy with a type error on that line failed.
-- **Open:** not on the panel until it is installed from the Device Builder.
+- **Installed** over Wi-Fi at 18:03 the same day; the panel reports config hash 0x401be9b2 and came back with no speaker fault.
+- **Open:** the first 9:30 PM and 6:30 AM on the panel itself have not been seen yet.
 
 ### Battery bank: top-off on a 20 A charger (full charge #5), analysis only, no firmware or HA change
 
