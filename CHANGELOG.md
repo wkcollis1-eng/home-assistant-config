@@ -142,8 +142,8 @@ Bill put his Dylannet P20 on the bank at its highest setting, 20 A of 5 / 10 / 2
 - **Taper line** V = 14.719 - 0.0644 ohm x I [M: n=353, rms 5 mV, 15:42:30-15:54:15Z] against 5.254 mOhm on the LiTime. Leads and
   clamps or the charger's own droop: the bus reading cannot tell which.
 - **It stopped by itself** (Bill): 0.83 A to -0.03 A inside 2 s, and no trickle after it [M, n=1]. The seller's listing says it
-  goes to trickle and does not turn off, as the top-off charger design §4.3 did until rev 0.25
-  (DIY-LiFePO4-UPS), corrected the same day.
+  goes to trickle and does not turn off, as the top-off charger design §4.3 (DIY-LiFePO4-UPS)
+  still does. The public record of this charge is `reports/Charge_Record_2026-12-31_P20.md` in Lifepo4-Battery-Banks (Bill).
 - **AC side:** leg A rose 256.5 W for 193.9 W DC, 0.756 [D: n=1 step, 70 s windows; other leg A loads not controlled].
 - **Ledger:** 4.47 Ah had gone out since the 12-24 anchor (165.57 h) and 5.51 Ah went in; closure +0.984 Ah [M]. SOC read
   98.87 % before the charge [M]. This charger stopped at 0.83 A, the LiTime at 6.73 A, so "full" is a different point [I;
