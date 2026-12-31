@@ -1,6 +1,7 @@
 # =============================================================================
 # BEDROOM PANEL  —  M5Stack CoreS3 SE, primary bedroom
 # -----------------------------------------------------------------------------
+# Rev 1.7 (2026-12-31): the screen is dark from 9:30 PM to 6:30 AM (Bill); it was 10:30 PM to 6:00 AM.
 # Rev 1.6 (2026-12-26): bedroom CO2 (Bill): the reading and an arrow on the home page, and a page
 #   with the last 8 hours as a graph. No sound and no limits: it only shows the number.
 # Rev 1.5 (2026-12-26): each alarm also says what it is, after its tune (Bill). The three clips are
@@ -23,7 +24,7 @@
 #
 # Tap = next page (home / bedroom CO2 / heating / power / battery bank / alerts). Tap while it
 # sounds = stop the alarm shown; the furnace comes back in an hour if it is still not heating.
-# At night the screen is dark and the first tap only lights it.
+# At night (9:30 PM to 6:30 AM) the screen is dark and the first tap only lights it.
 #
 # THE UNATTENDED MOMENTS THIS FILE IS BUILT FOR
 #   1. The furnace stops firing at 3 AM in January. binary_sensor.furnace_no_heat
@@ -64,7 +65,7 @@
 substitutions:
   node_name: bedroom-panel
   friendly: Bedroom Panel
-  fw_version: "1.6"
+  fw_version: "1.7"
   log_level: INFO             # bench builds: esphome -s log_level DEBUG compile
 
 packages:
@@ -583,7 +584,7 @@ script:
           const bool awake = id(g_touched) && now - id(g_touch_ms) < 30000UL;
           auto t = id(rtc_time).now();
           const int hm = t.is_valid() ? t.hour * 60 + t.minute : 720;
-          const bool night = hm >= 22 * 60 + 30 || hm < 6 * 60;
+          const bool night = hm >= 21 * 60 + 30 || hm < 6 * 60 + 30;
           const int level = alarm ? 100 : night ? (awake ? 20 : 0) : (awake ? 80 : 50);
           if (level != id(g_level)) {
             auto call = level > 0 ? id(backlight).turn_on() : id(backlight).turn_off();

@@ -129,6 +129,16 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.31] - 2026-12-31
 
+### Bedroom panel Rev 1.7: dark from 9:30 PM to 6:30 AM
+
+Unattended moment: the furnace stops at 3 AM while the screen is dark. Working means the alarm still lights the panel and sounds.
+
+- **Changed:** the hours the screen is dark, asked for by Bill; they were 10:30 PM to 6:00 AM. One line of the `screen` script,
+  on the panel's own clock, so Home Assistant is not needed for it. An alarm still lights it fully, and a tap still lights it dim.
+- **Checked:** the rule run for every minute of a day gives two switches, 21:30 dark and 06:30 lit. Compiled on ESPHome 2026.12.3
+  (the add-on's version): unchanged and edited copies built, a copy with a type error on that line failed.
+- **Open:** not on the panel until it is installed from the Device Builder.
+
 ### Battery bank: top-off on a 20 A charger (full charge #5), analysis only, no firmware or HA change
 
 Bill put his Dylannet P20 on the bank at its highest setting, 20 A of 5 / 10 / 20 (Bill), and asked for an analysis. Source: recorder rows (2 s) of
