@@ -346,6 +346,11 @@ installs. Expect SOC to step UP at that boot by 1.54 mA x hours_since_anchor
 is the correction, not a fault. If another clean full charge closes before the
 flash, rerun steps 1-3 on it and take a changed value back to Bill. A board, shunt
 or sense-path change before the flash voids the -1.54. After the flash: step 5.
+RERUN 2026-12-31 (CHANGELOG [2026.12.31]): i = +5.94 mA, 2 s = 0.92 mA [D], NOT
+proposed: 6.9-day bracket, and a 20 A charger that stopped at 0.83 A closed a bracket
+the LiTime opened at 6.73 A [M]. -1.54 stands. The next bracket opens at this fuller
+point: if the LiTime closes it, i carries the reverse end-point error. Score i only
+between two charges on the same charger.
 
 TRIGGER: the first clean full charge at or after 2026-11-27 16:31Z, seen as an
 update of sensor.basement_battery_bank_monitor_suggested_offset_current. The
