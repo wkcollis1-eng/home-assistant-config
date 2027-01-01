@@ -10,7 +10,8 @@
 # is NOT a planning exercise — battery_bank_monitor is a live ESPHome INA228
 # that has already carried four outages, so the bottom section is MEASURED
 # evidence, not estimate. Nothing on this card invents a capacity, a depth of
-# discharge, or a runtime; those come from the monitor itself.
+# discharge, or a runtime; those come from the monitor itself, except the
+# runtime tile, which is an ESTIMATE read from sensor.backup_bank_runtime.
 #
 # ESSENTIALS, set 2026-08-23; coffee maker swapped out 2026-09-11 for the
 # Family Room circuit (SEM CT channel, per Bill): fridge, furnace (HEAT),
@@ -52,7 +53,7 @@ type: vertical-stack
 cards:
   # --- headline: what the bank is carrying right now ------------------------
   - type: grid
-    columns: 3
+    columns: 2
     square: false
     cards:
       - type: custom:mushroom-template-card
@@ -130,6 +131,21 @@ cards:
         tap_action:
           action: more-info
           entity: sensor.backup_essentials_avg_24h
+
+      # ESTIMATE: charge x 397 Ah window x 0.88 (unmeasured, P31) / 24 h mean.
+      # The formula lives in packages/backup_sizing.yaml; never recompute it here.
+      - type: custom:mushroom-template-card
+        primary: |-
+          {% set h = states('sensor.backup_bank_runtime') %}
+          {{ h ~ ' h' if is_number(h) else 'no data' }}
+        secondary: est. runtime at 24 h mean
+        icon: mdi:battery-clock
+        icon_color: |-
+          {{ 'blue' if is_number(states('sensor.backup_bank_runtime')) else 'disabled' }}
+        vertical: true
+        tap_action:
+          action: more-info
+          entity: sensor.backup_bank_runtime
 
   # --- peak hold ------------------------------------------------------------
   # THE ROWS BELOW DO NOT SUM TO THE ROW ABOVE THEM, and must not be added.

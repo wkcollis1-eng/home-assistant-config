@@ -3857,7 +3857,7 @@ views:
           - type: vertical-stack
             cards:
               - type: grid
-                columns: 3
+                columns: 2
                 square: false
                 cards:
                   - type: custom:mushroom-template-card
@@ -3919,6 +3919,18 @@ views:
                     tap_action:
                       action: more-info
                       entity: sensor.backup_essentials_avg_24h
+                  - type: custom:mushroom-template-card
+                    primary: |-
+                      {% set h = states('sensor.backup_bank_runtime') %}
+                      {{ h ~ ' h' if is_number(h) else 'no data' }}
+                    secondary: est. runtime at 24 h mean
+                    icon: mdi:battery-clock
+                    icon_color: '{{ ''blue'' if is_number(states(''sensor.backup_bank_runtime'')) else
+                      ''disabled'' }}'
+                    vertical: true
+                    tap_action:
+                      action: more-info
+                      entity: sensor.backup_bank_runtime
               - type: entities
                 title: Peak hold — lower bounds, see header
                 show_header_toggle: false
@@ -3948,6 +3960,8 @@ views:
               - type: custom:apexcharts-card
                 stacked: true
                 graph_span: 24h
+                sync:
+                  group: bank_24h
                 header:
                   show: true
                   title: Essentials — 24 h, stacked
@@ -3969,9 +3983,9 @@ views:
                     group_by:
                       func: avg
                       duration: 2min
+                    fade: false
                     show:
                       in_header: raw
-                    fade: false
                   - entity: sensor.sem_fridge_power
                     name: Fridge
                     type: area
@@ -3981,9 +3995,9 @@ views:
                     group_by:
                       func: avg
                       duration: 2min
+                    fade: false
                     show:
                       in_header: raw
-                    fade: false
                   - entity: sensor.sem_family_room_power
                     name: Family Room
                     type: area
@@ -3993,9 +4007,9 @@ views:
                     group_by:
                       func: avg
                       duration: 2min
+                    fade: false
                     show:
                       in_header: raw
-                    fade: false
                   - entity: sensor.hwh_current_consumption
                     name: HWH recirc
                     type: area
@@ -4005,9 +4019,9 @@ views:
                     group_by:
                       func: avg
                       duration: 2min
+                    fade: false
                     show:
                       in_header: raw
-                    fade: false
                   - entity: sensor.monitoring_load
                     name: Monitoring (HA + UPS + router)
                     type: area
@@ -4017,25 +4031,25 @@ views:
                     group_by:
                       func: avg
                       duration: 2min
+                    fade: false
                     show:
                       in_header: raw
-                    fade: false
                   - entity: sensor.backup_essentials_load
                     name: Total (bank) — live
                     type: line
                     color: '#FFFFFF'
                     stroke_width: 2
                     yaxis_id: watts
-                    show:
-                      in_header: raw
-                      legend_value: true
                     group_by:
                       func: max
                       duration: 2min
-                sync:
-                  group: bank_24h
+                    show:
+                      in_header: raw
+                      legend_value: true
               - type: custom:apexcharts-card
                 graph_span: 24h
+                sync:
+                  group: bank_24h
                 header:
                   show: true
                   title: Whole home vs essentials
@@ -4066,8 +4080,6 @@ views:
                       func: avg
                       duration: 5min
                     yaxis_id: watts
-                sync:
-                  group: bank_24h
               - type: entities
                 title: Measured — what the bank has already carried
                 show_header_toggle: false

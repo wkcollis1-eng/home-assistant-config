@@ -850,7 +850,7 @@ sections:
       - type: vertical-stack
         cards:
           - type: grid
-            columns: 3
+            columns: 2
             square: false
             cards:
               - type: custom:mushroom-template-card
@@ -912,6 +912,18 @@ sections:
                 tap_action:
                   action: more-info
                   entity: sensor.backup_essentials_avg_24h
+              - type: custom:mushroom-template-card
+                primary: |-
+                  {% set h = states('sensor.backup_bank_runtime') %}
+                  {{ h ~ ' h' if is_number(h) else 'no data' }}
+                secondary: est. runtime at 24 h mean
+                icon: mdi:battery-clock
+                icon_color: |-
+                  {{ 'blue' if is_number(states('sensor.backup_bank_runtime')) else 'disabled' }}
+                vertical: true
+                tap_action:
+                  action: more-info
+                  entity: sensor.backup_bank_runtime
           - type: entities
             title: Peak hold — lower bounds, see header
             show_header_toggle: false

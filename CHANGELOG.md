@@ -129,6 +129,18 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.31] - 2026-12-31
 
+### Battery bank view: estimated runtime beside the essentials load
+
+Unattended moment: an outage silences the SEM. Working means the tile says "no data", not 0 h or an old number.
+
+- **Added:** a runtime tile, asked for by Bill, reading the existing `sensor.backup_bank_runtime`; no new entity and no second
+  copy of the formula. The row of three tiles becomes 2 x 2 (Bill), which also stops the 24 h mean tile's second line being cut off.
+- **Checked:** both states on HA's template engine; the grid rendered on the live page at 1920 and 412 px wide, no text clipped.
+- **Limit:** an estimate. The 0.88 inverter efficiency in it is still unmeasured (P31).
+- **Live** the same day. My first paste steps were unclear: the grid went in over the whole stack and took the peak list and both
+  graphs off the page. Restored from the saved view; the live view then matched it, and the export is refreshed. When a card
+  sits inside a stack, hand over the whole stack.
+
 ### Bedroom panel Rev 1.7: dark from 9:30 PM to 6:30 AM
 
 Unattended moment: the furnace stops at 3 AM while the screen is dark. Working means the alarm still lights the panel and sounds.
