@@ -172,6 +172,33 @@ recorder:
       - sensor.basement_th_node_basement_lux_min_1m
       - sensor.basement_th_node_basement_lux_max_1m
       - sensor.basement_th_node_node_uptime
+      # --- Copies of SEM power readings (excluded 2026-12-31) --------
+      # 397,722 rows/day of 2,041,497 [M, recorder states, 12-30, n=1 day].
+      # Safe to exclude: dashboards show only their live value, and the
+      # sources (sensor.sem_*) are still recorded. InfluxDB keeps them all.
+      # Cost: no history graph in HA, and no new hourly statistics.
+      # The 13 busiest of the floor plan's 22 power sensors; the other 9
+      # write little and are still recorded. After a restart each _10s
+      # sensor fills from live updates, as its source has no history.
+      - sensor.floorplan_basement_power
+      - sensor.floorplan_bedroom_4_power
+      - sensor.floorplan_kitchen_power
+      - sensor.floorplan_living_room_power
+      - sensor.floorplan_office_power
+      - sensor.floorplan_primary_bedroom_power
+      - sensor.floorplan_basement_power_10s
+      - sensor.floorplan_bedroom_4_power_10s
+      - sensor.floorplan_kitchen_power_10s
+      - sensor.floorplan_laundry_power_10s
+      - sensor.floorplan_living_room_power_10s
+      - sensor.floorplan_office_power_10s
+      - sensor.floorplan_primary_bedroom_power_10s
+      # The 10 min mean refills from sensor.sem_whole_home_power, recorded.
+      - sensor.sem_whole_home_power_10min
+      # No reader found in config, dashboards or the Energy dashboard. The
+      # utility_meter restores its total from saved state, not the recorder.
+      - sensor.sem_whole_home_daily
+      - sensor.sem_whole_home_monthly
 
 automation: !include automations.yaml
 script: !include scripts.yaml

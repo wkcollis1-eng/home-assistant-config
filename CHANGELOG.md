@@ -129,6 +129,20 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.31] - 2026-12-31
 
+### Recorder: 16 copies of the SEM power readings are no longer recorded (`configuration.yaml`, `PACKAGES.md`)
+
+Unattended moment: nobody looks at the database for months. Working means the live values still update while these sensors
+write no rows.
+
+- **Bill:** start with the floor-plan power sensors, `sensor.sem_whole_home_power_10min`, and `sensor.sem_whole_home_daily`
+  and `sensor.sem_whole_home_monthly` if nothing uses them. Nothing does: no config, dashboard, script or Energy dashboard reads them.
+- **Cause:** the database was 6,324.8 MiB, over its 6,144 MiB alarm [M, `sensor.recorder_db_size`, 2026-12-31]. It took in
+  2,041,497 rows on 12-30, and these 16 sensors wrote 397,722 of them [M, recorder `states`, n=1 day].
+- **Floor plan:** 13 of its 22 power sensors, the busiest. The other 9 are still recorded.
+- **Kept:** the live values, the source `sensor.sem_*` history, and every reading in InfluxDB.
+- **Lost:** the history graph in HA for these 16, and new hourly statistics for those that had them.
+- **Not done:** the 3-day limit on signal strength and other high-rate sensors, which Bill has not asked for yet.
+
 ### Furnace filter: changed once a year, by date, not by blower hours
 
 Unattended moment: 2027-04-03 arrives with nobody thinking about the filter. Working means the alert turns on from the recorded
