@@ -207,7 +207,6 @@ sensor.hvac_filter_blower_runtime_today   history_stats of hvac_filter_blower_ru
 sensor.hvac_filter_change_by              last changed + 365 days; the one place the interval is set
 sensor.hvac_filter_days_remaining         days until hvac_filter_change_by, stops at 0
 sensor.hvac_filter_days_used              days since input_datetime.hvac_filter_last_changed
-sensor.hvac_filter_hours_remaining        SUPERSEDED 2026-12-31 (filter is changed by date); delete when no live card reads it
 ```
 
 ## FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)

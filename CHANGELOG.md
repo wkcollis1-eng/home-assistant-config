@@ -142,8 +142,8 @@ change date alone, even if the SEM or the hour counter has died.
 - **No change:** the reTerminal and the bedroom panel. Neither reads the furnace filter; the reTerminal's page is the water filter.
 - **Checked:** on HA's template engine with the date set 364, 365 and 400 days back: off, on, on. A lost date reads unavailable.
 - **Live** the same day: the HVAC Performance and Energy Performance cards are pasted, and the export is refreshed.
-- **Open:** the Home view's hidden "Filter Due!" card still opens `sensor.hvac_filter_hours_remaining` when tapped. The sensor
-  stays, reading 0, until that tap target is `sensor.hvac_filter_change_by`; delete it after.
+- **Removed:** `sensor.hvac_filter_hours_remaining`, once the Home view's "Filter Due!" card, its last reader, opened
+  `sensor.hvac_filter_change_by` instead. Its past history is kept.
 
 ### Battery bank view: estimated runtime beside the essentials load
 

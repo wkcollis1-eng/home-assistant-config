@@ -1109,9 +1109,6 @@ sensor.hvac_filter_days_remaining:
 sensor.hvac_filter_days_used:
   group: FILTER
   note: days since input_datetime.hvac_filter_last_changed
-sensor.hvac_filter_hours_remaining:
-  group: FILTER
-  note: SUPERSEDED 2026-12-31 (filter is changed by date); delete when no live card reads it
 sensor.hvac_furnace_cycle_data_count:
   group: FURNACE CYCLE TRACKING
   note: ''

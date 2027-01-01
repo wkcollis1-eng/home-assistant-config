@@ -81,7 +81,7 @@ views:
               features_position: bottom
               tap_action:
                 action: more-info
-                entity: sensor.hvac_filter_hours_remaining
+                entity: sensor.hvac_filter_change_by
             grid_options:
               columns: 3
               rows: 2

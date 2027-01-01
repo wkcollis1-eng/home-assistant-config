@@ -2804,17 +2804,6 @@ template:
           {% set by = as_datetime(states('sensor.hvac_filter_change_by'), none) %}
           {{ [(by.date() - now().date()).days, 0] | max if by is not none else none }}
 
-      # SUPERSEDED 2026-12-31 by the three sensors above. Kept only because three live
-      # UI-managed cards still read it; delete it once Bill has pasted their replacements.
-      - name: "HVAC Filter Hours Remaining"
-        unique_id: hvac_filter_hours_remaining
-        unit_of_measurement: "hours"
-        state_class: measurement
-        icon: mdi:air-filter
-        state: >
-          {% set current = states('input_number.hvac_filter_runtime_hours') | float(0) %}
-          {{ (1000 - current) | round(1) if current < 1000 else 0 }}
-
       # ================================================================
       # MONTHLY ACCUMULATED SENSORS (immune to recorder purge_keep_days)
       # Values accumulated daily at 23:56:30, reset on 1st of month
