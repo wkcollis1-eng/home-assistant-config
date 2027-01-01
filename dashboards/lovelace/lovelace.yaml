@@ -2,7 +2,7 @@
 # Source: .storage/lovelace.lovelace (UI-managed; HA loads that, never this file).
 # Restore: dashboard > three-dot menu > Raw configuration editor,
 #          select all, replace with everything below this header.
-# 16 view(s).
+# 17 view(s).
 #
 title: Home
 views:
@@ -8997,3 +8997,826 @@ views:
                   white-space: nowrap
                   text-shadow: 0 0 3px black, 0 0 3px black
     cards: []
+  - type: sections
+    max_columns: 2
+    title: Modem UPS
+    path: modem-ups
+    icon: mdi:router-network
+    sections:
+      - type: grid
+        cards:
+          - type: gauge
+            entity: sensor.tv_room_ups_monitor_rev_4_battery_voltage
+            name: Modem UPS Battery
+            min: 10.5
+            max: 15
+            needle: true
+            segments:
+              - from: 10.5
+                color: '#db4437'
+              - from: 11.8
+                color: '#FF7043'
+              - from: 12.2
+                color: '#ff9800'
+              - from: 12.4
+                color: '#FDD835'
+              - from: 12.65
+                color: '#43a047'
+              - from: 13.15
+                color: '#26A69A'
+          - type: gauge
+            entity: sensor.tv_room_ups_monitor_rev_4_battery_temperature
+            name: Battery Temperature
+            min: 50
+            max: 95
+            needle: true
+            unit: °F
+            segments:
+              - from: 50
+                color: '#ff9800'
+              - from: 60
+                color: '#43a047'
+              - from: 85
+                color: '#ff9800'
+              - from: 90
+                color: '#db4437'
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_mains_present
+            name: Mains Present
+            icon: mdi:transmission-tower
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_on_battery
+            name: On Battery
+            icon: mdi:power-plug-off
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_modem_12v_present
+            name: Modem 12 V
+            icon: mdi:power-socket
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_xfinity_modem_online
+            name: Modem Online (Wi-Fi seen)
+            icon: mdi:router-network
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-template-card
+            entity: sensor.tv_room_ups_monitor_rev_4_runtime_remaining_minutes
+            primary: Runtime Remaining
+            secondary: '{% set rt = states(''sensor.tv_room_ups_monitor_rev_4_runtime_remaining_minutes'')
+              | float(-1) %}{% if not has_value(''binary_sensor.tv_room_ups_monitor_rev_4_on_battery'')
+              %}No data{% elif is_state(''binary_sensor.tv_room_ups_monitor_rev_4_on_battery'',''off'')
+              %}On mains{% elif rt >= 0 %}{{ (rt // 60) | int(0) }}h {{ (rt % 60) | int(0) }}m (est.){%
+              else %}Calculating{% endif %}'
+            icon: mdi:battery-clock
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: sensor.tv_room_ups_monitor_rev_4_discharge_phase
+            name: Discharge Phase
+            icon: mdi:state-machine
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: sensor.ups_outlet_current_consumption
+            name: Wall Draw (Kasa)
+            icon: mdi:power-plug
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: switch.ups_outlet
+            name: UPS Outlet (Test — cuts AC)
+            icon: mdi:battery-charging
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+            tap_action:
+              action: toggle
+              confirmation:
+                text: This switches AC to the modem UPS. If the battery runs down to the 11.80 V shed,
+                  Wi-Fi goes off and this plug can only be turned back on by hand.
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_battery_fully_charged
+            name: Fully Charged
+            icon: mdi:battery-check
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_knee_approaching
+            name: Knee Approaching
+            icon: mdi:trending-down
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_cliff_imminent
+            name: Cliff Imminent
+            icon: mdi:alert
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_voltage_warning
+            name: Voltage Warning
+            icon: mdi:battery-alert-variant-outline
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_voltage_critical
+            name: Voltage Critical
+            icon: mdi:battery-alert
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_modem_shed
+            name: Modem Shed
+            icon: mdi:router-network-wireless
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_psu_running_bus_not_fed
+            name: PSU Running, Bus Not Fed
+            icon: mdi:transmission-tower-off
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.tv_room_ups_monitor_rev_4_psu_sense_lost
+            name: PSU Sense Lost
+            icon: mdi:connection
+            fill_container: true
+            layout: vertical
+            grid_options:
+              rows: auto
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Battery Voltage (24h)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: voltage
+                min: 11.7
+                max: 14.4
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Volts
+            apex_config:
+              chart:
+                height: 315
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - 'y': 11.8
+                    borderColor: '#FF5722'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Modem shed (11.80 V)
+                      position: right
+                      style:
+                        color: '#FF5722'
+                        background: transparent
+                        fontSize: 11px
+                  - 'y': 12.2
+                    borderColor: '#FF7043'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Voltage Critical (12.20 V)
+                      position: right
+                      style:
+                        color: '#FF7043'
+                        background: transparent
+                        fontSize: 11px
+                  - 'y': 12.4
+                    borderColor: '#FF9800'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Voltage Warning (12.40 V)
+                      position: right
+                      style:
+                        color: '#FF9800'
+                        background: transparent
+                        fontSize: 11px
+                  - 'y': 12.65
+                    borderColor: '#F44336'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Cliff / Knee voltage gate (12.65 V)
+                      position: right
+                      style:
+                        color: '#F44336'
+                        background: transparent
+                        fontSize: 11px
+                  - 'y': 13.6
+                    borderColor: '#00CA8B'
+                    borderWidth: 2
+                    strokeDashArray: 0
+                    label:
+                      text: PSU output (13.6 V)
+                      position: right
+                      style:
+                        color: '#00CA8B'
+                        background: transparent
+                        fontSize: 11px
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_battery_voltage
+                name: Battery Voltage
+                color: '#1A89F5'
+                stroke_width: 3
+                yaxis_id: voltage
+                float_precision: 3
+                show:
+                  in_header: true
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Battery Current (24h) — Charge (+) / Discharge (−)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: amps
+                min: ~-1
+                max: ~1
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Amps
+            apex_config:
+              chart:
+                height: 315
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - 'y': 0
+                    borderColor: '#888888'
+                    borderWidth: 1
+                    strokeDashArray: 2
+                  - 'y': -0.5
+                    borderColor: '#FF9800'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Bus Not Fed limit with mains on (−0.50 A, 60 s)
+                      position: right
+                      style:
+                        color: '#FF9800'
+                        background: transparent
+                        fontSize: 11px
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_battery_current
+                name: Current
+                color: '#66BB6A'
+                stroke_width: 2
+                yaxis_id: amps
+                float_precision: 3
+                show:
+                  in_header: true
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Power (24h) — Wall Draw vs Battery
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: watts
+                min: ~-10
+                max: ~20
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Watts
+            apex_config:
+              chart:
+                height: 315
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - 'y': 0
+                    borderColor: '#888888'
+                    borderWidth: 1
+                    strokeDashArray: 2
+            series:
+              - entity: sensor.ups_outlet_current_consumption
+                name: Wall draw (Kasa)
+                color: '#29B6F6'
+                stroke_width: 2
+                yaxis_id: watts
+                float_precision: 1
+                show:
+                  in_header: true
+              - entity: sensor.tv_room_ups_monitor_rev_4_battery_power
+                name: Battery (− = discharging)
+                color: '#FFA726'
+                stroke_width: 2
+                yaxis_id: watts
+                float_precision: 2
+                show:
+                  in_header: true
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: PSU Sense (24h)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: volts
+                min: 0
+                max: 15
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Volts
+            apex_config:
+              chart:
+                height: 280
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - 'y': 7
+                    borderColor: '#F44336'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Mains Present limit (7.0 V)
+                      position: right
+                      style:
+                        color: '#F44336'
+                        background: transparent
+                        fontSize: 11px
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_psu_sense_voltage
+                name: PSU Sense
+                color: '#00CA8B'
+                stroke_width: 2
+                yaxis_id: volts
+                float_precision: 2
+                show:
+                  in_header: true
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Temperature (24h)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: temp
+                min: ~55
+                max: ~105
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: °F
+            apex_config:
+              chart:
+                height: 315
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_battery_temperature
+                name: Battery top (probe)
+                color: '#00CA8B'
+                stroke_width: 2
+                yaxis_id: temp
+                float_precision: 1
+                show:
+                  in_header: true
+              - entity: sensor.tv_room_ups_monitor_rev_4_esp32_internal_temperature
+                name: Board (ESP32 chip)
+                color: '#EF5350'
+                stroke_width: 2
+                yaxis_id: temp
+                float_precision: 1
+                show:
+                  in_header: true
+              - entity: sensor.shellyhtg3_54320456fd9c_temperature
+                name: Bedroom (house reference)
+                color: '#F7D88B'
+                stroke_width: 2
+                yaxis_id: temp
+                float_precision: 1
+                show:
+                  in_header: true
+                opacity: 0.7
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Voltage Slope — EMA-Smoothed (mV/min)
+              show_states: true
+              colorize_states: true
+            graph_span: 24h
+            sync:
+              group: modem_ups_24h
+            span:
+              end: hour
+            yaxis:
+              - id: slope
+                min: ~-15
+                max: ~5
+                apex_config:
+                  tickAmount: 5
+                  title:
+                    text: mV/min
+            apex_config:
+              chart:
+                height: 280
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - 'y': 0
+                    borderColor: '#555555'
+                    borderWidth: 1
+                    strokeDashArray: 2
+                  - 'y': -3
+                    borderColor: '#FF9800'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Knee threshold (-3 mV/min, 120 s)
+                      position: right
+                      style:
+                        color: '#FF9800'
+                        background: transparent
+                        fontSize: 11px
+                  - 'y': -10
+                    borderColor: '#F44336'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Cliff threshold (-10 mV/min, 180 s)
+                      position: right
+                      style:
+                        color: '#F44336'
+                        background: transparent
+                        fontSize: 11px
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_voltage_slope
+                name: Slope (EMA)
+                color: '#AB47BC'
+                stroke_width: 2
+                yaxis_id: slope
+                float_precision: 2
+                show:
+                  in_header: true
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Discharge Curve — Voltage vs Ah Consumed (12h)
+              show_states: true
+              colorize_states: true
+            graph_span: 12h
+            sync:
+              group: modem_ups_12h
+            yaxis:
+              - id: v_axis
+                min: 11.5
+                max: 13.8
+                decimals: 2
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Voltage (V)
+              - id: ah_axis
+                opposite: true
+                min: 0
+                max: 5
+                decimals: 2
+                apex_config:
+                  tickAmount: 6
+                  title:
+                    text: Ah Consumed
+            apex_config:
+              chart:
+                height: 315
+              legend:
+                show: true
+                position: bottom
+              stroke:
+                curve: smooth
+              annotations:
+                yaxis:
+                  - yAxisIndex: 0
+                    'y': 12.4
+                    borderColor: '#e67e22'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Warning 12.40 V
+                      position: right
+                      style:
+                        color: '#e67e22'
+                        background: transparent
+                        fontSize: 11px
+                  - yAxisIndex: 0
+                    'y': 12.2
+                    borderColor: '#c0392b'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Critical 12.20 V
+                      position: right
+                      style:
+                        color: '#c0392b'
+                        background: transparent
+                        fontSize: 11px
+                  - yAxisIndex: 0
+                    'y': 11.8
+                    borderColor: '#7f8c8d'
+                    borderWidth: 2
+                    strokeDashArray: 4
+                    label:
+                      text: Modem shed 11.80 V
+                      position: right
+                      style:
+                        color: '#7f8c8d'
+                        background: transparent
+                        fontSize: 11px
+                  - yAxisIndex: 1
+                    'y': 4.18
+                    borderColor: '#e67e22'
+                    borderWidth: 1
+                    strokeDashArray: 3
+                    label:
+                      text: Firmware capacity 4.18 Ah (placeholder)
+                      position: right
+                      style:
+                        color: '#e67e22'
+                        background: transparent
+                        fontSize: 11px
+            series:
+              - entity: sensor.tv_room_ups_monitor_rev_4_battery_voltage
+                name: Voltage (V)
+                color: '#1A89F5'
+                stroke_width: 2
+                yaxis_id: v_axis
+                float_precision: 3
+                show:
+                  in_header: true
+              - entity: sensor.tv_room_ups_monitor_rev_4_ah_delivered_this_outage
+                name: Ah Consumed
+                color: '#e67e22'
+                stroke_width: 2
+                yaxis_id: ah_axis
+                float_precision: 3
+                show:
+                  in_header: true
+          - type: markdown
+            title: Estimated Runtime
+            content: |
+              {% set phase = states('sensor.tv_room_ups_monitor_rev_4_discharge_phase') %}
+              {% set rt = states('sensor.tv_room_ups_monitor_rev_4_runtime_remaining_minutes') | float(-1) %}
+              {% set onb = is_state('binary_sensor.tv_room_ups_monitor_rev_4_on_battery', 'on') %}
+              {% set mains = is_state('binary_sensor.tv_room_ups_monitor_rev_4_mains_present', 'on') %}
+              {% set ok = has_value('binary_sensor.tv_room_ups_monitor_rev_4_mains_present') %}
+
+              {% if not ok %}
+              ### Status: <font color="silver">No data from the board</font>
+              {% elif onb %}
+              ### Status: <font color="orange">On battery, {{ phase }}</font>
+              {% elif mains %}
+              ### Status: <font color="cyan">On mains</font>
+              {% else %}
+              ### Status: <font color="orange">Mains just lost</font>
+              {% endif %}
+
+              {% if onb and rt >= 0 %}
+              ### Runtime: {{ (rt // 60) | int(0) }}h {{ (rt % 60) | int(0) }}m (estimate)
+              {% elif onb %}
+              ### Runtime: calculating
+              {% endif %}
+
+              | Phase (on battery) | Battery voltage |
+              | :--- | :---: |
+              | {{ '→ ' if onb and phase == 'Settling' else '' }}Settling | above 13.00 V |
+              | {{ '→ ' if onb and phase == 'Plateau' else '' }}Plateau | 12.65–13.00 V |
+              | {{ '→ ' if onb and phase == 'Knee' else '' }}Knee | 12.40–12.65 V |
+              | {{ '→ ' if onb and phase == 'Cliff' else '' }}Cliff | below 12.40 V |
+
+              <font color="#FF9800">Runtime is not proven yet. It divides 4.18 Ah, a figure carried over from the earlier UPS, by the present current. It needs a full rundown on this battery with the modem.</font>
+            grid_options:
+              rows: auto
+          - type: markdown
+            title: Modem UPS Alarms
+            content: |
+              {% set v = states('sensor.tv_room_ups_monitor_rev_4_battery_voltage') %}
+              {% set i = states('sensor.tv_room_ups_monitor_rev_4_battery_current') %}
+              {% macro st(e, txt) %}{% set x = states(e) %}{{ txt if x == 'on' else 'clear' if x == 'off' else 'NO DATA' }}{% endmacro %}
+
+              | Alarm | Trips when | Now |
+              | :--- | :--- | :--- |
+              | <font color="#26C6DA">On Battery</font> | PSU sense below 7.0 V for 10 checks, then 10 s | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_on_battery', '→ On battery') }} |
+              | <font color="#00CA8B">Fully Charged</font> | above 13.15 V and under 0.10 A for 10 min | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_battery_fully_charged', '→ Full') }} |
+              | <font color="#FF9800">Knee Approaching</font> | below 12.65 V, falling over 3 mV/min for 2 min | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_knee_approaching', '→ Knee') }} |
+              | <font color="#F44336">Cliff Imminent</font> | below 12.65 V, falling over 10 mV/min for 3 min | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_cliff_imminent', '→ Cliff') }} |
+              | <font color="#FF9800">Voltage Warning</font> | below 12.40 V for 30 s | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_voltage_warning', '→ Warning') }} |
+              | <font color="#FF7043">Voltage Critical</font> | below 12.20 V for 10 s | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_voltage_critical', '→ Critical') }} |
+              | <font color="#FF5722">Shed Imminent</font> | below 11.90 V | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_lvd_imminent', '→ Imminent') }} |
+              | <font color="#FF5722">**Modem Shed**</font> | 11.80 V or less for 10 reads: modem off, Wi-Fi lost | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_modem_shed', '→ SHED') }} |
+              | <font color="#FF9800">Bus Not Fed</font> | mains on, battery still supplying over 0.50 A for 60 s | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_psu_running_bus_not_fed', '→ Check PSU path') }} |
+              | <font color="#FF9800">PSU Sense Lost</font> | sense reads no mains, but the battery acts as if it is on | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_psu_sense_lost', '→ Check TB2 wire') }} |
+
+              <font color="silver"><i>Now: {{ (v | float(0) | round(3)) ~ ' V' if is_number(v) else '--' }} · {{ (i | float(0) | round(3)) ~ ' A' if is_number(i) else '--' }}. The "Now" column reads the board's own alarms. Mains Present turns off about 30 s after AC is cut, because the supply's voltage fades slowly.</i></font>
+            grid_options:
+              rows: auto
+          - type: entities
+            title: Device Health & Controls
+            entities:
+              - entity: sensor.tv_room_ups_monitor_rev_4_wifi_signal
+                name: WiFi Signal
+                icon: mdi:wifi
+              - entity: sensor.tv_room_ups_monitor_rev_4_esp32_internal_temperature
+                name: Board Temp (ESP32)
+                icon: mdi:thermometer
+              - entity: sensor.tv_room_ups_monitor_rev_4_uptime
+                name: Uptime
+                icon: mdi:clock-outline
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_ina260_healthy
+                name: INA260
+                icon: mdi:chip
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_ina260_data_fresh
+                name: INA260 Data Fresh
+                icon: mdi:timer-check-outline
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_ina260_alert
+                name: INA260 Alert
+                icon: mdi:alert-circle
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_ds18b20_healthy
+                name: DS18B20
+                icon: mdi:thermometer-check
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_modem_off_readback_fault
+                name: MODEM_OFF Readback Fault
+                icon: mdi:alert-circle
+              - entity: binary_sensor.tv_room_ups_monitor_rev_4_modem_shed_ineffective
+                name: Modem Shed Ineffective
+                icon: mdi:alert-circle
+              - type: divider
+              - entity: sensor.tv_room_ups_monitor_rev_4_ip_address
+                name: IP Address
+                icon: mdi:ip-network
+              - entity: sensor.tv_room_ups_monitor_rev_4_esphome_version
+                name: Firmware Build
+                icon: mdi:chip
+              - type: divider
+              - entity: button.tv_room_ups_monitor_rev_4_reset_last_outage_data
+                name: Reset Last Outage Data
+                action_name: RESET
+              - entity: button.tv_room_ups_monitor_rev_4_reset_outage_counters
+                name: Reset Outage Counters
+                action_name: RESET
+              - entity: button.tv_room_ups_monitor_rev_4_reset_lifetime_counters
+                name: Reset Lifetime Counters
+                action_name: RESET
+          - type: markdown
+            title: Outage Data
+            content: |
+              {% macro val(e, n, u) %}{% set x = states(e) %}{{ (x | float(0) | round(n)) ~ ' ' ~ u if is_number(x) else '---' }}{% endmacro %}
+              **Last Outage** *(#{{ states('sensor.tv_room_ups_monitor_rev_4_total_outages') | int(0) }})*
+
+              | Metric | Value |
+              | :--- | ---: |
+              | Duration | {{ val('sensor.tv_room_ups_monitor_rev_4_last_outage_duration', 1, 'min') }} |
+              | Ah used | {{ val('sensor.tv_room_ups_monitor_rev_4_last_outage_ah', 4, 'Ah') }} |
+              | Wh used | {{ val('sensor.tv_room_ups_monitor_rev_4_last_outage_wh', 3, 'Wh') }} |
+              | Start voltage | {{ val('sensor.tv_room_ups_monitor_rev_4_last_outage_start_voltage', 3, 'V') }} |
+              | Lowest voltage | {{ val('sensor.tv_room_ups_monitor_rev_4_last_outage_min_voltage', 3, 'V') }} |
+              | Peak recharge | {{ val('sensor.tv_room_ups_monitor_rev_4_last_recharge_peak_current', 3, 'A') }} |
+              | PSU fade to 7.0 V | {{ val('sensor.tv_room_ups_monitor_rev_4_psu_decay_to_threshold', 1, 's') }} |
+
+              **Since the Last Outage Began** *(resets at the next AC loss)*
+
+              | Metric | Value |
+              | :--- | ---: |
+              | Ah | {{ val('sensor.tv_room_ups_monitor_rev_4_ah_delivered_this_outage', 4, 'Ah') }} |
+              | Wh | {{ val('sensor.tv_room_ups_monitor_rev_4_wh_delivered_this_outage', 3, 'Wh') }} |
+
+              **Lifetime and Battery Health**
+
+              | Metric | Value |
+              | :--- | ---: |
+              | Ah delivered | {{ val('sensor.tv_room_ups_monitor_rev_4_ah_delivered_lifetime', 2, 'Ah') }} |
+              | Wh delivered | {{ val('sensor.tv_room_ups_monitor_rev_4_wh_delivered_lifetime', 1, 'Wh') }} |
+              | Modem sheds | {{ states('sensor.tv_room_ups_monitor_rev_4_modem_shed_count') | int(0) }} |
+              | Last float voltage | {{ val('sensor.tv_room_ups_monitor_rev_4_last_float_voltage', 3, 'V') }} |
+              | Onset step resistance | {{ val('sensor.tv_room_ups_monitor_rev_4_last_onset_step_resistance', 1, 'mOhm') }} |
+              | Apparent Ri (settled) | {{ val('sensor.tv_room_ups_monitor_rev_4_apparent_ri', 1, 'mOhm') }} |
+              | Last recharge resistance | {{ val('sensor.tv_room_ups_monitor_rev_4_last_recharge_step_resistance', 1, 'mOhm') }} |
+            grid_options:
+              rows: auto
+        column_span: 2
+    cards: []
+    header:
+      card:
+        type: markdown
+        text_only: true
+        content: '# Modem UPS Status'
+    badges:
+      - type: custom:mushroom-template-badge
+        entity: binary_sensor.tv_room_ups_monitor_rev_4_mains_present
+        content: '{% if not has_value(''binary_sensor.tv_room_ups_monitor_rev_4_mains_present'') %}No
+          data{% elif is_state(''binary_sensor.tv_room_ups_monitor_rev_4_on_battery'',''on'') %}On battery{%
+          elif is_state(''binary_sensor.tv_room_ups_monitor_rev_4_mains_present'',''on'') %}On mains{%
+          else %}Mains just lost{% endif %}'
+        icon: '{{ ''mdi:power-plug'' if is_state(''binary_sensor.tv_room_ups_monitor_rev_4_mains_present'',''on'')
+          else ''mdi:battery-alert'' }}'
+        color: '{% if not has_value(''binary_sensor.tv_room_ups_monitor_rev_4_mains_present'') %}#9e9e9e{%
+          elif is_state(''binary_sensor.tv_room_ups_monitor_rev_4_mains_present'',''on'') %}#00bcd4{%
+          else %}#ff9800{% endif %}'
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.ups_outlet_current_consumption
+        name: Wall Draw
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.tv_room_ups_monitor_rev_4_battery_current
+        name: Battery Current
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.tv_room_ups_monitor_rev_4_wifi_signal
+        name: WiFi

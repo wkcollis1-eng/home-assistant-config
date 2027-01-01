@@ -127,6 +127,25 @@ prediction was made anyway, in the gap before the answer came back. **The lesson
 is not "predict better" but "do not pre-register against an outstanding R14
 question" —** the answer was one line away and settled it in one sentence.
 
+## [2027.01.01] - 2027-01-01
+
+### Modem UPS: the Rev 4.1 board is in service, with its own dashboard view (`esphome/ups-monitor-rev4.yaml`, `dashboards/views/modem-ups-dashboard.yaml`)
+
+Unattended moment: the AC fails with nobody home. Working means the battery carries the modem, and afterwards the view shows
+when it happened, how long it lasted and how much battery it used.
+
+- **Firmware:** V4.6, byte-identical to the copy in `DIY-LiFePO4-UPS`. First flash and first run on hardware. The modem has run
+  from this UPS since 16:35:35, and the board did not reboot when the modem started [M, `uptime` continuous, n=1].
+- **View:** the modem version of `new-ups-dashboard.yaml`. The HA PC's own limits, boost converter and capacity table are left
+  out; every limit shown was read from the V4.6 firmware. Live in Overview: the pasted view equals the source [M, export compared].
+- **Wall draw:** `sensor.ups_outlet_current_consumption` (Bill: the Kasa plug). It rose from 0 W to 2.8 W at 16:35:44, 9 s after
+  the modem load came on [M, recorder, n=1].
+- **Alarm table:** each row reads tripped, clear or NO DATA, so a silent board never looks like a healthy one.
+- **Error, fixed before the paste:** the first draft left the "Now" column blank for both clear and no data, and built entity ids
+  from pieces, which the validator and the audit cannot check. Both were found in the render and by `validate_ha.py --strict`.
+- **Not done:** no HA notification exists for this UPS. The AC-pull test, the open-ground test (T1b) and the full rundown (T11)
+  have not been run, so the runtime figure rests on a 4.18 Ah placeholder [I, falsified or confirmed by T11].
+
 ## [2026.12.31] - 2026-12-31
 
 ### Recorder: 16 copies of the SEM power readings are no longer recorded (`configuration.yaml`, `PACKAGES.md`)
