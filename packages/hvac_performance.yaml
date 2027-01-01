@@ -1335,8 +1335,12 @@ template:
       - name: "HVAC Filter Change Alert"
         unique_id: hvac_filter_change_alert
         device_class: problem
+        # 2026-12-31 (Bill): changed once a year, by date. Until then this fired at
+        # >= 1000 blower hours. Reads the date sensor, not the sum again (R10).
+        availability: "{{ has_value('sensor.hvac_filter_change_by') }}"
         state: >
-          {{ states('input_number.hvac_filter_runtime_hours') | float(0) >= 1000 }}
+          {% set by = as_datetime(states('sensor.hvac_filter_change_by'), none) %}
+          {{ by is not none and now().date() >= by.date() }}
 
       # short-cycle pct and pipeline status sensors are in the sensor: block below
 
@@ -2766,6 +2770,42 @@ template:
              if last not in ['unknown', 'unavailable', '1970-01-01 00:00:00'] else false %}
           {{ (acc if captured_today else acc + today) | round(2) }}
 
+      # Furnace filter: changed once a year (Bill, 2026-12-31). The 365 days live here
+      # ONLY; the days left, the alert and the iPad all read this date. It needs nothing
+      # but the recorded change date, so a dead SEM or hour counter cannot delay it.
+      # input_number.hvac_filter_runtime_hours still counts, as a record; no alarm reads it.
+      - name: "HVAC Filter Change By"
+        unique_id: hvac_filter_change_by
+        device_class: date
+        icon: mdi:calendar-alert
+        availability: "{{ as_datetime(states('input_datetime.hvac_filter_last_changed'), none) is not none }}"
+        state: >
+          {% set changed = as_datetime(states('input_datetime.hvac_filter_last_changed'), none) %}
+          {{ (changed + timedelta(days=365)).date() if changed is not none else none }}
+
+      - name: "HVAC Filter Days Used"
+        unique_id: hvac_filter_days_used
+        unit_of_measurement: "d"
+        state_class: measurement
+        icon: mdi:air-filter
+        availability: "{{ as_datetime(states('input_datetime.hvac_filter_last_changed'), none) is not none }}"
+        state: >
+          {% set changed = as_datetime(states('input_datetime.hvac_filter_last_changed'), none) %}
+          {{ (now().date() - changed.date()).days if changed is not none else none }}
+
+      # Stops at 0; once overdue, Days Used keeps counting.
+      - name: "HVAC Filter Days Remaining"
+        unique_id: hvac_filter_days_remaining
+        unit_of_measurement: "d"
+        state_class: measurement
+        icon: mdi:air-filter
+        availability: "{{ has_value('sensor.hvac_filter_change_by') }}"
+        state: >
+          {% set by = as_datetime(states('sensor.hvac_filter_change_by'), none) %}
+          {{ [(by.date() - now().date()).days, 0] | max if by is not none else none }}
+
+      # SUPERSEDED 2026-12-31 by the three sensors above. Kept only because three live
+      # UI-managed cards still read it; delete it once Bill has pasted their replacements.
       - name: "HVAC Filter Hours Remaining"
         unique_id: hvac_filter_hours_remaining
         unit_of_measurement: "hours"
@@ -4743,7 +4783,7 @@ automation:
       - service: persistent_notification.create
         data:
           title: "HVAC Filter Change Due"
-          message: "Filter has {{ states('input_number.hvac_filter_runtime_hours') | round(0) }} runtime hours. Time to replace!"
+          message: "The furnace filter was last changed {{ states('input_datetime.hvac_filter_last_changed') }}, {{ states('sensor.hvac_filter_days_used') }} days ago. Replace it, then press Reset Filter Runtime."
 
   # ===============================================================
   # SETBACK & RECOVERY TRACKING

@@ -129,6 +129,22 @@ question" —** the answer was one line away and settled it in one sentence.
 
 ## [2026.12.31] - 2026-12-31
 
+### Furnace filter: changed once a year, by date, not by blower hours
+
+Unattended moment: 2027-04-03 arrives with nobody thinking about the filter. Working means the alert turns on from the recorded
+change date alone, even if the SEM or the hour counter has died.
+
+- **Changed** (Bill): `binary_sensor.hvac_filter_change_alert` turns on 365 days after `input_datetime.hvac_filter_last_changed`;
+  it was 1,000 blower hours, and was already on. The recorded change, 2026-04-03, makes the next one due 2027-04-03.
+- **Added:** `sensor.hvac_filter_change_by` (the only place the 365 is set), `sensor.hvac_filter_days_used` and
+  `sensor.hvac_filter_days_remaining`. The iPad's Heating and Alerts pages read them. The notice text gives the date and days.
+- **Kept:** the blower hour counter, as a record. No alarm reads it.
+- **No change:** the reTerminal and the bedroom panel. Neither reads the furnace filter; the reTerminal's page is the water filter.
+- **Checked:** on HA's template engine with the date set 364, 365 and 400 days back: off, on, on. A lost date reads unavailable.
+- **Live** the same day: the HVAC Performance and Energy Performance cards are pasted, and the export is refreshed.
+- **Open:** the Home view's hidden "Filter Due!" card still opens `sensor.hvac_filter_hours_remaining` when tapped. The sensor
+  stays, reading 0, until that tap target is `sensor.hvac_filter_change_by`; delete it after.
+
 ### Battery bank view: estimated runtime beside the essentials load
 
 Unattended moment: an outage silences the SEM. Working means the tile says "no data", not 0 h or an old number.

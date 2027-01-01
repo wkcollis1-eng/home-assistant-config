@@ -1378,8 +1378,8 @@ views:
           - type: heading
             heading: Filter Status
           - type: custom:mushroom-entity-card
-            entity: sensor.hvac_filter_hours_remaining
-            name: Hours Left
+            entity: sensor.hvac_filter_change_by
+            name: Change By
             icon: mdi:air-filter
             icon_color: green
             fill_container: true

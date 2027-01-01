@@ -2018,11 +2018,11 @@ views:
           - type: heading
             heading: Filter Status
           - type: custom:mushroom-template-card
-            primary: '{{ states(''sensor.hvac_filter_hours_remaining'') | round(0) }}h remaining'
-            secondary: '{{ states(''input_number.hvac_filter_runtime_hours'') | round(0) }}h used of 1,000h'
+            primary: '{{ states(''sensor.hvac_filter_days_remaining'') }} days left'
+            secondary: Change by {{ states('sensor.hvac_filter_change_by') }}
             icon: mdi:air-filter
-            color: '{% set h = states(''sensor.hvac_filter_hours_remaining'') | float(999) %} {{ ''red''
-              if h < 50 else (''orange'' if h < 150 else ''green'') }}'
+            color: '{% set d = states(''sensor.hvac_filter_days_remaining'') | float(-1) %} {{ ''grey''
+              if d < 0 else ''red'' if d < 1 else ''orange'' if d <= 30 else ''green'' }}'
             features_position: bottom
             vertical: true
             grid_options:

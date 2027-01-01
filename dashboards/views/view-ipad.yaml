@@ -165,7 +165,7 @@
     # the words), unit, note, count + count_text.
     #   - The bar is an SVG image because the markdown card strips styles and <progress>.
     #   - A value that cannot be read leaves the bar EMPTY and shows "--".
-    #   - The furnace limit is not repeated here: it is hours used + hours left.
+    #   - The furnace limit is not repeated here: it is days used + days left.
     bars: &bars >-
       {%- macro num(s, unit) -%}{{ '{:,.0f}'.format(s | float(0)) ~ unit if is_number(s) else '--' }}{%- endmacro -%}
       <table role="presentation" width="100%">
@@ -375,7 +375,7 @@
             - {name: "Degree days, 24 h", entity: sensor.hvac_hdd65_today}
             - {name: Normal for the date, entity: sensor.expected_hdd_today}
             - {name: "Cost today, est.", entity: sensor.hvac_daily_total_cost_estimate, digits: 2, prefix: $}
-            - {name: Filter hours left, entity: sensor.hvac_filter_hours_remaining, unit: " h", bad: ['0', '0.0']}
+            - {name: Change filter by, entity: sensor.hvac_filter_change_by, fmt: '%b %-d'}
     - type: grid
       cards:
         - type: markdown
@@ -561,7 +561,7 @@
           grid_options: {columns: full}
           content: *bars
           bars:
-            - {name: Furnace filter, used: input_number.hvac_filter_runtime_hours, left: sensor.hvac_filter_hours_remaining, due: binary_sensor.hvac_filter_change_alert, now: Change now, unit: " h", note: used}
+            - {name: Furnace filter, used: sensor.hvac_filter_days_used, left: sensor.hvac_filter_days_remaining, due: binary_sensor.hvac_filter_change_alert, by: sensor.hvac_filter_change_by, by_text: Change by, now: Change now, unit: " days", note: used}
             - {name: Water filter, used: sensor.water_filter_gallons, full: input_number.water_filter_limit_gal, due: binary_sensor.water_filter_change_due, by: sensor.water_filter_change_by, by_text: Change by, now: Change now, unit: " gal", note: used}
             # The salt bar is the reTerminal's: gallons since the last regen against the last
             # cycle, red when the regen is overdue. The salt itself is the count on the right.

@@ -200,11 +200,14 @@ sensor.site_eui_estimate
 
 ```
 binary_sensor.hvac_filter_blower_running  sem_furnace_power > 100 W, blower at ANY speed incl. fan-only (2026-12-06); unavailable with the SEM; also counts about 24 s of ignition (141-192 W) per heat cycle (R13, 2026-12-06)
-binary_sensor.hvac_filter_change_alert    fires at >= 1000 hrs
+binary_sensor.hvac_filter_change_alert    on from sensor.hvac_filter_change_by onward, one year after the last change (Bill, 2026-12-31); was >= 1000 hrs
 input_datetime.hvac_filter_last_changed
 input_number.hvac_filter_runtime_hours    23:58 adds max(blower any-speed today, heat union + AC today); was 1F+2F summed + AC until 2026-12-06
 sensor.hvac_filter_blower_runtime_today   history_stats of hvac_filter_blower_running since midnight; read at 23:58 by accumulate_filter_runtime
-sensor.hvac_filter_hours_remaining
+sensor.hvac_filter_change_by              last changed + 365 days; the one place the interval is set
+sensor.hvac_filter_days_remaining         days until hvac_filter_change_by, stops at 0
+sensor.hvac_filter_days_used              days since input_datetime.hvac_filter_last_changed
+sensor.hvac_filter_hours_remaining        SUPERSEDED 2026-12-31 (filter is changed by date); delete when no live card reads it
 ```
 
 ## FLOOR-PLAN POWER VIEW (packages/floorplan_power.yaml)

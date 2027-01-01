@@ -38,7 +38,8 @@ projects") was removed on 2026-11-29, CLAUDE.md tier C; its REFERENCE DOCS row n
     counted by `accumulate_filter_runtime` (`packages/hvac_performance.yaml`), blower at any speed
     since 2026-12-06.
   - Counter set 2026-12-06 to 1,105.15 h, blower hours at any speed since 04-03, unweighted, part
-    modelled [D: CHANGELOG 2026.12.06]. Change limit stays 1,000 h (Bill, 2026-12-06).
+    modelled [D: CHANGELOG 2026.12.06]. Since 2026-12-31 the filter is changed once a year, by date
+    (Bill); the hours are a record only. The 1,000 h limit is retired.
 - Water: Connecticut Water, Baker Hill System (PWSID CT0429011), groundwater wells, chlorinated
   [S: 2025 Annual Water Quality Report pp.3,5,7]. All main-meter water passes through a 10" Big
   Blue filter, Pentek NCP-BB, just ahead of the softener, for chlorine and softener resin

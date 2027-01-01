@@ -18,7 +18,7 @@ packages/energy_export_package.yaml      32 lines   automation:1, shell_command:
 packages/floorplan_power.yaml           563 lines   sensor:11, template:2
 packages/gas_dhw.yaml                  1263 lines   automation:4, input_button:2, input_datetime:3, input_number:110 +1 more
 packages/grafana.yaml                   105 lines   automation:1, shell_command:1
-packages/hvac_performance.yaml         6079 lines   automation:49, input_boolean:4, input_button:1, input_datetime:18 +3 more
+packages/hvac_performance.yaml         6119 lines   automation:49, input_boolean:4, input_button:1, input_datetime:18 +3 more
 packages/influx_watchdog.yaml           167 lines   automation:1, rest:1, template:1
 packages/mmwave_presence.yaml          3372 lines   automation:30, input_boolean:12, input_datetime:6, input_number:12 +5 more
 packages/office_pc.yaml                 120 lines   automation:2
