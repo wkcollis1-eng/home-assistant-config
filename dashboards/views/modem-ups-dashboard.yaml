@@ -168,7 +168,7 @@ sections:
           rows: auto
       - type: custom:mushroom-entity-card
         entity: binary_sensor.tv_room_ups_monitor_rev_4_psu_sense_lost
-        name: PSU Sense Lost
+        name: PSU Sense Wire
         icon: mdi:connection
         fill_container: true
         layout: vertical
@@ -691,7 +691,7 @@ sections:
           | <font color="#FF5722">Shed Imminent</font> | below 11.90 V | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_lvd_imminent', '→ Imminent') }} |
           | <font color="#FF5722">**Modem Shed**</font> | 11.80 V or less for 10 reads: modem off, Wi-Fi lost | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_modem_shed', '→ SHED') }} |
           | <font color="#FF9800">Bus Not Fed</font> | mains on, battery still supplying over 0.50 A for 60 s | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_psu_running_bus_not_fed', '→ Check PSU path') }} |
-          | <font color="#FF9800">PSU Sense Lost</font> | sense reads no mains, but the battery acts as if it is on | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_psu_sense_lost', '→ Check TB2 wire') }} |
+          | <font color="#FF9800">PSU Sense Lost</font> | would trip if: sense wire reads dead while the battery sits at full charge voltage or is charging | {{ st('binary_sensor.tv_room_ups_monitor_rev_4_psu_sense_lost', '→ Check TB2 wire') }} |
 
           <font color="silver"><i>Now: {{ (v | float(0) | round(3)) ~ ' V' if is_number(v) else '--' }} · {{ (i | float(0) | round(3)) ~ ' A' if is_number(i) else '--' }}. The "Now" column reads the board's own alarms. Mains Present turns off about 30 s after AC is cut, because the supply's voltage fades slowly.</i></font>
         grid_options:

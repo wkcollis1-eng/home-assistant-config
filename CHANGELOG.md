@@ -146,6 +146,21 @@ when it happened, how long it lasted and how much battery it used.
 - **Not done:** no HA notification exists for this UPS. The AC-pull test, the open-ground test (T1b) and the full rundown (T11)
   have not been run, so the runtime figure rests on a 4.18 Ah placeholder [I, falsified or confirmed by T11].
 
+### Modem UPS view: the PSU Sense Lost wording read like a live fault (`dashboards/views/modem-ups-dashboard.yaml`)
+
+Unattended moment: the sense wire comes off with nobody home. The view must then show a fault, and must not seem to show one
+when all is well.
+
+- **Defect (mine, in the view's first version):** the "Trips when" text said "sense reads no mains, but the battery acts as if it
+  is on". Bill read it as the present status. The alarm was clear and Mains Present was on.
+- **Changed, two strings only:** the row text now starts "would trip if:", and the tile is named "PSU Sense Wire". The entity,
+  the firmware and the alarm logic are unchanged.
+- **Tested before the save:** the row renders clear, tripped and NO DATA correctly; the tripped state was simulated by pointing
+  the template at an entity that is on, not by pulling the wire.
+- **Applied live** at Bill's request: websocket `lovelace/config/save`, no `.storage` edit. The read-back equals the
+  intended config and the other 16 views are unchanged. Rollback:
+  `C:\sandbox\modem_ups_wording_0101\snap\lovelace_20270101-200339.json`. `export_dashboards.py` was re-run.
+
 ## [2026.12.31] - 2026-12-31
 
 ### Recorder: 16 copies of the SEM power readings are no longer recorded (`configuration.yaml`, `PACKAGES.md`)
